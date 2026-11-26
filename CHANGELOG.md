@@ -107,6 +107,16 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **A longitude range typed the long way round is refused** (the 2026-11
+  review's R5a F2). ontodag reads a longitude range as the arc east from
+  its first bound, so `46.0..46.1,14.6..14.4` is 359.8° wide, all the
+  world but the strip that was meant, and `-122.3..-122.5` likewise.
+  `loop give`, `want` and `place` took it, with a note that read as a
+  small box; the index could not file the give, so it never matched,
+  and the exact check paired it with a want on the far side of the
+  world. A place of half the circle of longitude or more is now refused
+  when typed, with the range the other way round.
+
 - **A register of a few blobs that lists as millions of records fails
   its statement** (question 55's neighbour). The fold rejects a book
   that holds one trie node at two places; a register is anyone's book

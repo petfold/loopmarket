@@ -817,6 +817,29 @@ def test_loops_and_clear_are_predicates(loop):
     assert loop("matches")[0] == 1
 
 
+def test_a_longitude_range_typed_the_long_way_round_is_refused(loop):
+    """The 2026-11 review's R5a F2. ontodag reads a longitude range as the
+    arc east from its first bound, so `14.6..14.4` is 359.8 degrees wide:
+    all the world but the strip the person meant, and the natural slip
+    with west longitudes (`-122.3..-122.5`). The give was published with a
+    note that read as a small box, never matched by the index, and matched
+    by the exact check a want in Japan and not one next door. A place of
+    half the circle or more is refused when typed, with the range the
+    other way round; a rectangle that really crosses the antimeridian
+    stands."""
+    run = loop
+    for typed, meant in (("46.0..46.1,14.6..14.4", "46.0..46.1,14.4..14.6"),
+                         ("37.7..37.8,-122.3..-122.5", "37.7..37.8,-122.5..-122.3")):
+        for argv in (("give", "apple", typed, "5"), ("want", "apple", typed, "5"),
+                     ("give", "apple", f"geo({typed})", "5"), ("place", "strip", typed)):
+            code, out, err = run(*argv)
+            assert code == 1 and out == "" and "° wide" in err and meant in err, (argv, err)
+    code, _out, err = run("give", "apple", "46.0..46.1,-100..100", "5")          # 200 degrees, typed as meant
+    assert code == 1 and "200° wide" in err and "half the circle" in err
+    assert list(run.session.book.offers()) == []
+    assert "give     apple geo(-17..-16,170..-170)" in run.ok("give", "apple", "-17..-16,170..-170", "5")   # Fiji
+
+
 def test_a_price_is_a_limit_for_quantities_with_a_unit_too(env, monkeypatch):
     """Question 56, at the prompt: every quantity with a unit is divisible,
     and a loop of such legs skipped the per-node check. Anna gives 10 kg

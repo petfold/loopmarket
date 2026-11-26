@@ -19,7 +19,7 @@ from fractions import Fraction
 from ontodag import dimensions as _dims
 from ontodag import surface as _surface
 
-from ..schema import TimeWindow
+from ..schema import TimeWindow, sig
 
 
 _TERM_RE = re.compile(r"^time\((.*)\)$")
@@ -192,7 +192,22 @@ def coords(text: str) -> str:
         raise ValueError(
             f"{text!r}: coordinates are LAT,LON (46.05,14.50), LAT,LON+-SIZE "
             f"(46.05,14.50+-5km) or bounds (46.0..46.1,14.4..14.6)")
-    _dims.canonicalize(f"{_dims.GEO_HEAD}({text})", _dims.KIND_RECT)   # ontodag's reason
+    term = _dims.canonicalize(f"{_dims.GEO_HEAD}({text})", _dims.KIND_RECT)   # ontodag's reason
+    if _dims.rect_too_wide(term):
+        # ontodag reads a longitude range as the arc east from its first
+        # bound, so `14.6..14.4` is the long way round, 359.8° wide: all the
+        # world but the strip that was meant. It files no rectangle of half
+        # the circle or more, so such a give was published, never matched
+        # by the index, and matched by the exact check on the far side of
+        # the world (the 2026-11 review's R5a F2).
+        latitude, _, longitude = text.partition(",")
+        meant = ""
+        if ".." in longitude and "±" not in longitude and "+-" not in longitude:
+            west, east = longitude.split("..", 1)
+            meant = f"; the short way round is `{latitude},{east}..{west}`"
+        raise ValueError(
+            f"{text!r}: a longitude range runs east from its first bound, and this one is "
+            f"{sig(_dims.rect_bounds(term)[3])}° wide. A place spans less than half the circle{meant}")
     return text
 
 
