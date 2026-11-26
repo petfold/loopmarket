@@ -1352,7 +1352,7 @@ is required).
 | chain | `propose` | clear locally as `clearing` does and post each loop as one beat on `beat` (the contract's verdict asked first; the bee_signer key pays the bond); with peers or a registry my book first takes the fold's makers' records, never another clearing's loops and fills (question 25) |
 | | `beats [--open]` | every beat on the contract: submitter, root, fills, state |
 | | `challenge BEAT [LEG] [--check] [--book SPEC]` | find the record behind a beat, re-derive every leg off chain and by the verifier for free, send only what convicts (exit 2: no record anywhere) |
-| | `finalize BEAT` | after the window: fills recorded on chain; with `escrow` set, each bonded give's share reserved per fill |
+| | `finalize BEAT` | after the window: fills recorded on chain; with `escrow` set, each bonded give's share reserved per fill. A beat already finalized (by anyone) is not sent again: the command reserves what the escrow does not hold yet. Exit 1 for a cancelled beat, 2 when no loop record was found or a reservation was refused |
 | | `commit` / `reveal [BEAT]` / `outcome [BEAT] [--check]` / `sealed [BEAT]` | the sealed beat on `auction`: seal my loops, open them, derive a closed beat's winners and post them, read a beat |
 | | `deposit [ID] [--check]` | fund my gives' declared bonds on the `escrow` contract in the gas token |
 | | `reservations [--all]` | the escrow's reservations behind my legs (bonded gives, my filled wants' gives): amount, wanter, resolver, claim period, state |

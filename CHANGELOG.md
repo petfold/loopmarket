@@ -107,6 +107,17 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **`loop finalize` can be run again, and says when a reservation
+  failed** (the 2026-11 review's R5b-9). The command sent `finalize`
+  first and exited 0 whatever followed. With every reservation refused
+  by the escrow a script saw success; a reservation lost to an RPC error
+  was lost for good, since a finalized beat cannot be finalized again
+  and the second run reverted before reaching the escrow; and once
+  anyone else had finalized the beat, the clearing's own run reserved
+  nothing. It now reads the beat's state first, skips the transaction
+  for a finalized beat, reserves what the escrow does not hold yet, and
+  exits 2 when a reservation was refused.
+
 - **A second `loop commit` in a beat leaves the first one's salt** (the
   2026-11 review's R5b-8). `commit` keeps the sealed bundle and its
   salt, then sends the commitment. A second `commit` in the same beat

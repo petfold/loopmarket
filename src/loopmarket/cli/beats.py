@@ -11,7 +11,7 @@ from ..schema import q
 from . import clients, stores
 from .clients import _register_at, _registers, _resolver_profiles
 from .render import _leg_line, _num
-from .settings import _configured, _err, _registry
+from .settings import _configured, _err, _redact, _registry
 from .spellings import _calendar_span, _seconds_or_zero, duration_s
 
 
@@ -33,14 +33,26 @@ def cmd_finalize(args, session, out):
     from ..beat import find_evidence, proposal_from_record
     from ..escrow import cover_predicate, reservations_for
     client = clients._beat_client(session)
-    receipt = client.finalize(int(args.beat))
+    # The beat's state first. Anyone may finalize a beat, and a finalized
+    # one cannot be finalized again: sent regardless, the transaction
+    # reverted before the reservations were reached, so a reservation lost
+    # to an RPC error, or a beat someone else finalized first, could never
+    # be reserved behind (the 2026-11 review's R5b-9).
     state = client.beat(int(args.beat))
     if state["cancelled"]:
-        print(f"beat {args.beat} cancelled at finalize: its fills no longer fit what the chain "
-              f"has recorded since (another beat took the offers first); the bond went back "
-              f"to the submitter, gas {receipt['gasUsed']}", file=out)
+        print(f"beat {args.beat} was cancelled: nothing is recorded and nothing reserved", file=out)
         return 1
-    print(f"finalized beat {args.beat}: {state['fills']} fills, gas {receipt['gasUsed']}", file=out)
+    if state["finalized"]:
+        print(f"beat {args.beat} is already finalized: {state['fills']} fills", file=out)
+    else:
+        receipt = client.finalize(int(args.beat))
+        state = client.beat(int(args.beat))
+        if state["cancelled"]:
+            print(f"beat {args.beat} cancelled at finalize: its fills no longer fit what the chain "
+                  f"has recorded since (another beat took the offers first); the bond went back "
+                  f"to the submitter, gas {receipt['gasUsed']}", file=out)
+            return 1
+        print(f"finalized beat {args.beat}: {state['fills']} fills, gas {receipt['gasUsed']}", file=out)
     if not (_configured("escrow") or "").startswith("chain:"):
         return 0
     ev = find_evidence(state, _evidence_books(session, state, None), ontology=session.catalogue)
@@ -66,7 +78,14 @@ def cmd_finalize(args, session, out):
     except ValueError as exc:                  # a party as resolver, an unaccepted one: nothing reserved
         print(f"loop: beat {args.beat}: nothing reserved on the escrow: {exc}", file=_err())
         return 2
+    refused = 0
     for r in reservations:
+        try:
+            if int(escrow.reservation(r["offer_id"], r["loop_id"])["amount"]) > 0:
+                print(f"reserved already behind {r['offer_id'][:16]}… for {r['wanter']}", file=out)
+                continue
+        except Exception:               # noqa: BLE001 — unread: the reservation below says what stands
+            pass
         try:
             escrow.reserve(r["offer_id"], r["loop_id"], r["wanter"], r["resolver"], r["amount"],
                            window=r["window"], claim_seconds=r["claim_seconds"], ladder=r["ladder"],
@@ -78,9 +97,15 @@ def cmd_finalize(args, session, out):
             print(f"reserved {_num(Fraction(r['amount'], 10 ** 18))} behind {r['offer_id'][:16]}… "
                   f"for {r['wanter']}{floor}", file=out)
         except Exception as exc:  # noqa: BLE001 — a reservation the contract refuses is reported, not fatal
-            print(f"loop: {r['offer_id'][:16]}…: not reserved: {exc}", file=_err())
+            refused += 1
+            print(f"loop: {r['offer_id'][:16]}…: not reserved: {_redact(exc)}", file=_err())
     if not reservations:
         print("no deposit of this escrow behind the loop's legs", file=out)
+    if refused:
+        # a script must be able to tell: it exited 0 with every reservation refused
+        print(f"loop: beat {args.beat}: {refused} of {len(reservations)} reservations not made; "
+              f"`loop finalize {args.beat}` again reserves what is missing", file=_err())
+        return 2
     return 0
 
 

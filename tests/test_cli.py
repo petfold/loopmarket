@@ -1666,6 +1666,82 @@ def test_a_second_commit_in_a_beat_leaves_the_first_ones_salt(env, monkeypatch):
     assert "revealed beat 0: 1 loop(s)" in run.ok("reveal")
 
 
+def test_finalize_reserves_what_is_missing_and_says_when_it_could_not(env, monkeypatch):
+    """The 2026-11 review's R5b-9, the command's own steps with stand-ins
+    for the two contracts (a finalized beat cannot be finalized again, as
+    in `BeatClearing.sol`). `loop finalize` sent the transaction first and
+    exited 0 whatever the escrow answered: with every reservation refused
+    a script saw success; a reservation lost to an RPC error could never
+    be made, since the second run reverted before reaching it; and once
+    anyone else had finalized the beat, the clearing's own run reserved
+    nothing. It reads the beat's state first, reserves what the escrow does
+    not hold yet, and exits 2 when a reservation was refused."""
+    from types import SimpleNamespace
+    from loopmarket import beat as beat_module
+    from loopmarket import escrow as escrow_module
+    address = "0x" + "ee" * 20
+    monkeypatch.setenv("LOOP_BEAT", "chain:test@0x" + "be" * 20)
+    monkeypatch.setenv("LOOP_ESCROW", f"chain:test@{address}")
+
+    class Beat:
+        def __init__(self, finalized=False):
+            self.finalized, self.sent = finalized, 0
+
+        def finalize(self, n):
+            if self.finalized:
+                raise ValueError("execution reverted: no open beat")
+            self.finalized, self.sent = True, self.sent + 1
+            return {"gasUsed": 90_000, "status": 1}
+
+        def beat(self, n):
+            return {"beat": n, "cancelled": False, "finalized": self.finalized, "fills": 2, "book_root": "00" * 32,
+                    "submitter": "0x" + "11" * 20}
+
+    class Escrow:
+        def __init__(self, refuse):
+            self.address, self.refuse, self.reserved = address, refuse, []
+
+        def account(self):
+            return SimpleNamespace(address="0x" + "c1" * 20)
+
+        def reservation(self, offer_id, loop_id):
+            return {"amount": 10 ** 18 if offer_id in self.reserved else 0}
+
+        def reserve(self, offer_id, loop_id, wanter, resolver, amount, **kw):
+            if self.refuse(offer_id):
+                raise ValueError(self.refuse(offer_id))
+            self.reserved.append(offer_id)
+            return {"gasUsed": 120_000}
+
+    wanted = [dict(offer_id=c * 64, loop_id="1f" * 32, wanter="0x" + "aa" * 20, resolver="0x" + "bb" * 20,
+                   amount=10 ** 18, window=(0, 1), claim_seconds=604_800, ladder=[], claim_only=False, min_challenge=0,
+                   deductible=0, covers="", min_ruling=0) for c in "ab"]
+    monkeypatch.setattr(beat_module, "find_evidence", lambda state, books, **kw: SimpleNamespace(
+        record={"loop_id": "1f" * 32}, snapshot=OfferRegistry(RecordStore(MemoryBytesStore()))))
+    monkeypatch.setattr(beat_module, "proposal_from_record", lambda record, snapshot: None)
+    monkeypatch.setattr(escrow_module, "reservations_for", lambda proposal, **kw: wanted)
+
+    def finalize(chain, escrow):
+        monkeypatch.setattr(cli.clients, "_beat_client", lambda session: chain)
+        monkeypatch.setattr(cli.clients, "_escrow_client", lambda session: escrow)
+        return Runner()("finalize", "1")
+
+    chain, escrow = Beat(), Escrow(lambda oid: "execution reverted: not the clearing")
+    code, out, err = finalize(chain, escrow)                        # every reservation refused
+    assert code == 2 and "finalized beat 1" in out and "2 of 2 reservations not made" in err
+    down = {"b": True}
+    chain, escrow = Beat(), Escrow(lambda oid: "the RPC timed out" if oid.startswith("b") and down["b"] else "")
+    code, out, err = finalize(chain, escrow)                        # one of two lost
+    assert code == 2 and escrow.reserved == ["a" * 64] and "1 of 2 reservations not made" in err
+    down["b"] = False
+    code, out, err = finalize(chain, escrow)                        # again: no transaction, the missing one made
+    assert code == 0 and chain.sent == 1 and "already finalized" in out and "reserved already behind aaaa" in out
+    assert escrow.reserved == ["a" * 64, "b" * 64] and err == ""
+    chain, escrow = Beat(finalized=True), Escrow(lambda oid: "")    # someone else finalized first
+    code, out, err = finalize(chain, escrow)
+    assert code == 0 and chain.sent == 0 and len(escrow.reserved) == 2
+
+
 def test_two_makers_under_one_swarm_topic_see_each_other(env, tmp_path, monkeypatch):
     """A book is mine when the announcement is mine: its owner is my
     identity and its book my spec. Another maker's book under the same
