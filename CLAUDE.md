@@ -455,6 +455,9 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
 - **Questions 58 to 62** for Peter (the review's §3): a place named
   with a catalogue word, which side `bond` is for, `export`/`import`, a
   batch's exit code, `?pyodide=`.
+- **Questions 63 onward** (the review's §3b), added on 2026-11-27 while
+  the findings were being fixed with Peter away: each is where a fix
+  stopped short of a decision.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
   only a finalized beat fills an offer, so a backdated book fills
