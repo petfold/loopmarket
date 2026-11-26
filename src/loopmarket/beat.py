@@ -399,8 +399,9 @@ def find_evidence(state: dict, books, *, ontology=None, register_at=None, span=N
                 snapshot = snapshot_of(book, root)
                 proposal = proposal_from_record(rec, snapshot)
                 potentials = {m: q(e) for m, e in rec.get("potentials", {}).items()} or None
-                registers = {rid: register_at(rid, r) for rid, r in proposal.register_roots
-                             if r} if register_at is not None else {}
+                registers = {rid: reg for rid, r in proposal.register_roots if r
+                             for reg in (register_at(rid, r),) if reg is not None} \
+                    if register_at is not None else {}
                 gate = CounterpartyGate.over(snapshot, registers, now=int(state.get("time", 0)), span=span)
                 sub = submission(proposal, snapshot, potentials=potentials,
                                  records=loop_records(book, rec["loop_id"]), gate=gate, ontology=ontology)

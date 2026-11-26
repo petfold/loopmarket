@@ -107,6 +107,18 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **A register a clearing cannot read is not pinned** (the 2026-11
+  review's R2-01; U7). A clearing reads each register a proposal pins,
+  and its reader may answer `None` for one it does not read, as the
+  command line's does. The gate then held `None` under the register's
+  name, counted it as pinned, and skipped every check of it: a statement
+  resting only on registers this node could not open passed its path,
+  freshness, revocation and suspension steps with nothing read, for any
+  proposal or announced loop record that pinned them at any string. Such
+  a register is now left out, and the statement fails as unpinned, in
+  `BookClearing.submit`, in the fold's re-check and in a challenger's
+  evidence.
+
 - **`loop clearing` weighs what the escrow holds** (the 2026-11 review's
   R5b-3). With `escrow` set, `loops` counted a give's deposit only as far
   as the contract holds it, and `clearing` built its solver and its

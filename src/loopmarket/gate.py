@@ -100,7 +100,9 @@ class CounterpartyGate:
                 return book.available(oid, now)
             except KeyError:
                 return None
-        return cls(statements, dict(registers), int(now), span, offer, held,
+        # a register that was not read is not pinned, whatever a proposal says
+        registers = {rid: reg for rid, reg in dict(registers).items() if reg is not None}
+        return cls(statements, registers, int(now), span, offer, held,
                    lambda oid, holder: book.held_by(oid, holder, now), capacity or left, book.is_withdrawn,
                    lambda h, maker, oid: book.item_claimed(h, maker, now, offer_id=oid), latest, profile,
                    free)
@@ -285,7 +287,9 @@ class CounterpartyGate:
         if path[-1] not in roots:
             f.append(f"2 path ends at {path[-1]}, not a trust root named ({', '.join(roots) or 'none'})")
         on_path = list(path[1:]) if self_bonded else list(path)    # the issuer's register holds the status
-        unpinned = [r for r in on_path if r not in self.registers]
+        # pinned means read: a register nobody here could open cannot say
+        # what a statement's status is, so the statement fails (U7)
+        unpinned = [r for r in on_path if self.registers.get(r) is None]
         for r in unpinned:
             f.append(f"2 register {r} on the path is not pinned")
         for below, above in zip(path, path[1:]):

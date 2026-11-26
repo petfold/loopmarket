@@ -207,7 +207,12 @@ class BookClearing:
         if self.register_at is not None:
             for rid, root in register_roots:
                 if root:
-                    registers[rid] = self.register_at(rid, root)
+                    # a register this node does not read is left out: held
+                    # as None it counted as pinned, and every check of it
+                    # was skipped (the 2026-11 review's R2-01)
+                    register = self.register_at(rid, root)
+                    if register is not None:
+                        registers[rid] = register
         escrow_held, escrow_free = self.reads.escrow_held, self.reads.escrow_free
         held = None if escrow_held is None else _Held(escrow_held)
         free = None if escrow_free is None else _Held(escrow_free)

@@ -222,6 +222,44 @@ def test_a_stale_pin_cannot_hide_a_revocation_and_a_root_cannot_drop_one():
     assert any("drops a revocation its predecessor held" in f for f in w.faults())
 
 
+def test_a_register_this_node_does_not_read_is_not_pinned():
+    """The 2026-11 review's R2-01. A clearing reads each pinned register
+    itself, and its reader may answer None for one it does not read (the
+    command line's does). Held as None, the register counted as pinned and
+    every check of it was skipped, so a statement resting only on registers
+    nobody here could open passed with nothing read: a proposal, or an
+    announced clearing book's loop record, had only to pin them at any
+    string. A register that was not read is not pinned, and the statement
+    fails (U7): in the clearing, in the fold's re-check and in the gate."""
+    w = World()
+    read = lambda rid, root: Register(RecordStore.at(root, w.blobs))  # noqa: E731
+
+    def clearing(register_at, book=None):
+        return BookClearing(book or w.book, _cat(), clock=lambda: NOW, span=SPANS.get, register_at=register_at)
+
+    anywhere = ((ATTESTER, "whatever"), (CHAMBER, "whatever"))
+    receipt = clearing(lambda rid, root: None).rehearse(w.proposal(anywhere))
+    assert not receipt.accepted and "not pinned" in receipt.reason
+    half = clearing(lambda rid, root: read(rid, root) if rid == ATTESTER else None)
+    receipt = half.rehearse(w.proposal(((ATTESTER, w.attester.root), (CHAMBER, "whatever"))))
+    assert not receipt.accepted and f"register {CHAMBER} on the path is not pinned" in receipt.reason
+    assert any(f"register {CHAMBER} on the path is not pinned" in fault
+               for fault in w.faults(registers={ATTESTER: w.attester, CHAMBER: None}))
+    assert w.gate({ATTESTER: w.attester, CHAMBER: None}).roots == ((ATTESTER, w.attester.root),)
+    # the same loop, honestly cleared, and its record read by folds with each kind of reader
+    makers = OfferRegistry(RecordStore(w.blobs))
+    makers.publish_many([w.dentist, w.patient, w.lesson, w.wants_lesson])
+    makers.present(w.statement)
+    makers.commit()
+    cleared = clearing(read).submit(w.proposal())
+    assert cleared.accepted
+    record = w.book.store.get(f"loop/{cleared.loop_id}")
+    assert clearing(read, makers).recheck(record) is None
+    assert "not pinned" in clearing(lambda rid, root: None, makers).recheck(record)
+    assert "not pinned" in clearing(lambda rid, root: None, makers).recheck(
+        dict(record, register_roots={ATTESTER: "whatever", CHAMBER: "whatever"}))
+
+
 def test_a_register_whose_records_do_not_read_fails_its_statement_and_stops_no_solver():
     """A register is anyone's book, read at a pinned root. Mallory offers
     dentistry too and presents a statement resting on registers of her own
