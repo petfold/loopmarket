@@ -107,6 +107,14 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **`loop clearing` weighs what the escrow holds** (the 2026-11 review's
+  R5b-3). With `escrow` set, `loops` counted a give's deposit only as far
+  as the contract holds it, and `clearing` built its solver and its
+  checklist without those reads: a leg whose required deposit was
+  declared and never paid in found no loop and cleared all the same,
+  into fills that without a chain are the truth for every reader. Both
+  now read the escrow's holdings and free shares.
+
 - **`loop deposit ID` names one offer** (the 2026-11 review's R5b-16).
   A prefix that two of my gives share funded both, where `withdraw` says
   "ambiguous", and an empty id (a script's unset variable) swept every

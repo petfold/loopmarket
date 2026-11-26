@@ -221,9 +221,16 @@ def cmd_clearing(args, session, out):
         print("book re-based on the fold", file=_err())
     book = session.book
     ontology = session.catalogue
+    # What the escrow holds and has free, where one is set: `loops` weighed
+    # it and this did not, so a leg whose required deposit was declared and
+    # never paid found no loop and cleared all the same (the 2026-11
+    # review's R5b-3). Not the chain's fills: the book this writes keeps its
+    # own fills as its authority.
+    reads = Reads(escrow_held=_escrow_held(session), escrow_free=_escrow_free(session))
     agent = SolverAgent(book, ontology,
-                        BookClearing(book, ontology, clock=lambda: now, **_clearing_reads(session)),
-                        solver_id="loop-cli", min_surplus=0.0, span=_calendar_span, **_gate_reads(session))
+                        BookClearing(book, ontology, clock=lambda: now, reads=reads, **_clearing_reads(session)),
+                        solver_id="loop-cli", min_surplus=0.0, reads=reads, span=_calendar_span,
+                        **_gate_reads(session))
     receipts = agent.step(now=now)
     cleared = 0
     for r in receipts:

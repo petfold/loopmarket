@@ -1796,6 +1796,49 @@ def test_deposit_never_sends_the_coin_for_a_bond_in_another_asset(env, tmp_path,
     assert code == 0 and "4xDAI btc: not deposited" in err and [s[0] for s in fake.sent] == [coin.offer_id]
 
 
+def test_clearing_weighs_what_the_escrow_holds_as_loops_does(env, tmp_path, monkeypatch):
+    """The 2026-11 review's R5b-3. Amara's want asks a deposit covering her
+    neutral point; Bruno's give declares one on the escrow and pays nothing
+    in. With `escrow` set, `loops` weighed what the contract holds and
+    found no loop, while `clearing` built its solver and its checklist
+    without those reads and cleared on the declaration: fills in a book,
+    which without a chain are the truth for every reader. Both now refuse
+    until the deposit is held, and clear once it is."""
+    od = tmp_path / "town.od"
+    _od_with_prelude(od, [("apple", []), ("pear", []), ("money", []), ("xdai", ["money"])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(od))
+    address = "0x" + "ee" * 20
+    monkeypatch.setenv("LOOP_ESCROW", f"chain:test@{address}")
+    monkeypatch.setenv("LOOP_DEFAULT_ASSET", "xdai xDAI 1")
+    paid = {}
+
+    class Escrow:
+        def held(self, offer_id):
+            return paid.get(offer_id, 0)
+
+        def free(self, offer_id):
+            return paid.get(offer_id, 0)
+    Escrow.address = address
+    monkeypatch.setattr(cli.clients, "_escrow_client", lambda session: Escrow())
+    for maker, line, environ in (("amara", ("want", "apple", "6"), {"LOOP_REQUIRE_POINT": "5"}),
+                                 ("amara", ("give", "pear", "5"), {}),
+                                 ("bruno", ("give", "apple", "5"), {"LOOP_BOND": "5"}),
+                                 ("bruno", ("want", "pear", "6"), {})):
+        monkeypatch.setenv("LOOP_MAKER", maker)
+        for key, value in environ.items():
+            monkeypatch.setenv(key, value)
+        Runner().ok(*line)
+        for key in environ:
+            monkeypatch.delenv(key)
+    run = Runner()
+    (bonded,) = [o for o in run.session.book.offers() if o.v >= 5 and o.bond is not None]
+    assert run("loops")[0] == 1
+    assert run("clearing")[0] == 1 and not list(run.session.book.store.keys("fill/"))
+    paid[bonded.offer_id] = 5 * 10 ** 18                                # Bruno pays the deposit in
+    run = Runner()
+    assert run("loops")[0] == 0 and "cleared" in run.ok("clearing")
+
+
 def test_deposit_names_one_offer_as_withdraw_does(env, tmp_path, monkeypatch):
     """The 2026-11 review's R5b-16. `deposit PREFIX` funded every give of
     mine the prefix matched, where `withdraw PREFIX` says "ambiguous". An
