@@ -319,8 +319,10 @@ word.
 1. **Pricing.** Clearing re-checks exact rates, potentials and surplus
    (U9), and a loop carries a uniform per-leg gain. Choosing each leg's
    price and recording it is P2's design (`docs/plans/P2-clearing-pricing.md`:
-   the equal log-surplus split, prices in private receipts). For
-   indivisible legs `per_node_ok` is the conservative extra check.
+   the equal log-surplus split, prices in private receipts). Every
+   loop passes `per_node_ok`, divisible legs or not, until clearing
+   scales quantities (question 56, Peter 2026-11-27: P2's pricing then
+   lifts it for divisible legs).
    Selection is built (`selection.py`). Composition by operator,
    aggregation by quantity and declared parts are built; give-side bundles
    stay excluded (the reseller is the route), and a give's floor is in the
@@ -445,10 +447,9 @@ once, a register whose records do not read fails its statement, an
 empty offer id names no offer, a reused price and a long decimal stay
 exact (U9), and an item id followed by a newline is no whole id. Open:
 
-- **Questions 56 to 62** for Peter (the review's §3): the per-node
-  check on divisible loops, an offer's catalogue pin, a place named with
-  a catalogue word, which side `bond` is for, `export`/`import`, a
-  batch's exit code, `?pyodide=`.
+- **Questions 57 to 62** for Peter (the review's §3): an offer's
+  catalogue pin, a place named with a catalogue word, which side `bond`
+  is for, `export`/`import`, a batch's exit code, `?pyodide=`.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
   only a finalized beat fills an offer, so a backdated book fills
@@ -459,6 +460,10 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   `loop` and by the page before a record is read), so every record costs
   its writer a blob. Open beside it: the same book as a register the
   gate reads.
+- **Question 56, decided and built 2026-11-27: the per-node check on
+  every loop** (the cycle search, the circulation hunt, the clearing and
+  so the fold's re-check), until P2's pricing scales quantities. The
+  contracts check it for no loop.
 - **The findings not fixed** (§4), most of them plain defects: admit no
   wrong-typed record first.
 - **The contracts' findings are not in the repository** (it is public

@@ -619,13 +619,19 @@ loop record's version field, a deterministic split rule).
 Nodes are personal tokens; a `Match` is an edge giver→receiver with rate
 `r = want.unit_price / give.unit_price`. Around a cycle the product telescopes
 into Π(node's want price / node's give price): **product > 1** means positive
-surplus. With divisible quantities this is exact — quantities can scale so
-each node's token inflow and outflow cancel, and the slack is genuinely
-distributable surplus. With indivisible unit legs, exact cancellation needs
-the conservative **per-node condition** (each node's want price ≥ its own give price),
-which `Loop.per_node_ok` reports and settlement enforces for non-divisible
-loops. Real settlement pricing — choosing actual prices inside each
-[give, want] interval and distributing the surplus — is P2.
+surplus. With divisible quantities that scale this is exact — each node's
+token inflow and outflow can be made to cancel, and the slack is genuinely
+distributable surplus. Quantities do not scale yet: a fill takes the
+want's own quantity. At fixed quantities exact cancellation needs the
+conservative **per-node condition** (the lot a node receives, at its want
+price, covers what it hands over at its give price), which
+`Loop.per_node_ok` reports and clearing enforces for every loop, divisible
+legs or not (question 56, decided 2026-11-27): without it a maker hands
+over what it priced at 100 for what it priced at 45 whenever the other
+makers' prices make up the product. It refuses loops that scaling would
+resize and clear, and goes when quantities scale. Real settlement pricing
+— choosing actual prices inside each [give, want] interval, scaling
+divisible quantities and distributing the surplus — is P2.
 
 **No negative prices, ever (invariant U5).** −log of a rate requires the
 rate positive; a minus sign anywhere breaks the cycle arithmetic. Disposal
@@ -710,7 +716,7 @@ since 2026-09-29, the pinned `register_roots`) + the solver's identity.
    have left of each give and clearing's own catalogue and counterparty
    gate; the solver's matches are never believed;
 3. node potentials exist (a simple cycle: product > 1), surplus ≥ the
-   minimum, the per-node condition when any leg is indivisible;
+   minimum, the per-node condition for every loop;
 4. one atomic commit: all `fill/` records, the `loop/` record and the
    holds, exercises and item claims its legs write, under a single new
    root.

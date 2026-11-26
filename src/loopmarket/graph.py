@@ -15,12 +15,15 @@ agents are free to bring anything smarter (this module is the baseline
 species, not the ceiling); clearing only ever re-verifies the loop, never
 the search.
 
-Indivisible legs: the product condition assumes quantities can scale so
-per-node token balances cancel exactly. When any leg is indivisible, a
-conservative extra check is offered — per-node surplus (each node's want
-unit price >= its give unit price), under which exact cancellation with
-qty=1 legs is feasible. `Loop.per_node_ok` reports it; the solver decides
-policy.
+The per-node condition: the product condition alone assumes quantities
+can scale until each maker's balance cancels. Fills take the wants' own
+quantities and never scale, so every loop must also pass per-node surplus
+(`per_node_ok`: the lot a maker receives, at the price it put on wanting
+it, covers what it hands over at the price it put on giving it), divisible
+legs or not. Without it a typed price is no limit: a maker would hand over
+what it priced at 100 for what it priced at 45 (question 56, decided by
+Peter 2026-11-27). It goes when clearing scales quantities
+(`docs/plans/P2-clearing-pricing.md` §6).
 
 Circulations (2026-09-13, `docs/plans/P2-loop-selection.md` §10/§11): the
 cleared object is a set of legs, some of them composed — one want met by
@@ -236,8 +239,8 @@ def enumerate_cycles(matches: Iterable[Match], *, max_legs: int = 5, limit: int 
     bid's promotion was ruled to require). Here every parallel match is
     an edge, every cycle is judged on its own product, and a cycle is a
     candidate when its surplus reaches `min_surplus` and it is feasible
-    to clear — potentials exist, and its legs cancel per node when any is
-    indivisible, the gate clearing applies (U3).
+    to clear — potentials exist, and every maker's want covers its give
+    on its own scale (`per_node_ok`), the gate clearing applies (U3).
 
     Each cycle is emitted once, rooted at its lexicographically smallest
     maker, walking only larger makers; edges out of a maker are visited in
@@ -260,7 +263,7 @@ def enumerate_cycles(matches: Iterable[Match], *, max_legs: int = 5, limit: int 
         if loop.surplus < min_surplus:
             return
         circ = Circulation.from_loop(loop)
-        if not circ.feasible or (not loop.all_divisible and not loop.per_node_ok):
+        if not circ.feasible or not loop.per_node_ok:
             return
         found.append(loop)
 
@@ -441,9 +444,10 @@ def find_circulations(legs: Iterable[Leg], *, min_surplus: float = 0.0,
     at the smallest unbalanced maker — one that has given and not received
     takes a leg it heads, one that has received and not given takes a leg
     it tails — so the set stays connected and every maker gives once and
-    wants once. The first balanced set with surplus >= `min_surplus` is
-    taken, its offers retired, and the search repeats up to `limit`
-    times. Exponential in the worst case and bounded by `max_legs` and a
+    wants once. The first balanced set with surplus >= `min_surplus`
+    whose makers each get what covers their gives (`per_node_ok`, as
+    clearing asks) is taken, its offers retired, and the search repeats up
+    to `limit` times. Exponential in the worst case and bounded by `max_legs` and a
     node `budget`; deterministic throughout (U6). Simple cycles are found
     first by Bellman-Ford in the agent; this is the hunt for what has a
     composed leg in it. The recall benchmark for composing species, not
@@ -481,7 +485,9 @@ def _search(pool: list[Leg], min_surplus: float, max_legs: int,
             return None
         if heads == tails:
             circ = Circulation(tuple(chosen))
-            return circ if circ.surplus >= min_surplus else None
+            # not one clearing refuses: taken, it would retire its offers
+            # and hide a set behind it that clears
+            return circ if circ.surplus >= min_surplus and circ.per_node_ok else None
         if len(chosen) >= max_legs:
             return None
         gave_not_received = sorted(tails - heads)

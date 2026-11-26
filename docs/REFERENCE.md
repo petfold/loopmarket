@@ -515,7 +515,7 @@ Raises `ValueError` unless ≥ 2 legs chaining into a cycle
 | `.nodes` | givers, in cycle order |
 | `.product` | Π rate — > 1 means surplus |
 | `.surplus` | `product - 1` |
-| `.per_node_ok` | every node's incoming want price ≥ its outgoing give price (exact cancellation feasible with unit legs) |
+| `.per_node_ok` | every node's incoming want price ≥ the price of what it gives, at the quantities taken; asked of every loop, divisible or not (question 56) |
 | `.all_divisible` | every leg divisible on both sides |
 | `.offer_ids` | all 2k offer ids, leg order |
 | `.loop_id` | SHA-256 of the **leg cycle** under its minimal rotation — rotation-invariant, pairing-sensitive (two pairings of the same offers get distinct ids) |
@@ -616,8 +616,11 @@ keeps this shape):
    `check_aggregate` for the others; across legs, an inspector is no
    party to the item it inspects
 3. arithmetic: node potentials exist (a simple cycle: product > 1),
-   `surplus >= min_surplus`; indivisible legs additionally need
-   `per_node_ok` (while `require_per_node`)
+   `surplus >= min_surplus`, and `per_node_ok` (while
+   `require_per_node`): every maker's want covers its give on its own
+   scale, for divisible legs as for indivisible ones, since fills take
+   the wants' own quantities (question 56, decided by Peter 2026-11-27;
+   the reason reads "no per-node surplus: …")
 4. one atomic commit: all fills, the loop record, and the holds,
    exercises and item claims its legs write (`.hold_records`) under one
    new root

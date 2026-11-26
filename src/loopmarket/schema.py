@@ -177,8 +177,8 @@ class Thing:
     `concepts` is the *most specific* description the maker asserts; matching
     asks the ontology whether these concepts cover a counterparty's wanted
     categories (see `matching.py`). `divisible` marks whether the quantity can
-    be partially filled — the loop arithmetic's product condition assumes
-    divisibility; unit goods additionally require per-node surplus (see
+    be partially filled. The loop arithmetic asks per-node surplus of every
+    loop, divisible or not, while fills take the wants' own quantities (see
     ARCHITECTURE.md, "The arithmetic of loops").
     """
 

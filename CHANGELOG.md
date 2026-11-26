@@ -23,6 +23,23 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Changed
 
+- **A price is a limit for divisible quantities too** (the 2026-11
+  review's R2-03; question 56, decided by Peter 2026-11-27). A loop
+  clears only if every maker's want, at its own price, covers what that
+  maker gives at its own price (`per_node_ok`). The check was skipped
+  when every leg was divisible, on the ground that quantities scale, and
+  since 2026-09-14 they do not: a fill takes the want's own quantity.
+  At the prompt every quantity with a unit is divisible, so `give 10kg
+  apple 100` and `want 10kg vegetable-box 45` cleared 10 kg each way
+  when the other maker's prices made up the product. Now the cycle
+  search, the circulation hunt and the clearing ask it of every loop,
+  and the clearing's reason reads "no per-node surplus: a maker would
+  give more than it gets on its own scale". Fewer loops clear: a trade
+  that resizing a quantity would make fair is refused, until clearing
+  scales quantities (`docs/plans/P2-clearing-pricing.md` §6). The fold
+  re-checks clearing books by the same step, so a loop cleared earlier
+  that fails it is rejected by a reader's fold from this version on.
+
 - **In Freedom the page saves your searches back to their file**
   (ontodag's question 48): the file pickers are on by default there now
   that Freedom 0.8.8 is released, which grants a page the file it was

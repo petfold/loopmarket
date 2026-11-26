@@ -39,7 +39,9 @@ reduction lost and the loop the threshold masked; a property test packs
 150 random instances against brute force). The flow LP's own regime —
 quantities that scale — does not arise while fills are the wants' own
 quantities (decided 2026-09-14), so one formulation covers both sides of
-§2's table and the LP relaxation is only a bound; the "mixed
+§2's table, every loop is held to per-node feasibility whether its legs
+are divisible or not (question 56, 2026-11-27), and the LP relaxation is
+only a bound; the "mixed
 decomposition" open problem below is moot under that rule. Not built:
 chains (§5, G4), netting (§7, G5), priors from data (G3), cycle cancelling
 as a species (§11 item 1).

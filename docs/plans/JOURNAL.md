@@ -573,3 +573,15 @@ and as a clearing book, `loop fold`, the page). The floor moved to
 register is read by the gate, not folded, and lists accreditations
 under a prefix. The published page gets the check with its next
 publish.
+
+**Question 56: decided, "1 now, 2 when P2's pricing is built".** The
+review's example run on the day's code before the question (it
+cleared), then with the exemption taken out of the cycle search and the
+clearing as a trial: the example refused, the same makers clearing
+with the want at 104, and the suite passing unchanged, so nothing
+depended on it. Built as tried, plus a per-node filter in the
+circulation hunt (`graph._search`), which had none and takes the first
+set it finds. Three tests, each failing on the code before: a simple
+divisible loop through every search and the clearing, a composed
+circulation, and the prompt. Not checked: whether a challenger can win
+against a beat whose loop fails per-node (the contracts do not ask it).

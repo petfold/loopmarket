@@ -766,6 +766,25 @@ def test_loops_and_clear_are_predicates(loop):
     assert loop("matches")[0] == 1
 
 
+def test_a_price_is_a_limit_for_quantities_with_a_unit_too(env, monkeypatch):
+    """Question 56, at the prompt: every quantity with a unit is divisible,
+    and a loop of such legs skipped the per-node check. Anna gives 10 kg
+    she prices at 10 and wants an hour she prices at 5; Ben prices her
+    10 kg at 100. The product is 50 and nothing clears, since she would
+    hand over twice her own limit; with her hour at 12 it clears."""
+    monkeypatch.setenv("LOOP_CATALOGUE", TRIANGLE_OD)
+    run = Runner()
+    for maker, lines in (("anna", (("give", "10kg", "vegetable-box", "10"), ("want", "1h", "piano-lesson", "5"))),
+                         ("ben", (("give", "1h", "piano-lesson", "1"), ("want", "10kg", "vegetable-box", "100")))):
+        monkeypatch.setenv("LOOP_MAKER", maker)
+        for line in lines:
+            run.ok(*line)
+    assert run("loops")[0] == 1 and run("clearing")[0] == 1
+    monkeypatch.setenv("LOOP_MAKER", "anna")
+    run.ok("want", "1h", "piano-lesson", "12")
+    assert "cleared" in run.ok("clearing")
+
+
 def test_status_reports_roots_and_settings(loop):
     out = loop.ok("status")
     assert "book = rs:" in out and "catalogue root = (unpinned)" in out

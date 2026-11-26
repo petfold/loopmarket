@@ -190,6 +190,12 @@ xᵢ/xᵢ₋₁ = sᵢ/S^(1/n) are forced by the split; normalization lifts the
 largest fill to its capacity. A node whose own spread is below 1 still
 clears at prices beating its bounds by S^(1/n); the quantities absorb the
 difference. This is the regime where the equal split is fully realized.
+*(Not built: since 2026-09-14 a fill takes the want's own quantity. Until
+quantities scale as this section says, clearing holds a divisible loop to
+`per_node_ok` as it holds an indivisible one — question 56, decided by
+Peter 2026-11-27: "1 now, 2 when P2's pricing is built" — so the loops
+this paragraph unlocks are refused today, and building it removes that
+check for divisible legs.)*
 
 **Indivisible legs are pinned.** With unit quantities, cancellation forces
 uᵢ = vᵢ: node i trades at a single own-token price qᵢ, feasible iff

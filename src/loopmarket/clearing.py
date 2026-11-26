@@ -357,14 +357,19 @@ class BookClearing:
 
     def balance_fault(self, loop) -> str | None:
         """Step 3: node potentials exist with the required gain (a simple
-        cycle: product > 1), and indivisible legs have per-node surplus
-        (while `require_per_node`). None when the loop balances."""
+        cycle: product > 1), and every maker's want covers its give on its
+        own scale (`per_node_ok`, while `require_per_node`): fills take the
+        wants' own quantities, so divisible legs are held to it as
+        indivisible ones are (question 56). None when the loop balances.
+        The fold's re-check asks the same of a loop whenever it was
+        cleared: a rule that began at a date would be one a clearing book
+        dates itself before (THREATS T21)."""
         if not loop.feasible:
             return "no node potentials: the legs do not balance"
         if loop.surplus < self.min_surplus:
             return f"surplus {float(loop.surplus):.4f} below minimum"
-        if self.require_per_node and not loop.all_divisible and not loop.per_node_ok:
-            return "indivisible legs without per-node surplus"
+        if self.require_per_node and not loop.per_node_ok:
+            return "no per-node surplus: a maker would give more than it gets on its own scale"
         return None
 
     def recheck(self, record: dict, written: dict | None = None, *, loop_id: str | None = None,

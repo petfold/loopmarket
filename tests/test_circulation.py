@@ -12,6 +12,7 @@ from loopmarket import (
     SolverAgent, Thing, TimeWindow, check_composition, find_circulations, give, want,
 )
 from loopmarket.clearing import LoopProposal
+from loopmarket.graph import enumerate_cycles
 from loopmarket.matching import candidate_matches, check_match, composed_legs
 from recordstore import MemoryBytesStore, RecordStore
 
@@ -40,14 +41,14 @@ def triangle():
     ]
 
 
-def delivery_book():
+def delivery_book(courier_wants=5, buyer_pays=8):
     s = dict(valid=TimeWindow(0))
     return [
         give("grocer", Thing(("vegetable-box", "shop")), 5, **s),
         want("grocer", Thing(("bicycle-repair", "shop")), 6, **s),
         give("courier", Thing(("transport", "from(barcelona)", "to(barcelona)")), 2, **s),
-        want("courier", Thing(("piano-lesson", "barcelona")), 5, **s),
-        want("buyer", Thing(("vegetable-box", "door")), 8, **s),
+        want("courier", Thing(("piano-lesson", "barcelona")), courier_wants, **s),
+        want("buyer", Thing(("vegetable-box", "door")), buyer_pays, **s),
         give("buyer", Thing(("piano-lesson", "door")), 4, nonce=1, **s),
         give("buyer", Thing(("piano-lesson", "door")), 4, nonce=2, **s),
         give("mechanic", Thing(("bicycle-repair", "barcelona")), 5, **s),
@@ -286,3 +287,73 @@ def test_the_operator_takes_only_what_it_accepts():
     assert check_match(run, ride, cat, now=NOW) is not None
     assert check_match(give("courier", Thing(("transport(piano)", "from(barcelona)", "to(barcelona)")), 2, **V),
                        ride, cat, now=NOW) is None
+
+
+# --------------------------------------------------------------------------- #
+# Question 56 (decided by Peter 2026-11-27): every loop needs per-node surplus
+# --------------------------------------------------------------------------- #
+
+PER_NODE = "no per-node surplus"
+
+
+def _kilos(amara_wants):
+    kg = lambda c: Thing((c,), 10, "kg", divisible=True)  # noqa: E731
+    return [give("amara", kg("g1"), 100, nonce=1, **V), want("amara", kg("g2"), amara_wants, nonce=2, **V),
+            give("bruno", kg("g2"), 40, nonce=3, **V), want("bruno", kg("g1"), 110, nonce=4, **V)]
+
+
+def test_a_loop_of_divisible_legs_needs_per_node_surplus_too():
+    """Fills take the wants' own quantities and never scale, so the product
+    of rates alone lets a maker hand over more than it gets: Amara gives
+    10 kg she priced at 100 for 10 kg she priced at 45, and the product is
+    still above 1 because Bruno's prices make up for it. The check that
+    refuses this was skipped when every leg was divisible, which at the
+    prompt is every quantity with a unit. Now no search proposes that loop
+    and clearing refuses it proposed by hand (U3); with Amara's want at 104
+    the same makers clear."""
+    cat = city()
+    for amara_wants, clears in ((45, False), (104, True)):
+        offers = _kilos(amara_wants)
+        matches = list(candidate_matches(offers, cat, now=NOW))
+        loop = ExchangeGraph.from_matches(matches).find_profitable_loop()
+        assert loop is not None and loop.all_divisible and loop.surplus > 0   # the product says yes both times
+        assert loop.per_node_ok is clears
+        assert bool(enumerate_cycles(matches)[0]) is clears
+        assert bool(find_circulations([Leg.from_match(m) for m in matches])) is clears
+        book = OfferRegistry(RecordStore(MemoryBytesStore()))
+        book.publish_many(offers); book.commit()
+        clearing = BookClearing(book, cat, clock=lambda: NOW)
+        receipts = SolverAgent(book, cat, clearing, min_surplus=0.0).step(now=NOW)
+        assert [r.accepted for r in receipts] == ([True] if clears else [])
+        if not clears:
+            receipt = clearing.submit(LoopProposal(loop, book.store.root, "", "t", NOW))
+            assert not receipt.accepted and PER_NODE in receipt.reason
+            assert not list(book.store.keys("fill/"))
+
+
+def test_a_composed_circulation_needs_per_node_surplus_too():
+    """The same of a circulation with a composed leg. The courier gives a
+    run it priced at 2 for a lesson it priced at 1.5, and the buyer's price
+    for the delivered box (20) keeps potentials and surplus in being. The
+    hunt, which takes the first set it finds and retires its offers, does
+    not take this one, and clearing refuses it; with the courier's lesson
+    at 5 the same book clears."""
+    cat = city()
+    for courier_wants, clears in ((1.5, False), (5, True)):
+        offers = delivery_book(courier_wants=courier_wants, buyer_pays=20)
+        legs = [Leg.from_match(m) for m in candidate_matches(offers, cat, now=NOW)] + \
+            list(composed_legs(offers, cat, now=NOW))
+        by = {(l.head, tuple(l.tails)): l for l in legs}
+        to_courier = next(l for l in legs if l.head == "courier")
+        circ = Circulation((
+            by[("buyer", ("grocer", "courier"))],
+            by[("grocer", ("mechanic",))],
+            to_courier,
+            next(l for l in legs if l.head == "mechanic" and l.gives[0].offer_id != to_courier.gives[0].offer_id),
+        ))
+        assert circ.feasible and circ.surplus > 0 and circ.per_node_ok is clears
+        assert bool(find_circulations(legs)) is clears
+        book = OfferRegistry(RecordStore(MemoryBytesStore()))
+        book.publish_many(offers); book.commit()
+        receipt = BookClearing(book, cat, clock=lambda: NOW).submit(LoopProposal(circ, book.store.root, "", "t", NOW))
+        assert receipt.accepted is clears and (clears or PER_NODE in receipt.reason)

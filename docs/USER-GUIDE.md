@@ -326,6 +326,12 @@ Things to notice:
   absolute numbers mean nothing; only ratios on one scale do, and because
   every quote shares one denominator her quotes can never contradict each
   other (nobody can arbitrage Amara against her own rate matrix).
+- **Your prices are limits.** A loop clears only when what you receive,
+  at the price you put on wanting it, covers what you hand over at the
+  price you put on giving it. Give 10 kg of apples at 100 and want a box
+  at 45, and no loop takes your 10 kg for one box, however much the
+  others would pay. Quantities are not resized to make such a trade fit:
+  a want is filled at its own quantity or not at all.
 - **A thing is a conjunction of catalogue categories.** `produce local
   weekly` means all three at once, in any order (the record sorts them).
 - **The grammar is ontodag's, plus two conventions.** A bare word is a
@@ -604,9 +610,9 @@ finds nothing; the filled legs are obligations now. Rejections print to
 stderr with their reason — unknown, filled or withdrawn offers, legs that
 fail re-verification, pins that don't equal clearing's own, oracle types
 it cannot verify (the local clearing verifies `countersign` and the
-door's `possession` and `photo-match`), surplus below threshold,
-indivisible legs without per-node surplus — and `clearing` exits 1 when
-nothing cleared.
+door's `possession` and `photo-match`), surplus below threshold, no
+per-node surplus (a maker would give more than it gets on its own scale)
+— and `clearing` exits 1 when nothing cleared.
 
 *The same in Python:*
 
