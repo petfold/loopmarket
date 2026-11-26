@@ -585,3 +585,17 @@ set it finds. Three tests, each failing on the code before: a simple
 divisible loop through every search and the clearing, a composed
 circulation, and the prompt. Not checked: whether a challenger can win
 against a beat whose loop fails per-node (the contracts do not ask it).
+
+**Question 57: decided, refuse everywhere; recorded, not built.**
+Checked before it was put: R1's `f7_root_pin.py` on the day's code (two
+offers pinning X clear under Y), the contract's "ontology pin" line
+(read), and a scratch comparison in `matching._gates` (the example
+refused, two tests of `tests/test_matching.py` failing, both on made-up
+roots), taken out again. Peter chose the option and stopped the
+questions there for the day.
+
+Left for the next session: building question 57 (the review document
+lists the pieces); questions 58 to 62; whether `beat` should default to
+the deployed contract as `registry` does (raised with question 54, not
+yet put as a question); the hostile book of question 55 announced as a
+register, which the gate reads and no fold checks.

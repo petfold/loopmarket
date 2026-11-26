@@ -447,9 +447,9 @@ once, a register whose records do not read fails its statement, an
 empty offer id names no offer, a reused price and a long decimal stay
 exact (U9), and an item id followed by a newline is no whole id. Open:
 
-- **Questions 57 to 62** for Peter (the review's §3): an offer's
-  catalogue pin, a place named with a catalogue word, which side `bond`
-  is for, `export`/`import`, a batch's exit code, `?pyodide=`.
+- **Questions 58 to 62** for Peter (the review's §3): a place named
+  with a catalogue word, which side `bond` is for, `export`/`import`, a
+  batch's exit code, `?pyodide=`.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
   only a finalized beat fills an offer, so a backdated book fills
@@ -464,6 +464,11 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   every loop** (the cycle search, the circulation hunt, the clearing and
   so the fold's re-check), until P2's pricing scales quantities. The
   contracts check it for no loop.
+- **Question 57, decided 2026-11-27, not built yet:** matching, clearing
+  and the fold's re-check refuse an offer whose catalogue pin is not the
+  checking catalogue's root, as the contract does; `offers`, `show` and
+  `mine` note such an offer. The review document's question 57 lists
+  what to build.
 - **The findings not fixed** (§4), most of them plain defects: admit no
   wrong-typed record first.
 - **The contracts' findings are not in the repository** (it is public
