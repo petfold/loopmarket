@@ -632,7 +632,8 @@ def _in_id_order(filed: dict[str, list[Offer]], ids) -> list[Offer]:
 
 def aggregate_legs(offers: Iterable[Offer], ontology: Ontology, *, now: int,
                    reads: Reads | None = None, available=None, held=None, gate=None,
-                   max_gives: int = 6, max_alternatives: int = 8, index=None) -> Iterator[Leg]:
+                   max_gives: int = 6, max_alternatives: int = 8, index=None,
+                   budget: int = 10_000) -> Iterator[Leg]:
     """Baseline aggregation search: for every simple want no single give
     serves, the gives of its thing in id order — those the ontodag index
     holds inside its wanted cones (`DimensionIndex.candidates`), the only
@@ -641,10 +642,19 @@ def aggregate_legs(offers: Iterable[Offer], ontology: Ontology, *, now: int,
     its step within what the want still needs), then smaller multiples,
     never below its floor — depth-first until the shares sum to the want's
     quantity: the first such set, at most `max_gives` gives, checked
-    exactly. Deterministic (U6); polynomial only because the pool and the
-    alternatives per give are bounded — the recall benchmark a smarter
+    exactly. Deterministic (U6) — the recall benchmark a smarter
     aggregating species must beat. `index`: a `DimensionIndex` to ask (a
-    fresh one when None)."""
+    fresh one when None).
+
+    The pool of gives is not bounded, so the search is: a branch is left
+    when the gives still to come, taking as many as `max_gives` allows and
+    all that is left of each, cannot reach the remainder (that cuts only
+    branches with no set in them, so the first set found is the same), and
+    each want's search ends after `budget` nodes with no leg. Without
+    either, one want for 1000 kg beside thirty gives of 1 kg cost every
+    solver pass ten seconds, and a hundred such gives hours (the 2026-11
+    review's R1-4); the budget is for the want no pruning settles, steps of
+    2 against a want of 7."""
     reads = reads_of(reads, available=available, held=held, gate=gate)
     available = reads.available
     offers = list(offers)
@@ -660,6 +670,16 @@ def aggregate_legs(offers: Iterable[Offer], ontology: Ontology, *, now: int,
                 and g.thing.unit == w.thing.unit
                 and ontology.satisfies(g.thing.concepts, w.thing.concepts)]
         need = q(w.thing.qty)
+        # most[i][k]: the most that k of the gives from pool[i] on could add
+        whole = [q(g.thing.qty) if available is None else
+                 min(q(g.thing.qty), available.get(g.offer_id, q(g.thing.qty))) for g in pool]
+        most: list[list[Fraction]] = [[Fraction(0)] * (max_gives + 1) for _ in range(len(pool) + 1)]
+        top: list[Fraction] = []
+        for i in range(len(pool) - 1, -1, -1):
+            top = sorted(top + [whole[i]], reverse=True)[:max_gives]
+            for k in range(1, max_gives + 1):
+                most[i][k] = sum(top[:k], Fraction(0))
+        nodes = [budget]
 
         def shares(g: Offer, r: Fraction) -> list[Fraction]:
             """What `g` may contribute towards `r`, largest first: its whole
@@ -682,13 +702,18 @@ def aggregate_legs(offers: Iterable[Offer], ontology: Ontology, *, now: int,
         def dfs(start: int, r: Fraction, chosen: list, taken: list):
             if r == 0:
                 return chosen, taken
-            if len(chosen) >= max_gives:
+            if len(chosen) >= max_gives or most[start][max_gives - len(chosen)] < r:
+                return None
+            nodes[0] -= 1
+            if nodes[0] < 0:
                 return None
             for i in range(start, len(pool)):
                 for t in shares(pool[i], r):
                     found = dfs(i + 1, r - t, chosen + [pool[i]], taken + [t])
                     if found is not None:
                         return found
+                    if nodes[0] < 0:
+                        return None
             return None
 
         found = dfs(0, need, [], [])

@@ -107,6 +107,15 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **The aggregation search ends** (the 2026-11 review's R1-4). For a
+  want that no six gives add up to, the baseline solver tried every
+  subset of up to six of the gives that serve it: one want for 1000 kg
+  beside thirty gives of 1 kg cost every `loop loops`, `clearing` and
+  `propose` ten seconds, a hundred such gives hours. `aggregate_legs`
+  now leaves a branch the remaining gives cannot fill (which cuts no
+  branch holding a set, so the leg found is the same) and ends a want's
+  search after `budget` nodes, 10,000 by default, with no leg.
+
 - **One loop cannot take a capacity twice** (the 2026-11 review's
   R2-04). Clearing weighs each leg against the book as it stood before
   the proposal and asks "an offer used twice" of offer ids, so capacity
