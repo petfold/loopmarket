@@ -341,6 +341,63 @@ def test_a_hostile_book_cannot_stop_the_fold():
     assert manifest.book_root == honest.book_root
 
 
+def test_a_record_of_a_wrong_type_or_spelling_is_one_rejection_and_stops_no_reader():
+    """The 2026-11 review's R1-1, BR-3, R1-9 and R1-11, at the fold. Mallory's
+    own book holds one good offer and, beside it, records that read before:
+    a window that starts at a string, a number where a category belongs, a
+    list for the witness type, a number for a version pin, a quantity `rat`
+    cannot write, a spelled number in a v3 record, a concept with a newline
+    in it, and the good offer's own id over bytes that do not hash to it.
+    Each was admitted with no rejection, or rejected the whole book, and the
+    admitted ones raised in every reader's listing and matching. Now each is
+    one rejected record, Mallory's good offer and the honest books fold, and
+    the fold can be listed and matched."""
+    import copy
+
+    from loopmarket.matching import candidate_matches
+    blobs = MemoryBytesStore()
+    books = _maker_books(blobs)
+    good = give("mallory", Thing(("bicycle-repair",), unit="course"), 70, nonce=50, **W)
+    base = good.to_record()
+    v3 = give("mallory", Thing(("bicycle-repair",), unit="course"), 70, nonce=51, v=3, **W).to_record()
+
+    def changed(record, path, value):
+        record = copy.deepcopy(record)
+        at = record
+        for key in path[:-1]:
+            at = at[key]
+        at[path[-1]] = value
+        return record
+
+    hostile = [changed(base, ("valid",), ["a", None]), changed(base, ("valid",), ["0", None]),
+               changed(base, ("gives", "concepts"), [1]), changed(base, ("oracle",), []),
+               changed(base, ("registry_version",), 6), changed(base, ("nonce",), "x"),
+               changed(base, ("gives", "qty"), "1e4300"), changed(v3, ("gives", "qty"), "3"),
+               changed(base, ("gives", "concepts"), ["bicycle-repair\nc0ffee\tgive\tamara"]),
+               changed(base, ("gives", "qty"), "2/2")]
+    mallory = OfferRegistry(RecordStore(blobs))
+    mallory.publish(good)
+    keys = [f"offer/{i:064x}" for i in range(1, len(hostile))] + [f"offer/{good.offer_id}"]
+    for key, record in zip(keys[:-1], hostile[:-1]):
+        mallory.store.put(key, record)
+    mallory.commit()
+    books["mallory"] = mallory
+    m = _aggregator(blobs, "agg", books, ["amara", "bruno", "chen", "mallory"]).fold()
+    assert _rejections(m, blobs) == {f"mallory/{key}": "unreadable offer record" for key in keys[:-1]}
+    folded = _open(m, blobs)
+    offers = list(folded.offers(now=NOW))
+    assert len(offers) == 7 and good.offer_id in {o.offer_id for o in offers}
+    assert len(list(candidate_matches(offers, ONT, now=NOW))) >= 3
+    # the good offer's id over other bytes: one rejection, and the canonical record is not what was announced
+    forged = OfferRegistry(RecordStore(blobs))
+    forged.store.put(keys[-1], hostile[-1])
+    forged.commit()
+    books["mallory"] = forged
+    m = _aggregator(blobs, "agg", books, ["amara", "bruno", "chen", "mallory"]).fold()
+    assert _rejections(m, blobs) == {f"mallory/{keys[-1]}": "unreadable offer record"}
+    assert len(list(_open(m, blobs).offers(now=NOW))) == 6
+
+
 @pytest.mark.parametrize("role", ["maker", CLEARING])
 def test_a_book_that_holds_one_node_at_many_places_is_rejected_whole(one_node_book, role):
     """Question 55 (decided by Peter 2026-11-27). A recordstore node does

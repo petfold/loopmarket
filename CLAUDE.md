@@ -96,7 +96,10 @@ documents and enter here only when their enforcing code and tests land.
   version bump (`"v"`, now 1–7), and `from_record` keeps reading old
   records: it dispatches on `"v"` and raises on an unknown one, and
   `to_record` re-encodes each offer in its own version, so old ids never
-  change. v1 and v2 offers are read only: no constructor makes one and no
+  change. `from_record` reads a record only if it is the canonical bytes
+  of the offer it reads as, every field of its type, and raises
+  `ValueError` otherwise (2026-11-27): a book holds under `offer/<id>`
+  only bytes that hash to `<id>`. v1 and v2 offers are read only: no constructor makes one and no
   check matches one (review item 12). The golden corpus pins the bytes of
   every offer version and of the loop and fill records
   (`tests/fixtures/golden_records.txt`, read by
@@ -471,8 +474,10 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   checking catalogue's root (`matching.catalogue_fault`), as the
   contract does; `offers` and `mine` mark such an offer `open, another
   catalogue` and `show` says why. No `repost` command yet.
-- **The findings not fixed** (§4), most of them plain defects: admit no
-  wrong-typed record first.
+- **The findings not fixed** (§4), most of them plain defects. Fixed
+  since 2026-11-27, each with a test (the review document's tables say
+  which): wrong-typed, non-canonical and control-character offer
+  records are refused when read (`Offer.from_record`, `schema.exact`).
 - **The contracts' findings are not in the repository** (it is public
   and they are deployed). They are on Peter's laptop,
   `~/claude-night-2026-11-13/reports/`, with every reviewer's full

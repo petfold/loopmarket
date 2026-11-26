@@ -411,12 +411,15 @@ class Aggregator:
                 oid = key[len(OFFER):]
                 try:
                     offer = Offer.from_record(rec)
+                    same = offer.offer_id == oid
                 except (ValueError, KeyError, TypeError, AttributeError):
                     # AttributeError: a record that is not an object at all;
-                    # uncaught, it aborted every reader's fold (2026-10-09)
+                    # uncaught, it aborted every reader's fold (2026-10-09).
+                    # The id is asked inside: one record whose id could not
+                    # be computed rejected its maker's whole book.
                     reject(key, "unreadable offer record")
                     continue
-                if offer.offer_id != oid:
+                if not same:
                     reject(key, "content address mismatch")
                     continue
                 if offer.maker != owner:

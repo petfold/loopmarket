@@ -626,3 +626,33 @@ catalogue. They now build a catalogue with a committed root
 (`tests/catalogues.py`, `pinned`) and pin that, in the offers and in
 the beat. Question 56 broke no chain test. The suite takes about five
 minutes with the chain tests on this machine, not twelve.
+
+**Admission of offer records** (the review's R1-1, BR-3, R1-2, R1-9,
+R1-11, BR-8; its suggested order, step 2). One change in `schema.py`:
+type checks in the constructors (`_text`, `_whole`, `_names`), a strict
+reader of a record's numbers (`exact`), and in `Offer.from_record` a
+comparison of the record with the canonical bytes of the offer it reads
+as, with every reading error turned into `ValueError`. The whole suite
+passed unchanged with it, the golden corpus among it, so no record this
+package wrote was non-canonical. Tests: R1's 36 probes and more as a
+table of wrong types, R1-9's variants and more as a table of spellings,
+`exact` and `q` on digit groups under a time bound, control characters,
+and the fold over a book holding ten such records. October's mutator
+test stopped at the offer's id; it now asserts the admitted record is
+canonical and pushes each admitted offer through `is_open_at`,
+`render_offer`, the index and `check_match`. Seven tests fail on the
+code before. Not done here: R1-3's bound on a concept's length (a
+protocol number, put as a question) and the statement, loop and fill
+records, which have readers of their own.
+
+**BR-5, the announcement that is no text.** `ChainAnnouncements.announced`
+reads raw logs (`eth.get_logs` with both topics in one call) and decodes
+the owner, the string and the role in `announce.py`; the two topics are
+constants, checked against web3's hash where web3 is installed. Run
+against the live registry before and after: the same two announcements,
+in 3.3 s where two decoded calls took 6.2 s. Seen on the way, with a
+scratch home and the default catalogue (`ea5f06c5…`): the registry holds
+four offers in two books, three withdrawn and one expired on
+2026-11-14, pinned to 0.34's root or to none. So nothing is open on the
+live market today, question 57 strands nothing there, and the test
+offers were not re-posted after ontodag 0.35.

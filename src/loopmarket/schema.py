@@ -74,8 +74,10 @@ def q(x) -> Fraction:
         # from a string; an exponent beyond that is refused here for the
         # same reason. And `"1/0"` raised ZeroDivisionError, which no
         # caller catches (both found 2026-10-09).
+        # `Fraction` reads digit groups (`1e4_000_000`), so the guard does too:
+        # read as an exponent of 4 it let 10**4000000 be computed.
         exponent = _EXPONENT.search(x)
-        if exponent and abs(int(exponent.group(1))) > _MAX_DIGITS:
+        if exponent and abs(int(exponent.group(1).replace("_", ""))) > _MAX_DIGITS:
             raise ValueError(f"not a number of at most {_MAX_DIGITS} digits: {x[:40]!r}")
         try:
             return Fraction(x)
@@ -86,8 +88,57 @@ def q(x) -> Fraction:
     raise TypeError(f"not a number: {x!r}")
 
 
-_EXPONENT = re.compile(r"[eE]\s*([+-]?\d+)")
+_EXPONENT = re.compile(r"[eE]\s*([+-]?\d[\d_]*)")
 _MAX_DIGITS = 4300      # sys.int_info.default_max_str_digits
+_SPELLED = re.compile(r"-?[0-9]{1,4300}(?:/[0-9]{1,4300})?")
+
+
+def exact(text) -> Fraction:
+    """A number as a v4 record spells it, read strictly: `n` or `n/d` in
+    ASCII digits, the one spelling `rat` writes (U9). `q` is for what a
+    person types and reads a decimal, an exponent, spaces, a sign and digit
+    groups; a record is a stranger's bytes, so none of that is read here,
+    which keeps the cost of a hostile number to its length (`q` computed
+    the power of ten an exponent names before anything could refuse it)."""
+    if not isinstance(text, str) or not _SPELLED.fullmatch(text):
+        raise ValueError(f"not a record's number (n or n/d): {str(text)[:40]!r}")
+    try:
+        return Fraction(text)
+    except ZeroDivisionError:
+        raise ValueError(f"zero denominator: {text!r}") from None
+
+
+# ------------------------------------------------------------------ field types
+
+#: What no name in a record holds: the C0 and C1 control characters (a tab
+#: and a newline in a concept wrote a row of their own into a piped listing,
+#: an escape recolours a terminal) and Unicode's two line separators.
+_CONTROL = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+_INT64 = 2 ** 63
+
+
+def _text(value, what: str, *, empty: bool = True) -> str:
+    """`value` if it is a record's text: a string, without a control
+    character, not empty unless `empty`. A record is a stranger's bytes
+    and JSON holds any type in any field, so every field read as text is
+    asked here once, when the offer is built: a number or a list in its
+    place read and re-encoded to the same bytes, and raised in whatever
+    used it first (a listing, a matching pass) for every reader."""
+    if not isinstance(value, str):
+        raise ValueError(f"{what} is text, not {type(value).__name__}")
+    if not value and not empty:
+        raise ValueError(f"{what} is empty")
+    if _CONTROL.search(value):
+        raise ValueError(f"{what} holds a control character")
+    return value
+
+
+def _whole(value, what: str) -> int:
+    """`value` if it is a whole number a 64-bit field holds (a unix
+    second, a nonce): an `int`, never a bool, a float or its spelling."""
+    if isinstance(value, bool) or not isinstance(value, int) or not -_INT64 <= value < _INT64:
+        raise ValueError(f"{what} is a whole number within 64 bits, not {str(value)[:40]!r}")
+    return value
 
 
 def rat(x) -> str:
@@ -113,7 +164,8 @@ class TimeWindow:
     end: int | None = None
 
     def __post_init__(self) -> None:
-        if self.end is not None and self.end <= self.start:
+        _whole(self.start, "a window's start")
+        if self.end is not None and _whole(self.end, "a window's end") <= self.start:
             raise ValueError("TimeWindow end must be after start")
 
     @property
@@ -159,6 +211,9 @@ class GeoDisc:
     radius_m: float
 
     def __post_init__(self) -> None:
+        for value in (self.lat, self.lon, self.radius_m):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError("a GeoDisc is three numbers")
         if not (-90.0 <= self.lat <= 90.0 and -180.0 <= self.lon <= 180.0):
             raise ValueError("GeoDisc centre out of range")
         if self.radius_m < 0:
@@ -199,14 +254,23 @@ class Thing:
     min: float | int | Fraction = 0
 
     def __post_init__(self) -> None:
-        if not self.concepts:
+        if isinstance(self.concepts, (str, bytes)):
+            raise ValueError("a thing's concepts are a sequence of names, not one string")
+        try:
+            concepts = tuple(self.concepts)
+        except TypeError:
+            raise ValueError("a thing's concepts are a sequence of names") from None
+        if not concepts:
             raise ValueError("Thing needs at least one concept")
+        for concept in concepts:
+            _text(concept, "a concept", empty=False)
+        _text(self.unit, "a unit")
         for name in ("qty", "step", "min"):        # a spelled number is its value
             if isinstance(getattr(self, name), str):
                 object.__setattr__(self, name, q(getattr(self, name)))
         if q(self.qty) <= 0:
             raise ValueError("Thing qty must be positive")
-        object.__setattr__(self, "concepts", tuple(sorted(set(self.concepts))))
+        object.__setattr__(self, "concepts", tuple(sorted(set(concepts))))
         if self.step is None:
             object.__setattr__(self, "step", 0 if self.divisible else self.qty)
         elif self.divisible is not None and self.divisible != (q(self.step) != q(self.qty)):
@@ -295,6 +359,7 @@ class Tokens:
     amount: float | int | Fraction
 
     def __post_init__(self) -> None:
+        _text(self.issuer, "a token's issuer", empty=False)
         if isinstance(self.amount, str):           # a spelled number is its value
             object.__setattr__(self, "amount", q(self.amount))
         if q(self.amount) <= 0:
@@ -325,7 +390,8 @@ class Acceptance:
     price: Fraction                     # per unit, on the accepting maker's scale
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "concepts", tuple(sorted(set(self.concepts))))
+        object.__setattr__(self, "concepts", _names(self.concepts, "an accepted asset's category"))
+        _text(self.unit, "an accepted asset's unit")
         object.__setattr__(self, "price", q(self.price))
         if not self.concepts or self.price <= 0:
             raise ValueError("an acceptance names a category and a positive price per unit")
@@ -335,7 +401,7 @@ class Acceptance:
 
     @classmethod
     def from_record(cls, rec) -> "Acceptance":
-        return cls(tuple(rec[0]), rec[1], q(rec[2]))
+        return cls(tuple(rec[0]), rec[1], exact(rec[2]))
 
 
 @dataclass(frozen=True, slots=True)
@@ -362,6 +428,9 @@ class Bond:
     deductible: Fraction = Fraction(0)  # v7: what a ruled payout leaves with the giver, in the asset
 
     def __post_init__(self) -> None:
+        if not isinstance(self.asset, Thing):
+            raise ValueError("a deposit's asset is a Thing")
+        _text(self.escrow, "a deposit's escrow")
         object.__setattr__(self, "value", q(self.value))
         object.__setattr__(self, "deductible", q(self.deductible))
         if self.value < 0:
@@ -393,8 +462,9 @@ class Bond:
         if (v >= 7) != ("deductible" in rec):
             raise ValueError("a v7 deposit carries its deductible, an earlier one none")
         a = rec["asset"]
-        return cls(Thing(tuple(a["concepts"]), q(a["qty"]), a["unit"], step=q(a["step"]), min=q(a["min"])),
-                   q(rec["value"]), rec.get("escrow", ""), q(rec.get("deductible", 0)))
+        return cls(Thing(tuple(a["concepts"]), exact(a["qty"]), a["unit"], step=exact(a["step"]),
+                         min=exact(a["min"])),
+                   exact(rec["value"]), rec.get("escrow", ""), exact(rec.get("deductible", "0")))
 
 
 # v6 (2026-09-29, R1 of the development sequence; `docs/plans/counterparty-gate.md`
@@ -415,8 +485,16 @@ def _hex64(text, what: str) -> None:
         raise ValueError(f"{what} is a 64-hex digest")
 
 
-def _names(values) -> tuple[str, ...]:
-    return tuple(sorted(set(values)))
+def _names(values, what: str = "a name") -> tuple[str, ...]:
+    """`values` as a record keeps a set of names: each one text, sorted,
+    once."""
+    if isinstance(values, (str, bytes)):
+        raise ValueError(f"{what}s are a sequence, not one string")
+    try:
+        values = tuple(values)
+    except TypeError:
+        raise ValueError(f"{what}s are a sequence") from None
+    return tuple(sorted({_text(v, what, empty=False) for v in values}))
 
 
 @dataclass(frozen=True, slots=True)
@@ -440,8 +518,9 @@ class Accept:
     issuance: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        for name in ("keys", "roots", "issuance"):
-            object.__setattr__(self, name, _names(getattr(self, name)))
+        for name, what in (("keys", "a resolver's key"), ("roots", "a trust root"),
+                           ("issuance", "an issuance source")):
+            object.__setattr__(self, name, _names(getattr(self, name), what))
         object.__setattr__(self, "min_deposit", q(self.min_deposit))
         object.__setattr__(self, "clean_for", int(self.clean_for))
         if self.min_deposit < 0 or self.clean_for < 0:
@@ -455,7 +534,7 @@ class Accept:
 
     @classmethod
     def from_record(cls, rec: dict[str, Any]) -> "Accept":
-        return cls(tuple(rec["keys"]), tuple(rec["roots"]), q(rec["min_deposit"]), int(rec["clean_for"]),
+        return cls(tuple(rec["keys"]), tuple(rec["roots"]), exact(rec["min_deposit"]), int(rec["clean_for"]),
                    tuple(rec["issuance"]))
 
 
@@ -478,8 +557,9 @@ class Credential:
     max_root_age: int = 0               # seconds
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "kinds", _names(self.kinds))
-        object.__setattr__(self, "roots", _names(self.roots))
+        _text(self.category, "a credential's category")
+        object.__setattr__(self, "kinds", _names(self.kinds, "a statement kind"))
+        object.__setattr__(self, "roots", _names(self.roots, "a trust root"))
         object.__setattr__(self, "min_bond", q(self.min_bond))
         object.__setattr__(self, "max_root_age", int(self.max_root_age))
         if not self.category or not self.kinds:
@@ -497,7 +577,7 @@ class Credential:
 
     @classmethod
     def from_record(cls, rec: dict[str, Any]) -> "Credential":
-        return cls(rec["category"], tuple(rec["kinds"]), q(rec["min_bond"]), tuple(rec["roots"]),
+        return cls(rec["category"], tuple(rec["kinds"]), exact(rec["min_bond"]), tuple(rec["roots"]),
                    int(rec["max_root_age"]))
 
 
@@ -512,6 +592,7 @@ class RequiredLeg:
     accept: Accept
 
     def __post_init__(self) -> None:
+        _text(self.category, "a required leg's category")
         if not self.category or not isinstance(self.accept, Accept):
             raise ValueError("a required leg names a category and an acceptance of its giver")
 
@@ -568,8 +649,8 @@ class Requires:
         object.__setattr__(self, "ladder", ladder)
         object.__setattr__(self, "accepts", tuple(a if isinstance(a, Acceptance) else Acceptance(*a)
                                                    for a in self.accepts))
-        object.__setattr__(self, "oracles", tuple(sorted(set(self.oracles))))
-        object.__setattr__(self, "escrows", tuple(sorted(set(self.escrows))))
+        object.__setattr__(self, "oracles", _names(self.oracles, "a witness type"))
+        object.__setattr__(self, "escrows", _names(self.escrows, "an escrow kind"))
         object.__setattr__(self, "counterparty", tuple(
             sorted((c if isinstance(c, Credential) else Credential(*c) for c in self.counterparty),
                    key=lambda c: _canonical_bytes(c.to_record()))))
@@ -636,8 +717,8 @@ class Requires:
     def from_record(cls, rec: dict[str, Any], v: int = 5) -> "Requires":
         if v < 6 and any(k in rec for k in _REQUIRES_V6):
             raise ValueError("a credential, a required leg, a resolver or a claim period is a v6 form")
-        return cls(q(rec["point"]),
-                   tuple((int(l), q(a)) for l, a in rec.get("ladder", [])),
+        return cls(exact(rec["point"]),
+                   tuple((int(l), exact(a)) for l, a in rec.get("ladder", [])),
                    tuple(Acceptance.from_record(a) for a in rec.get("accepts", [])),
                    tuple(rec.get("oracles", [])), tuple(rec.get("escrows", [])),
                    tuple(Credential.from_record(c) for c in rec.get("counterparty", [])),
@@ -802,8 +883,24 @@ class Offer:
             raise ValueError(
                 "uniform offer form: the token side must be the maker's own token"
             )
-        if self.v not in (1, 2, 3, 4, 5, 6, 7):
+        if type(self.v) is not int or self.v not in (1, 2, 3, 4, 5, 6, 7):
             raise ValueError(f"unknown offer record version: {self.v!r}")
+        # every field a record carries as it is, of the type the code reads
+        # it as (the 2026-11 review's R1-1): text for the names, whole
+        # numbers for the nonce and the times
+        _text(self.maker, "a maker", empty=False)
+        for name in ("ontology_root", "oracle", "arbitrator", "registry_version", "contract_version",
+                     "underlying"):
+            _text(getattr(self, name), name)
+        _whole(self.nonce, "a nonce")
+        for name in ("valid", "service", "exercise"):
+            window = getattr(self, name)
+            if not isinstance(window, TimeWindow) and not (window is None and name != "valid"):
+                raise ValueError(f"{name} is a TimeWindow")
+        if self.where is not None and not isinstance(self.where, GeoDisc):
+            raise ValueError("where is a GeoDisc")
+        if self.requires is not None and not isinstance(self.requires, Requires):
+            raise ValueError("requires is a Requires")
         if self.v < 3 and not _READING.get():
             raise ValueError(_retired(self.service, self.where))
         if self.v < 7 and isinstance(self.bond, Bond) and self.bond.deductible:
@@ -967,15 +1064,32 @@ class Offer:
         """
         token = _READING.set(True)
         try:
-            return cls._read(rec)
+            offer = cls._read(rec)
+            data = offer.canonical_bytes()
+            same = data == _canonical_bytes(rec)
+        except (KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
+            # a missing field, or a field of a type nothing here reads: one
+            # kind of error for whoever reads records (the fold, `import`)
+            raise ValueError(f"unreadable offer record ({type(exc).__name__}: {str(exc)[:80]})") from exc
         finally:
             _READING.reset(token)
+        if not same:
+            # The record must be the canonical bytes of the offer it reads
+            # as, since those bytes are what the offer's id hashes and what
+            # the chain's verifier is shown: a number spelled another way, a
+            # key this version does not define, a field left out for its
+            # default or a list out of order would otherwise be admitted
+            # under an id its own bytes do not hash to (the review's R1-9).
+            raise ValueError("not the canonical record of the offer it reads as "
+                             "(a field left out, an unknown field, or a value spelled another way)")
+        object.__setattr__(offer, "_id", hashlib.sha256(data).hexdigest())
+        return offer
 
     @classmethod
     def _read(cls, rec: dict[str, Any]) -> "Offer":
         """`from_record`'s reading, done while `_READING` is set."""
         v = rec.get("v")
-        if v not in (1, 2, 3, 4, 5, 6, 7):
+        if type(v) is not int or v not in (1, 2, 3, 4, 5, 6, 7):
             raise ValueError(f"unknown offer record version: {v!r}")
         if v < 6 and any(k in rec for k in _OFFER_V6):
             raise ValueError("claim_max and an option are v6 forms")
@@ -990,13 +1104,22 @@ class Offer:
             # read: refuse, as for an unknown version — never drop it
             raise ValueError("a v3 offer record carries no service/where")
 
+        def plain(x):
+            # a v1-v3 number is JSON's own; a spelled one would re-encode
+            # as a Fraction, which no record holds
+            if isinstance(x, bool) or not isinstance(x, (int, float)):
+                raise ValueError(f"a number in a v{v} record is a JSON number, not {str(x)[:40]!r}")
+            return x
+
         def thing(r: dict[str, Any]) -> Thing:
             if v < 4:
-                return Thing(tuple(r["concepts"]), r["qty"], r["unit"], r["divisible"])
+                if not isinstance(r["divisible"], bool):
+                    raise ValueError("divisible is true or false")
+                return Thing(tuple(r["concepts"]), plain(r["qty"]), r["unit"], r["divisible"])
             if "divisible" in r or "step" not in r or "min" not in r:
                 raise ValueError("a v4 thing carries step and min, not divisible")
-            return Thing(tuple(r["concepts"]), q(r["qty"]), r["unit"],
-                         step=q(r["step"]), min=q(r["min"]))
+            return Thing(tuple(r["concepts"]), exact(r["qty"]), r["unit"],
+                         step=exact(r["step"]), min=exact(r["min"]))
 
         def side(r: dict[str, Any]) -> Thing | Parts | Tokens:
             if r["type"] == "thing":
@@ -1007,7 +1130,7 @@ class Offer:
                 return Parts(tuple(thing(p) for p in r["parts"]))
             if r["type"] != "tokens":
                 raise ValueError(f"unknown offer side: {r['type']!r}")
-            return Tokens(r["issuer"], q(r["amount"]) if v >= 4 else r["amount"])
+            return Tokens(r["issuer"], exact(r["amount"]) if v >= 4 else plain(r["amount"]))
 
         return cls(
             maker=rec["maker"],
@@ -1018,7 +1141,7 @@ class Offer:
             where=GeoDisc(*rec["where"]) if v < 3 else None,
             ontology_root=rec.get("ontology_root", ""),
             bond=(Bond.from_record(rec["bond"], v) if rec.get("bond") is not None else None)
-                 if v >= 5 else rec.get("bond", 0.0),
+                 if v >= 5 else plain(rec.get("bond", 0.0)),
             oracle=rec.get("oracle", "countersign"),
             arbitrator=rec.get("arbitrator", ""),
             requires=Requires.from_record(rec["requires"], v) if v >= 5 else None,

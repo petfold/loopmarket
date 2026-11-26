@@ -58,12 +58,18 @@ the conjunction, and `geo(LAT,LON±RADIUS)` is the square that holds a
 disc. Raises `ValueError` for out-of-range centre or
 negative radius. `.to_record()` → `[lat, lon, radius_m]`.
 
-### `q(x) -> Fraction` / `rat(x) -> str`
+### `q(x) -> Fraction` / `rat(x) -> str` / `exact(text) -> Fraction`
 Exact numbers (invariant U9, the v4 record, 2026-09-14). `q` reads an int
 or `Fraction` as is, a string as the decimal or `n/d` it spells, a float as
 the shortest decimal that prints it (`99.99` is 9999/100); `rat` writes the
 one v4 spelling, `n/d` reduced or `n` alone. Everything clearing
 re-verifies goes through `q`; the solver's `-log` search may still float.
+`q` is for what a person types (a decimal, an exponent, digit groups) and
+refuses an exponent beyond 4300 however it is grouped. `exact` reads a
+record's number: `n` or `n/d` in ASCII digits, the spelling `rat` writes,
+at most 4300 digits a side, and `ValueError` for anything else. A v4+
+record is read with `exact`, so a stranger's number costs its length to
+read.
 
 ### `Thing(concepts, qty=1, unit="unit", divisible=None, step=None, min=0)`
 Frozen. A conjunction of catalogue category names plus quantity.
@@ -80,7 +86,9 @@ take (0: none), a multiple of `step`. `.takes(qty)` is the matching rule:
 within `qty`, not below `min`, a positive multiple of `step`;
 `.exhausted(available)` says what is left is too little for any fill
 (nothing, below the floor, or under one step). Raises
-`ValueError` on empty concepts, non-positive qty, a step or floor outside
+`ValueError` on empty concepts, a concept or unit that is not text or
+holds a control character (a tab, a newline, an escape, a line
+separator), non-positive qty, a step or floor outside
 `[0, qty]`, a floor off the step, or `divisible` disagreeing with `step`.
 `.to_record(v)`: v1–v3 `{"concepts","qty","unit","divisible"}` with the
 numbers as stored; v4 `{"concepts","qty","unit","step","min"}` with `rat`
@@ -173,7 +181,7 @@ quantity, and a floor are v4 forms.
 | `.composed` / `.parts` | a want of several parts; the things this offer is about — one for a give or a simple want, several for a composed want |
 | `.amount` / `.unit_price` | the price of the lot, exact; scale units per thing-unit, exact (`Fraction`; not for a composed want) |
 | `.to_record()` | dict, **in the offer's native version** (a v1 offer re-encodes as v1 — version is identity, U2) |
-| `Offer.from_record(rec)` | classmethod; dispatches on `rec["v"]`, **raises `ValueError` on unknown versions**; the one way a v1 or v2 offer is made |
+| `Offer.from_record(rec)` | classmethod; dispatches on `rec["v"]`; the one way a v1 or v2 offer is made. **Raises `ValueError`, and nothing else, for every record it does not read**: an unknown version, a missing field, a field of another type than the code reads it as (text for the names, whole numbers within 64 bits for the nonce and the times, `exact` numbers from v4, JSON numbers before), a name with a control character, and a record that is not the canonical bytes of the offer it reads as (a field left out for its default, a key the version does not define, a number or a list spelled another way). What it returns re-encodes to `rec` byte for byte, so a book never holds under `offer/<id>` bytes that do not hash to `<id>` |
 | `.canonical_bytes()` | recordstore canonical JSON of `to_record()` |
 | `.offer_id` | SHA-256 hex of `canonical_bytes()` — the content address |
 
@@ -1000,7 +1008,7 @@ role="maker", *, owner=None)` and `.retract(*, owner=None)`.
 
 | name | meaning |
 |---|---|
-| `open_announcements(spec, *, key=None)` | `chain:RPC_URL@CONTRACT` (`ChainAnnouncements`: the `LoopBookRegistry` event log, `msg.sender` the owner — the announcement authenticates the book, U8; web3 lazy, `chain` extra), `file:PATH`, `memory:` (`MemoryAnnouncements`); several comma-separated are one channel (`UnionAnnouncements`, the later member winning) |
+| `open_announcements(spec, *, key=None)` | `chain:RPC_URL@CONTRACT` (`ChainAnnouncements`: the `LoopBookRegistry` event log, `msg.sender` the owner — the announcement authenticates the book, U8; web3 lazy, `chain` extra; the raw logs are decoded here, so an announcement whose `book` is not UTF-8 or holds a control character reads as that owner's latest announcement with U+FFFD in those places, a book no reader opens, and stops nobody), `file:PATH`, `memory:` (`MemoryAnnouncements`); several comma-separated are one channel (`UnionAnnouncements`, the later member winning) |
 
 `LoopBookRegistry` is deployed on Gnosis at
 `0xD4379E494a488411D964BebDb210C0bf628d97af`.
@@ -1138,7 +1146,7 @@ its quantity (U11 raises "oversold"). Nothing else, ever: no wall clock
 | **B1** | the core imports and works with no network, no Bee node, no optional dependency |
 | **B2** | dependencies point one way: loopmarket → ontodag → recordstore → (Swarm, lazily) |
 | **U1** | exactly one side of every offer is a Thing, one is Tokens, and the token issuer is the maker |
-| **U2** | offers are immutable canonical values; `from_record` dispatches on `"v"` and raises on unknown versions; offers re-encode in their native version |
+| **U2** | offers are immutable canonical values; `from_record` dispatches on `"v"`, raises on unknown versions and reads a record only if it is the canonical bytes of its offer, every field of its type; offers re-encode in their native version |
 | **U3** | clearing trusts no solver: pin equality, per-leg re-derivation against the current book, full re-checks, one atomic commit |
 | **U4** | solvers work on snapshots and pin roots in proposals |
 | **U5** | rates are positive; no signed prices anywhere |

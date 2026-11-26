@@ -69,6 +69,47 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Fixed
 
+- **An offer record is read only if it is well typed and canonical** (the
+  2026-11 review's R1-1, BR-3, R1-2, R1-9, R1-11 and BR-8). A record is a
+  stranger's bytes, and `Offer.from_record` checked versions and shapes,
+  never types or spelling:
+  - a field of another type (a window starting at `"a"`, a number as a
+    category, a list as the witness type) read, re-encoded to the bytes
+    it came from, passed the fold, and raised in the first listing or
+    matching pass of every reader of the registry;
+  - a quantity spelled `1e999_999_999` made every reader's fold compute
+    that power of ten (the exponent guard stopped at the underscore);
+  - a record with a field left out, a key its version does not define, a
+    number spelled `6/2` or a list out of order was admitted under the id
+    of the canonical offer, which its own bytes do not hash to (the
+    chain's verifier asks `sha256(record) == id`);
+  - one record whose id could not be computed rejected its maker's whole
+    book;
+  - a concept holding a newline and tabs wrote a row of its own into
+    `loop offers` in a pipe.
+
+  Now every field is asked for its type when an offer is built (text
+  without control characters for the names, whole numbers within 64 bits
+  for the nonce and the times), a v4+ record's numbers are read by the
+  new `schema.exact` (`n` or `n/d`, the one spelling `rat` writes), and
+  `from_record` returns an offer only when the record is the canonical
+  bytes of that offer. It raises `ValueError` and nothing else, so the
+  fold rejects the one record. No record this package ever wrote is
+  affected: the golden corpus reads as before.
+
+- **An announcement that is not text stops no reader** (the 2026-11
+  review's BR-5). The registry's `announce(string, uint8)` emits whatever
+  bytes it is given. `loop` read the log through web3's event decoder,
+  which is strict about UTF-8 and decodes every log of the call at once,
+  so one announcement whose book was the bytes `ff fe` raised for every
+  reader of that registry, for good: with the default registry each
+  `loop` then read "my book alone", with a registry that was set every
+  read command failed. The page, with its own decoder, was not affected.
+  `ChainAnnouncements.announced` now asks for the raw logs (one call for
+  both events) and decodes them itself: such an announcement is its
+  owner's latest, of a book nobody can open, with U+FFFD where bytes or
+  control characters stood, and the other announcements stand.
+
 - **A book of a few kilobytes no longer reads as millions of records**
   (the 2026-11 review's R3-5; question 55, decided by Peter 2026-11-27).
   A recordstore trie node does not say where in the trie it sits, so one
