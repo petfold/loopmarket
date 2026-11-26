@@ -414,6 +414,60 @@ def _read_json(path: str, default):
         return json.load(fh)
 
 
+def _without_secrets(url: str) -> str:
+    """An endpoint as it may be shown: its scheme and host, and `/…` where
+    it has a path, a query or a login. A provider's key is part of the RPC
+    URL (`https://host/v2/KEY`), so no URL from the configuration is
+    printed whole."""
+    from urllib.parse import urlsplit
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return "…"
+    if not parts.scheme or not parts.netloc:
+        return url
+    host = parts.netloc.rpartition("@")[2]
+    hidden = bool(parts.path.strip("/") or parts.query or parts.fragment or "@" in parts.netloc)
+    return f"{parts.scheme}://{host}" + ("/…" if hidden else "")
+
+
+def _shown(value: str) -> str:
+    """A setting's value as `set` and `status` print it: every `chain:`
+    spec with its RPC endpoint reduced to scheme and host
+    (`chain:https://host/…@0xContract`), and any other URL likewise."""
+    def one(spec: str) -> str:
+        spec = spec.strip()
+        if spec.startswith("chain:") and "@" in spec:
+            rpc, _, address = spec[6:].rpartition("@")
+            return f"chain:{_without_secrets(rpc)}@{address}"
+        return _without_secrets(spec) if "://" in spec else spec
+    return ", ".join(one(spec) for spec in value.split(",")) if value else value
+
+
+def _redact(text: str) -> str:
+    """`text`, an error's line, without what the configured endpoints keep
+    to themselves: each RPC URL whole, and its path and query where they
+    are long enough to be a key (an HTTP client's error names the path
+    beside the host, not the URL)."""
+    from urllib.parse import urlsplit
+    text = str(text)
+    for key in ("registry", "beat", "escrow", "auction", "bee_api"):
+        for spec in (_configured(key) or "").split(","):
+            spec = spec.strip()
+            url = spec[6:].rpartition("@")[0] if spec.startswith("chain:") else spec
+            if "://" not in url:
+                continue
+            text = text.replace(url, _without_secrets(url))
+            try:
+                parts = urlsplit(url)
+            except ValueError:
+                continue
+            for piece in (parts.path, parts.query, parts.netloc.rpartition("@")[0]):
+                if len(piece.strip("/")) >= 8:
+                    text = text.replace(piece, "/…" if piece.startswith("/") else "…")
+    return text
+
+
 def _write_text(path: str, text: str) -> None:
     """`text` as the whole of a file in loop's home, private to its user,
     put in place in one step: written to a temporary file beside it and

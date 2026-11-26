@@ -12,7 +12,7 @@ from ..registry import PartialLoopError
 from ..schema import Offer, sig
 from .options import _option_demand, _options_on
 from .render import _concepts, _num, _print_table, _row, _state, render_offer
-from .settings import _book_spec, _configured, _err, _peer_specs
+from .settings import _book_spec, _configured, _err, _peer_specs, _shown
 from .spellings import _iso
 from .stores import Session, _announcer, _resolve_id
 
@@ -172,7 +172,7 @@ def cmd_status(args, session, out):
     ontology = session.catalogue
     print(f"catalogue root = {ontology.root or '(unpinned)'}", file=out)
     print(f"categories = {len(ontology.dag.nodes)}", file=out)
-    print(f"registry = {_configured('registry') or '(none)'}", file=out)
+    print(f"registry = {_shown(_configured('registry') or '') or '(none)'}", file=out)
     print(f"peers = {', '.join(_peer_specs()) or '(none)'}", file=out)
     for key in ("maker", "terms", "valid", "confirm"):
         print(f"{key} = {_configured(key) or '(unset)'}", file=out)

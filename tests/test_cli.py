@@ -953,6 +953,45 @@ def test_a_price_is_a_limit_for_quantities_with_a_unit_too(env, monkeypatch):
     assert "cleared" in run.ok("clearing")
 
 
+def test_no_listing_and_no_error_line_prints_a_key_or_an_rpc_url(loop, monkeypatch):
+    """The 2026-11 review's R5b-14, and this repository's own rule: never
+    print key material, and never an RPC URL from the configuration, which
+    can carry a provider's key. `set` and `status` printed `registry`,
+    `beat`, `escrow` and `auction` whole; an unreachable RPC's error line
+    carried the URL's path; and `bee_signer` was shown by its last four
+    hex digits, sixteen bits of the key."""
+    run = loop
+    secret = "MY-SECRET-API-KEY"
+    rpc = f"https://gnosis.rpc-provider.invalid/v2/{secret}"
+    monkeypatch.setenv("LOOP_REGISTRY", f"chain:{rpc}@0xD4379E494a488411D964BebDb210C0bf628d97af")
+    run.ok("set", "beat", f"chain:{rpc}@0x4A35ee6e86C266de94134BaD5523A8D7C8fA5cF4")
+    run.ok("set", "escrow", f"chain:https://user:{secret}@rpc.example/@0xddDB7276F705671673F0885aEf93B99b890Eb5A9")
+    monkeypatch.setenv("BEE_SIGNER", "0x" + "ab" * 30 + "c0de")
+    for command in (("set",), ("set", "registry"), ("set", "beat"), ("set", "escrow"), ("set", "bee_signer")):
+        out = run.ok(*command)
+        assert secret not in out and "c0de" not in out, command
+    listing = run.ok("set")
+    assert "registry = chain:https://gnosis.rpc-provider.invalid/…@0xD4379E494a488411D964BebDb210C0bf628d97af" in listing
+    assert "escrow = chain:https://rpc.example/…@0xddDB7276F705671673F0885aEf93B99b890Eb5A9" in listing
+    assert "bee_signer = <hidden>" in listing
+    monkeypatch.delenv("BEE_SIGNER")
+
+    def unreachable(session):
+        raise OSError(f"HTTPSConnectionPool(host='gnosis.rpc-provider.invalid', port=443): Max retries exceeded "
+                      f"with url: /v2/{secret} (Caused by NameResolutionError)")
+    monkeypatch.setattr(cli.clients, "_escrow_client", unreachable)
+    code, out, err = run("deposit", "--check")
+    assert code == 1 and "gnosis.rpc-provider.invalid" in err and secret not in err
+    monkeypatch.setattr(cli.stores.Session, "standing", lambda self: (_ for _ in ()).throw(OSError(f"cannot reach {rpc}")))
+    code, out, err = run("offers")
+    assert secret not in out + err
+    out = run.ok("status") if run("status")[0] == 0 else ""
+    assert secret not in out
+    # a public endpoint with nothing to hide is shown as it is
+    monkeypatch.setenv("LOOP_REGISTRY", "chain:https://rpc.gnosischain.com@0xD4379E494a488411D964BebDb210C0bf628d97af")
+    assert "registry = chain:https://rpc.gnosischain.com@0xD437" in run.ok("set", "registry")
+
+
 def test_status_reports_roots_and_settings(loop):
     out = loop.ok("status")
     assert "book = rs:" in out and "catalogue root = (unpinned)" in out

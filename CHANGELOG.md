@@ -107,6 +107,17 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **No listing and no error line prints a key or an RPC URL** (the
+  2026-11 review's R5b-14). An RPC URL can carry a provider's key
+  (`https://host/v2/KEY`). `loop set` and `loop status` printed
+  `registry`, `beat`, `escrow` and `auction` whole, and when the RPC
+  could not be reached the error line carried the URL's path. An
+  endpoint is now shown as its scheme and host
+  (`chain:https://host/…@0xContract`; a URL with no path or login is
+  shown as it is), and error lines are stripped of the configured
+  endpoints' paths, queries and logins. `bee_signer` was shown as
+  `<hidden, ends c0de>`, sixteen bits of the key; it is `<hidden>`.
+
 - **An option that could never clear is not written** (the 2026-11
   review's R5a F11). An option is for its give's whole quantity, held
   from now. `loop option` wrote one, with exit 0 and no note, over a

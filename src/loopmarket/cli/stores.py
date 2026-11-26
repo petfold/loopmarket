@@ -15,7 +15,8 @@ from ontodag import OntoDAG
 
 from ..ontology import Ontology
 from ..registry import OfferRegistry
-from .settings import _OVERRIDES, _book_spec, _configured, _err, _peer_specs, _registry, _registry_is_default
+from .settings import (_OVERRIDES, _book_spec, _configured, _err, _peer_specs, _redact, _registry,
+                       _registry_is_default)
 from .spellings import _INTERPRETED_HEADS, parse_now
 
 
@@ -173,7 +174,7 @@ class Session:
                     peer = self.book if mine else _open_book(ann.spec())
                 except Exception as exc:                # the maker's postage, not our omission
                     if not _registry_is_default():
-                        print(f"loop: {ann.owner}: {exc}", file=_err())
+                        print(f"loop: {ann.owner}: {_redact(exc)}", file=_err())
                     unread.append(exc)
                     continue
                 try:
@@ -193,7 +194,7 @@ class Session:
                 agg.announce(ann.owner, staged.store, role=ann.role)
             if unread and _registry_is_default():
                 print(f"loop: {len(unread)} of the {len(announced)} books announced on Gnosis "
-                      f"are not read ({unread[0]})", file=_err())
+                      f"are not read ({_redact(unread[0])})", file=_err())
             manifest = agg.fold()
             if manifest.book_root:
                 folded.absorb(OfferRegistry(RecordStore.at(manifest.book_root, blobs)))
@@ -259,7 +260,7 @@ class Session:
                 raise
             if not getattr(self, "_noted_registry", False):
                 self._noted_registry = True
-                print(f"loop: the registry on Gnosis is not read ({exc}); "
+                print(f"loop: the registry on Gnosis is not read ({_redact(exc)}); "
                       f"my book alone — `loop set registry none` says so for good",
                       file=_err())
             return []

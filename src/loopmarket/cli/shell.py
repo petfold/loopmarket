@@ -25,7 +25,7 @@ from .drafts import cmd_discard, cmd_draft, cmd_drafts
 from .entry import cmd_exercise, cmd_give, cmd_offer, cmd_option, cmd_place, cmd_want, cmd_withdraw
 from .options import _premium_rule, _window_rule, cmd_holds
 from .registers import cmd_cred, cmd_register
-from .settings import (_ERR, _OUT, _OVERRIDES, _SETTINGS, _book_spec, _configured, _err, _out,
+from .settings import (_ERR, _OUT, _OVERRIDES, _SETTINGS, _book_spec, _configured, _err, _out, _redact, _shown,
                        _read_config, _want_limit, _write_config)
 from .solving import cmd_clearing, cmd_commit, cmd_loops, cmd_outcome, cmd_propose, cmd_reveal, cmd_sealed
 from .spellings import _looks_like_time, _seconds_or_zero, coords, looks_like_coords, parse_now, validity
@@ -42,10 +42,13 @@ _DURATION_SETTINGS = ("interval", "escrow_claim", "claim_max", "require_claim",
 
 
 def _shown_setting(key: str) -> str:
+    """A setting as it is printed: a secret never, not even its last
+    digits (they are bits of the key), and no endpoint's path or login (an
+    RPC URL can carry a provider's key)."""
     value = _configured(key) if key != "book" else _book_spec()
     if _SETTINGS[key].secret and value:
-        return f"<hidden, ends {value[-4:]}>"
-    return value
+        return "<hidden>"
+    return _shown(value or "")
 
 
 def cmd_set(args, session, out):
@@ -513,7 +516,7 @@ def _dispatch(argv, session) -> int:
         return 1
     except (ValueError, KeyError, OSError, MissingExtra) as exc:
         message = exc.args[0] if isinstance(exc, KeyError) and exc.args else exc
-        print(f"loop: {message}", file=_err())
+        print(f"loop: {_redact(message)}", file=_err())      # an HTTP client's error names the URL it asked
         return 1
     finally:
         if handle is not None:
