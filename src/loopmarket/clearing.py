@@ -31,8 +31,8 @@ from .graph import Circulation, Loop
 from fractions import Fraction
 
 from .schema import q, rat
-from .matching import (check_aggregate, check_composition, check_match, check_parts, independence_faults,
-                       version_fault)
+from .matching import (catalogue_fault, check_aggregate, check_composition, check_match, check_parts,
+                       independence_faults, version_fault)
 from .ontology import Ontology
 from .reads import Reads, authorities, reads_of
 from .registry import EXERCISE, FILL, ITEM, OFFER, OPTION, LegRecord, OfferRegistry, taken_on_chain
@@ -285,9 +285,12 @@ class BookClearing:
         #    clearing runs (review item 4): offers written under another
         #    major agree with each other, and the beat, pinning their own
         #    major, would accept them, but this node's rules are not theirs
+        #    and its catalogue pin is this clearing's own root (question
+        #    57): the proposal's pin above says what the solver judged
+        #    under, this says what each maker wrote under
         for leg in loop.legs:
             for offer in (*leg.gives, leg.want):
-                fault = version_fault(offer)
+                fault = version_fault(offer) or catalogue_fault(offer, self.ontology)
                 if fault:
                     return reject(fault)
         #    and every register a leg's requirement names as a trust root is
@@ -394,11 +397,15 @@ class BookClearing:
         exercises take of each). None when it holds, else the reason.
 
         Judged at the record's own time (`found_at`), so every reader's fold
-        reaches the same answer whenever it runs. Not asked, because none is
-        a fact about the loop: the catalogue pin (the legs are re-derived
-        under this catalogue instead), the fills of other loops (the fold
-        checks the book whole, U11), a withdrawal after clearing, the chain,
-        and the oracle types one clearing can verify. The date is the
+        reaches the same answer whenever it runs. Every offer must pin this
+        catalogue's root (`catalogue_fault`, through `verify_leg`), so a
+        loop cleared under another root is rejected here, as its offers
+        match nothing here: a record's own word for the root it was cleared
+        under is no more than its word for its date (question 57). Not
+        asked, because none is a fact about the loop: the record's own
+        catalogue pin, the fills of other loops (the fold checks the book
+        whole, U11), a withdrawal after clearing, the chain, and the oracle
+        types one clearing can verify. The date is the
         record's own word, so a book can date a loop to before a withdrawal:
         only a chain orders the two (`chain_fills`), and without one that
         stands (question 54, THREATS T21)."""
@@ -539,7 +546,8 @@ class BookClearing:
         fresh_want = self.registry.get(leg.want.offer_id)
         fresh_gives = [self.registry.get(g.offer_id) for g in leg.gives]
         for offer in (*fresh_gives, fresh_want):
-            fault = version_fault(offer)    # the checks refuse it too; this says why
+            # the checks refuse it too; this says why
+            fault = version_fault(offer) or catalogue_fault(offer, self.ontology)
             if fault:
                 return fault
         if leg.quantities is not None:

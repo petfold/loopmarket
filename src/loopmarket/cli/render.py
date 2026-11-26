@@ -145,25 +145,34 @@ def _span(w: TimeWindow, fmt=None) -> str:
     return f"{fmt(w.start)} .. {end}"
 
 
-def _state(book: OfferRegistry, offer: Offer, now: int) -> str:
+#: What an open offer's state says when it pins another catalogue root
+#: than this session's: it matches nothing here until re-posted (question 57).
+ELSEWHERE = "another catalogue"
+
+
+def _state(book: OfferRegistry, offer: Offer, now: int, root: str | None = None) -> str:
+    """An offer's state in a listing. `root` is this session's catalogue
+    root when the caller has it: an open offer pinned to another one says
+    so, since no check here pairs it (`matching.catalogue_fault`)."""
     if book.is_filled(offer.offer_id):
         return "filled"
     if book.is_withdrawn(offer.offer_id):
         return "withdrawn"
     if not offer.valid.is_open_at(now):
         return "expired"
+    elsewhere = f", {ELSEWHERE}" if root is not None and offer.ontology_root != root else ""
     taken = book.taken(offer.offer_id) if offer.kind == GIVE else 0
     if taken:
         unit = "" if offer.thing.unit == "unit" else f" {offer.thing.unit}"
-        return f"open ({_num(book.available(offer.offer_id))}{unit} left)"
-    return "open"
+        return f"open ({_num(book.available(offer.offer_id))}{unit} left){elsewhere}"
+    return "open" + elsewhere
 
 
-def _row(offer: Offer, now: int, book: OfferRegistry) -> list[str]:
+def _row(offer: Offer, now: int, book: OfferRegistry, root: str | None = None) -> list[str]:
     qty = f"{len(offer.parts)} parts" if offer.composed else \
         f"{_num(offer.thing.qty)} {offer.thing.unit}"
     return [offer.offer_id[:12], offer.kind, offer.maker, qty, _concepts(offer),
-            _num(offer.tokens.amount), _state(book, offer, now)]
+            _num(offer.tokens.amount), _state(book, offer, now, root)]
 
 
 _COLUMNS = ("id", "side", "maker", "qty", "thing", "price", "state")

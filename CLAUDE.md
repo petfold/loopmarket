@@ -50,7 +50,8 @@ loopmarket  →  ontodag (>=0.35.0,<0.36.0)  →  recordstore (>=0.26.0)  →  s
   contract 0.7, surface 0.2). **One ontodag minor at a time** (Peter,
   2026-10-29, option A): a minor may move core, and with it the root of
   the default catalogue `loop setup` builds (prelude plus `core`), and
-  offers pinned to different roots never pair; so the dependency is
+  an offer is matched and cleared only under the root it pins
+  (`matching.catalogue_fault`, question 57); so the dependency is
   `>=0.X.0,<0.(X+1).0`, and each ontodag minor is a loopmarket release
   that moves the page and re-posts the test offers. Backward
   compatibility across catalogue versions is not kept yet (Peter: not
@@ -102,7 +103,8 @@ documents and enter here only when their enforcing code and tests land.
   `tests/test_golden_records.py`); it is never regenerated to make a test
   pass (`tests/fixtures/make_golden.py` says when it may be).
 - **U3 Clearing trusts no solver.** `BookClearing.submit` checks the
-  proposal's ontology pin and register pins and every offer's registry and
+  proposal's ontology pin and register pins, every offer's catalogue pin
+  against its own catalogue's root and every offer's registry and
   contract majors against the installed ontodag's, re-derives every leg against
   the current book and its own ontology (`check_match`, or
   `check_composition` for a composed leg), re-checks balance (node
@@ -464,11 +466,11 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   every loop** (the cycle search, the circulation hunt, the clearing and
   so the fold's re-check), until P2's pricing scales quantities. The
   contracts check it for no loop.
-- **Question 57, decided 2026-11-27, not built yet:** matching, clearing
-  and the fold's re-check refuse an offer whose catalogue pin is not the
-  checking catalogue's root, as the contract does; `offers`, `show` and
-  `mine` note such an offer. The review document's question 57 lists
-  what to build.
+- **Question 57, decided and built 2026-11-27:** matching, clearing and
+  the fold's re-check refuse an offer whose catalogue pin is not the
+  checking catalogue's root (`matching.catalogue_fault`), as the
+  contract does; `offers` and `mine` mark such an offer `open, another
+  catalogue` and `show` says why. No `repost` command yet.
 - **The findings not fixed** (§4), most of them plain defects: admit no
   wrong-typed record first.
 - **The contracts' findings are not in the repository** (it is public

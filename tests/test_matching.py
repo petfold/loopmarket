@@ -18,6 +18,18 @@ ONT = Ontology().load({
 MAJOR = REGISTRY_VERSION.split(".")[0]
 
 
+def _pinned(edges=None):
+    """A catalogue with a committed root (`ONT`'s knowledge by default), for
+    offers that carry pins: an offer is judged only under the root it pins
+    (question 57)."""
+    from recordstore import MemoryBytesStore, RecordStore
+    cat = Ontology.persistent(RecordStore(MemoryBytesStore()))
+    cat.load(edges or {"produce": [], "local": [], "weekly": [],
+                       "vegetable-box": ["produce", "local", "weekly"]})
+    assert cat.commit()
+    return cat
+
+
 def test_subsumption_match():
     a = give("bruno", Thing(("vegetable-box",)), 50, **W)
     b = want("amara", Thing(("produce", "weekly")), 104, **W)
@@ -73,12 +85,13 @@ def test_ontology_pin_must_agree():
 def test_registry_and_contract_pins_refuse_major_skew():
     # major skew = the registry's canonical reduction changed order: refuse;
     # minor skew = vocabulary-additive: interoperates (ontodag D10)
-    pins = dict(ontology_root="r", contract_version="0.1")
+    cat = _pinned()
+    pins = dict(ontology_root=cat.root, contract_version="0.1")
     a = give("x", Thing(("vegetable-box",)), 50, registry_version=f"{MAJOR}.1", **pins, **W)
     skewed = want("y", Thing(("produce",)), 60, registry_version=f"{int(MAJOR) + 1}.0", **pins, **W)
     minor = want("y", Thing(("produce",)), 60, registry_version=f"{MAJOR}.2", **pins, **W)
-    assert check_match(a, skewed, ONT, now=NOW) is None
-    assert check_match(a, minor, ONT, now=NOW) is not None
+    assert check_match(a, skewed, cat, now=NOW) is None
+    assert check_match(a, minor, cat, now=NOW) is not None
 
 
 def test_an_offer_pinned_to_another_major_than_the_installed_ontodag_never_matches():
@@ -92,20 +105,49 @@ def test_an_offer_pinned_to_another_major_than_the_installed_ontodag_never_match
     from ontodag.dimensions import REGISTRY_VERSION
     from loopmarket.matching import major, version_fault
     registry, contract = int(major(REGISTRY_VERSION)), int(major(CONTRACT_VERSION))
-    here = dict(ontology_root="r", registry_version=REGISTRY_VERSION, contract_version=CONTRACT_VERSION)
+    cat = _pinned()
+    here = dict(ontology_root=cat.root, registry_version=REGISTRY_VERSION, contract_version=CONTRACT_VERSION)
     for other, what, pinned in ((dict(here, registry_version=f"{registry - 1}.9"), "registry", registry - 1),
                                 (dict(here, contract_version=f"{contract + 1}.0"), "contract", contract + 1)):
         a = give("x", Thing(("vegetable-box",)), 50, **other, **W)
         b = want("y", Thing(("produce",)), 60, **other, **W)
-        assert check_match(a, b, ONT, now=NOW) is None
+        assert check_match(a, b, cat, now=NOW) is None
         reason = version_fault(a)
         runs = registry if what == "registry" else contract
         assert f"{what} major {pinned}" in reason and f"major {runs}" in reason and "re-post" in reason
     minor = dict(here, registry_version=f"{registry}.0")
     a = give("x", Thing(("vegetable-box",)), 50, **minor, **W)
     b = want("y", Thing(("produce",)), 60, **minor, **W)
-    assert check_match(a, b, ONT, now=NOW) is not None and version_fault(a) is None
+    assert check_match(a, b, cat, now=NOW) is not None and version_fault(a) is None
     assert version_fault(give("x", Thing(("vegetable-box",)), 50, **W)) is None   # pins nothing
+
+
+def test_an_offer_is_judged_only_under_the_catalogue_root_it_pins():
+    """Question 57 (decided by Peter 2026-11-27). Under root X a tutoring
+    is not a lesson; under Y someone filed it there. A tutoring give and a
+    lesson want that both pin X do not match under X, where their makers
+    wrote them, and a node on Y paired them, because their pins were
+    compared with each other and never with the catalogue judging them.
+    Now each offer's pin must be that catalogue's root: the pair is refused
+    under Y with a reason that names both roots and says to re-post, the
+    same two offers written under Y match there, and an unpinned catalogue
+    takes only offers that pin nothing."""
+    from loopmarket.matching import catalogue_fault
+    old = _pinned({"lesson": [], "tutoring": []})
+    new = _pinned({"lesson": [], "tutoring": ["lesson"]})
+    assert old.root and new.root and old.root != new.root
+    hour = lambda c: Thing((c,), 1, "hour")  # noqa: E731
+    g, w = give("amara", hour("tutoring"), 5, **old.pins, **W), want("bruno", hour("lesson"), 8, **old.pins, **W)
+    assert check_match(g, w, old, now=NOW) is None and catalogue_fault(g, old) is None   # not a lesson there
+    assert check_match(g, w, new, now=NOW) is None
+    reason = catalogue_fault(g, new)
+    assert old.root[:12] in reason and new.root[:12] in reason and "re-post" in reason
+    g2, w2 = give("amara", hour("tutoring"), 5, **new.pins, **W), want("bruno", hour("lesson"), 8, **new.pins, **W)
+    assert check_match(g2, w2, new, now=NOW) is not None
+    assert check_match(g2, w, new, now=NOW) is None             # one of the two pinned elsewhere
+    loose = Ontology().load({"lesson": [], "tutoring": ["lesson"]})
+    assert check_match(g2, w2, loose, now=NOW) is None and "is unpinned" in catalogue_fault(g2, loose)
+    assert "pins no catalogue" in catalogue_fault(give("amara", hour("tutoring"), 5, **W), new)
 
 
 def test_mixed_pinning_refuses_even_under_an_unpinned_catalogue():

@@ -587,6 +587,57 @@ def test_place_says_once_that_it_adopted_the_prelude(env):
     assert code == 0 and note not in err                              # the saved store has it
 
 
+def test_offers_written_under_another_catalogue_match_nothing_until_reposted(env, tmp_path, monkeypatch):
+    """Question 57, at the prompt (the review's R5b-5). Under root A an
+    apple is not a fruit, so `give apple` and `want fruit` do not pair. The
+    catalogue gains the edge and its root moves to B; nobody re-posts. A
+    session under B used to clear the two, judging offers pinned to A under
+    knowledge their makers never saw. Now nothing pairs them: `offers` and
+    `mine` say "another catalogue", `show` says what to do, and the same
+    lines typed again under B clear."""
+    import ontodag
+    spec = f"rs:{tmp_path / 'cat'}"
+    store = ontodag.open(spec)
+    apply_prelude(store.dag)
+    for name in ("apple", "fruit", "pear"):
+        store.dag.put(name, [])
+    Ontology(store.dag).declare_handover(["geo", "time"])
+    store.save()
+    monkeypatch.setenv("LOOP_CATALOGUE", spec)
+
+    def post():
+        for maker, lines in (("amara", (("give", "apple", "5"), ("want", "pear", "6"))),
+                             ("bruno", (("want", "fruit", "6"), ("give", "pear", "5")))):
+            monkeypatch.setenv("LOOP_MAKER", maker)
+            for line in lines:
+                Runner().ok(*line)
+
+    post()
+    first = Runner()
+    root_a = first.session.catalogue.root
+    assert root_a and first("loops")[0] == 1                       # an apple is no fruit under A
+    assert all(row.split("\t")[6] == "open" for row in first.ok("offers", "--raw").splitlines())
+    store = ontodag.open(spec)
+    store.dag.put("apple", ["fruit"])
+    store.save()
+    run = Runner()
+    root_b = run.session.catalogue.root
+    assert root_b and root_b != root_a
+    assert run("loops")[0] == 1 and run("clearing")[0] == 1 and run("matches")[0] == 1
+    rows = [row.split("\t") for row in run.ok("offers", "--raw").splitlines()]
+    assert len(rows) == 4 and all(row[6] == "open, another catalogue" for row in rows)
+    assert all(row.split("\t")[6] == "open, another catalogue" for row in run.ok("mine", "--raw").splitlines())
+    shown = run.ok("show", rows[0][0])
+    assert f"pins catalogue root {root_a[:12]}" in shown and f"is {root_b[:12]}" in shown and "re-posted" in shown
+    post()                                                           # the same lines, under B
+    run = Runner()
+    states = sorted(row.split("\t")[6] for row in run.ok("offers", "--raw").splitlines())
+    assert states == ["open"] * 4 + ["open, another catalogue"] * 4
+    assert "cleared" in run.ok("clearing")
+    assert "note " not in run.ok("show", next(r.split("\t")[0] for r in run.ok("mine", "--raw").splitlines()
+                                              if r.split("\t")[6] == "filled"))
+
+
 def _od_with_prelude(path, extra_puts):
     """The prelude, `extra_puts`, then `geo`/`time` and any route heads
     marked as handover coordinates (catalogue vocabulary, not the CLI's)."""

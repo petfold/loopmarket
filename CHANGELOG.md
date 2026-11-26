@@ -23,6 +23,27 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Changed
 
+- **An offer is matched and cleared only under the catalogue root it
+  pins** (the 2026-11 review's R1-7 and R5b-5; question 57, decided by
+  Peter 2026-11-27). Matching compared a give's catalogue pin with the
+  want's and clearing compared the proposal's with its own, and nothing
+  compared an offer's pin with the catalogue judging it: two offers
+  written under one root were paired by a node whose catalogue had
+  moved, under knowledge their makers never saw (under the old root an
+  apple was no fruit; under the new one it is, and the pair cleared).
+  Now matching, clearing's step 0, the fold's re-check and a challenger
+  refuse an offer whose pin is not their catalogue's root
+  (`matching.catalogue_fault`), as the clearing contract already
+  requires of every offer in a beat. The offer stays in its book; `loop
+  offers` and `loop mine` show it as `open, another catalogue`, `loop
+  show` names the two roots, and it matches again once re-posted. What
+  it costs: after a catalogue move (an ontodag minor that moves core,
+  or a write into a catalogue you keep yourself) open offers match
+  nothing until re-posted, and a reader's fold rejects loops cleared
+  under the old root, so without a chain those offers read as open
+  again; with one the chain's fills stand. An unpinned catalogue takes
+  only offers that pin nothing.
+
 - **A price is a limit for divisible quantities too** (the 2026-11
   review's R2-03; question 56, decided by Peter 2026-11-27). A loop
   clears only if every maker's want, at its own price, covers what that

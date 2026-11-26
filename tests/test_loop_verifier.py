@@ -12,13 +12,13 @@ import os
 from fractions import Fraction
 
 import pytest
-from ontodag import OntoDAG
 from ontodag.dimensions import REGISTRY_VERSION
 
 from recordstore import MemoryBytesStore, RecordStore
 
+from catalogues import pinned
 from loopmarket import (
-    BookClearing, OfferRegistry, Ontology, SolverAgent, Thing, TimeWindow, give, want,
+    BookClearing, OfferRegistry, SolverAgent, Thing, TimeWindow, give, want,
 )
 
 #: The installed registry's major: an offer pinned to another one is
@@ -66,8 +66,8 @@ def _cleared_book(newer=False):
     divisible give, and the loop record clearing wrote. `newer`: b1's
     offers are pinned to later minors (the registry's next, contract 0.4)
     than farm's, as offers written either side of an ontodag upgrade are."""
-    cat = Ontology(OntoDAG()).load({"apple": [], "lesson": [], "repair": []})
-    pins = dict(ontology_root="ab" * 32, registry_version=f"{MAJOR}.2", contract_version="0.1")
+    cat = pinned({"apple": [], "lesson": [], "repair": []})
+    pins = dict(ontology_root=cat.root, registry_version=f"{MAJOR}.2", contract_version="0.1")
     later = dict(pins, registry_version=f"{MAJOR}.3", contract_version="0.4") if newer else pins
     book = OfferRegistry(RecordStore(MemoryBytesStore()))
     offers = [
@@ -186,9 +186,10 @@ def test_every_structural_fault_is_refused(face):
     verifier.functions.setFilled(gid, 0, 1).transact()
     # pins: the beat names another catalogue root, registry, contract
     refused(good, beat_=(bytes.fromhex(root), bytes(32), MAJOR.encode(), b"0", 0), match="ontology pin")
-    refused(good, beat_=(bytes.fromhex(root), bytes.fromhex("ab" * 32), OTHER, b"0", 0), match="registry pin")
+    refused(good, beat_=(bytes.fromhex(root), bytes.fromhex(pins["ontology_root"]), OTHER, b"0", 0),
+            match="registry pin")
     # another book root: the proof does not hash there
-    refused(good, beat_=(bytes(32), bytes.fromhex("ab" * 32), MAJOR.encode(), b"0", 0))
+    refused(good, beat_=(bytes(32), bytes.fromhex(pins["ontology_root"]), MAJOR.encode(), b"0", 0))
     # potentials that do not balance: the buyer's potential too small
     verifier.functions.setPotentials([b"b1", b"farm"], [1, 1], [10, 1]).transact()
     refused(good, match="balance")
@@ -199,8 +200,8 @@ def test_every_structural_fault_is_refused(face):
 
 
 def _cleared_book_v3():
-    cat = Ontology(OntoDAG()).load({"apple": [], "lesson": []})
-    pins = dict(ontology_root="ab" * 32, registry_version=f"{MAJOR}.2", contract_version="0.1")
+    cat = pinned({"apple": [], "lesson": []})
+    pins = dict(ontology_root=cat.root, registry_version=f"{MAJOR}.2", contract_version="0.1")
     book = OfferRegistry(RecordStore(MemoryBytesStore()))
     offers = [give("farm", Thing(("apple",), 40, "kg"), 80, v=3, **V, **pins),
               want("b1", Thing(("apple",), 40, "kg"), 90, v=3, **V, **pins),
@@ -224,8 +225,8 @@ def _cleared_composed():
     the theatre's tickets by the piece and the driver's run, the ring closing
     through two lessons — cleared, with the pre-clearing snapshot."""
     from loopmarket import Parts
-    cat = Ontology(OntoDAG()).load({"ticket": [], "transport": [], "lesson": []})
-    pins = dict(ontology_root="ab" * 32, registry_version=f"{MAJOR}.2", contract_version="0.1")
+    cat = pinned({"ticket": [], "transport": [], "lesson": []})
+    pins = dict(ontology_root=cat.root, registry_version=f"{MAJOR}.2", contract_version="0.1")
     book = OfferRegistry(RecordStore(MemoryBytesStore()))
     offers = [
         want("buyer", Parts((Thing(("ticket",), 2), Thing(("transport",), 1, "run"))), 60, **V, **pins),

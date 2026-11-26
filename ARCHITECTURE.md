@@ -337,10 +337,13 @@ changes hands are terms, and they match by the same relation.
 
 Persistence goes through `EagerOntoDAG` over a duck-typed RecordStore;
 `commit()` yields a canonical root. Offers pin the root they were written
-against, matching refuses to pair offers pinned to different roots, and
-proposals carry the root they were checked under: the semantic ground cannot
-move beneath a committed loop, and "which catalogue said the cello fits the
-crate" is answerable forever. Bonded assertions (stakes on ⊑ edges, scaled to
+against, matching and clearing refuse an offer whose pin is not the root of
+the catalogue judging it (since 2026-11-27; until then two offers that
+agreed with each other were judged under whatever catalogue the node had),
+and proposals carry the root they were checked under: the semantic ground
+cannot move beneath an offer or a committed loop, and "which catalogue said
+the cello fits the crate" is answerable forever. The price is that a
+catalogue move strands open offers until their makers re-post them. Bonded assertions (stakes on ⊑ edges, scaled to
 centrality) are P3; since 2026-09-25 they take the form of coverage gives
 (`docs/plans/counterparty-gate.md` §1).
 

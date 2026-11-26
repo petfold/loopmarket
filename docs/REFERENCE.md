@@ -355,10 +355,14 @@ order:
 6. quantity: `give.thing.takes(want.qty, left)` — within what is left
    (plus the holder's own hold), not below the floor, on the step — and
    equal units
-7. **pins**: if the verifying catalogue is pinned (`ontology.root`), both
-   offers must carry all three pins; mixed pinning (one side declares,
-   the other silent) always refuses; equal `ontology_root` when both
-   pin; registry/contract versions refuse on **major** skew (minor is
+7. **pins**: each offer's `ontology_root` must equal the verifying
+   catalogue's `ontology.root` (`catalogue_fault`, below; question 57):
+   offers agreeing with each other on another root are not matched here,
+   an unpinned offer is refused under a pinned catalogue and a pinned one
+   under an unpinned catalogue. Under a pinned catalogue both offers must
+   carry the two version pins as well; mixed version pinning (one side
+   declares, the other silent) always refuses;
+   registry/contract versions refuse on **major** skew (minor is
    additive and interoperates: ontodag's CONTRACT.md G7 promises a newer
    minor never takes an answer away). The on-chain verifier applies the
    same rule: a beat pins the majors (`"4"`, `"0"`) and admits every offer
@@ -379,6 +383,21 @@ a major the market splits by major until makers re-post and nodes upgrade.
 An offer that pins nothing is left to gate 8's pin rules. Matching (gate
 8), `BookClearing.submit` (step 0) and `verify_leg` ask it. `major(version)`
 (`"4.3"` → `"4"`) is the one parser of a major, the beat's pins included.
+
+### `catalogue_fault(offer, ontology) -> str | None`
+Why this node refuses `offer`'s catalogue pin, or `None` (question 57,
+decided by Peter 2026-11-27): the root it pins is not `ontology.root`, the
+root of the catalogue judging it. A catalogue that moved may file a
+category where the maker never saw it, so two offers written under one
+root are not paired under another; the clearing contract asks the same of
+every offer in a beat (`LoopVerifier`, "ontology pin"). The reason names
+both roots and says to re-post: the offer stays in its book and matches
+here once re-posted under this catalogue, so at a catalogue move (an
+ontodag minor that moves core, or a write to a catalogue you keep
+yourself) the market splits by root until makers re-post. Matching (gate
+7), `BookClearing.submit` (step 0), `verify_leg` and so the fold's
+re-check and a challenger ask it. `loop offers` and `mine` mark such an
+open offer `open, another catalogue`, and `loop show` prints the reason.
 
 ### `meets(mine, other, ontology, *, taken=None, whole=None, held=None, gate=None, legs_checked=False) -> bool`
 Is `mine`'s `requires` met by `other`'s declarations (v5+, admissibility
@@ -602,8 +621,10 @@ keeps this shape):
    majors are the installed ontodag's (`matching.version_fault`, review
    item 4: the reason names both majors and says to re-post; the beat
    pins the offers' own major, so only this check stops an upgraded node
-   clearing them); and every register a leg names as a trust root is
-   pinned in `register_roots`
+   clearing them); every offer's catalogue pin is the clearing's own
+   root (`matching.catalogue_fault`, question 57, as the contract
+   requires of a beat's offers); and every register a leg names as a
+   trust root is pinned in `register_roots`
 1. every offer exists in the *current* book, is unfilled (in the book and
    on chain), is not tombstoned, is used once, and names an oracle type
    in `verifiable_oracles`
@@ -1305,8 +1326,8 @@ is required).
 | | `offer NAME [PRICE]` | a draft becomes an offer: its own price, the given one, or the price memory; block, question, publish, draft removed; a composed draft publishes as one v4 offer |
 | | `discard [NAME\|N ...]` | drop drafts; alone, empty the list |
 | reader | `categories [WORD]` | what is above and below WORD in the catalogue, each word below with how many are below it (alone: the catalogue's top); in a pipe, `above\tNAME` and `below\tNAME\tCOUNT` lines; an unknown word is an error naming the near ones (question 36) |
-| | `offers [CATEGORY...]` | open offers in the fold, filtered through `satisfies` |
-| | `show ID` | one offer as the approval block, plus `state` |
+| | `offers [CATEGORY...]` | open offers in the fold, filtered through `satisfies`; the state of one that pins another catalogue root than this session's reads `open, another catalogue` (it matches nothing here until re-posted, question 57) |
+| | `show ID` | one offer as the approval block, plus `state`, and a `note` when it is open and pins another catalogue root |
 | | `matches` | every feasible handoff in the fold (exit 1: none) |
 | | `status` | book and catalogue specs and roots, counts, settings in force |
 | solver | `loops` | profitable loops on a pinned snapshot; prints, never clears (exit 1: none) |

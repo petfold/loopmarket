@@ -11,13 +11,13 @@ import os
 from fractions import Fraction
 
 import pytest
-from ontodag import OntoDAG
 from ontodag.dimensions import REGISTRY_VERSION
 
 from recordstore import MemoryBytesStore, RecordStore
 
+from catalogues import pinned
 from loopmarket import (
-    BookClearing, OfferRegistry, Ontology, SolverAgent, Thing, TimeWindow, give, want,
+    BookClearing, OfferRegistry, SolverAgent, Thing, TimeWindow, give, want,
 )
 
 
@@ -40,7 +40,14 @@ V = dict(valid=TimeWindow(0, 1_000_000))
 #: The installed registry's major: an offer pinned to another one is
 #: refused (review item 4), so the pins here follow it.
 MAJOR = REGISTRY_VERSION.split(".")[0]
-PINS = dict(ontology_root="ab" * 32, registry_version=f"{MAJOR}.2", contract_version="0.1")
+
+def _catalogue():
+    """The catalogue these offers are written and cleared under: its root
+    is the one they pin, and the one each beat pins (question 57)."""
+    return pinned({"apple": [], "lesson": []})
+
+
+PINS = dict(ontology_root=_catalogue().root, registry_version=f"{MAJOR}.2", contract_version="0.1")
 from loopmarket.beat import LEG_TYPE, NO_UNDERLYING, STATEMENTS_TYPE  # noqa: E402
 BOND = 10 ** 16
 WINDOW = 5
@@ -83,7 +90,7 @@ def chain(compiled):
 
 
 def _cleared():
-    cat = Ontology(OntoDAG()).load({"apple": [], "lesson": []})
+    cat = _catalogue()
     book = OfferRegistry(RecordStore(MemoryBytesStore()))
     offers = [give("farm", Thing(("apple",), 100, "kg", step=5), 200, **V, **PINS),
               want("b1", Thing(("apple",), 40, "kg"), 90, **V, **PINS),
@@ -249,7 +256,7 @@ def test_a_give_is_never_recorded_past_its_quantity(chain):
     """Two different loops over one 100 kg give, 60 kg each, both open: the
     second finalize would record 120 kg of 100 — it cancels instead."""
     w3, beat = chain
-    cat = Ontology(OntoDAG()).load({"apple": [], "lesson": []})
+    cat = _catalogue()
     book = OfferRegistry(RecordStore(MemoryBytesStore()))
     offers = [give("farm", Thing(("apple",), 100, "kg", step=5), 200, **V, **PINS),
               want("b1", Thing(("apple",), 60, "kg"), 130, **V, **PINS),
@@ -339,7 +346,7 @@ def test_a_give_used_up_before_the_redeploy_convicts_on_challenge(compiled):
     """Structurally too: a give its predecessor took whole leaves nothing
     here, and a leg taking from it is convicted by the verifier."""
     w3 = compiled[0]
-    cat = Ontology(OntoDAG()).load({"apple": [], "lesson": []})
+    cat = _catalogue()
     book = OfferRegistry(RecordStore(MemoryBytesStore()))
     offers = [give("farm", Thing(("apple",), 40, "kg"), 80, **V, **PINS),
               want("b1", Thing(("apple",), 40, "kg"), 90, **V, **PINS),

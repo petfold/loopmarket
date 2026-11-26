@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import sys
 
-from ..matching import candidate_matches
+from ..matching import candidate_matches, catalogue_fault
 from ..schema import Offer
 from .options import _option_demand, _options_on
 from .render import _concepts, _num, _print_table, _row, _state, render_offer
@@ -19,7 +19,8 @@ from .stores import Session, _announcer, _resolve_id
 def cmd_mine(args, session, out):
     now = session.now
     book = session._read_by_chain(session.book)       # where a chain is set, its fills decide
-    rows = [_row(o, now, book)
+    root = session.catalogue.root
+    rows = [_row(o, now, book, root)
             for o in book.offers(include_filled=True)
             if o.maker == session.maker]
     rows.sort(key=lambda r: r[0])
@@ -32,11 +33,12 @@ def cmd_offers(args, session, out):
     fold = session.fold()
     rows = []
     ontology = session.catalogue if args.categories else None
+    root = session.catalogue.root
     for o in fold.offers(now=now):
         if ontology is not None and \
                 not any(ontology.satisfies(p.concepts, args.categories) for p in o.parts):
             continue
-        rows.append(_row(o, now, fold))
+        rows.append(_row(o, now, fold, root))
     rows.sort(key=lambda r: r[0])
     _print_table(rows, args, out)
     return 0
@@ -49,6 +51,10 @@ def cmd_show(args, session, out):
     now = session.now
     print(render_offer(offer), file=out)
     print(f"  state    {_state(fold, offer, now)}", file=out)
+    fault = catalogue_fault(offer, session.catalogue)
+    if fault and _state(fold, offer, now).startswith("open"):
+        # what the fault says after the offer's id: the two roots, and that it needs re-posting
+        print(f"  note     {fault.partition(' ')[2].partition(' ')[2]}", file=out)
     # options (2026-09-29): what may be held of it, and who would pay to hold it
     for o in _options_on(fold, offer, now):
         print(f"  option   {o.offer_id[:12]}: holdable until {_iso(o.exercise.end)} "

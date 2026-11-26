@@ -521,13 +521,22 @@ read from a book, matches nothing) → an option's underlying and an item's
 id (§7.3, §7.4) → each side's requirements met by the other's
 declarations (§7.2, §7.5) → validity windows open at `now` → quantity
 within what is left, on the step and above the floor, in the
-same unit → **version pins** (mixed pinning refuses; pinned catalogues
-refuse unpinned offers; major registry/contract skew refuses, and so does
-a major other than the installed ontodag's, with the advice to re-post) → catalogue
+same unit → **pins** (each offer's catalogue pin must be the root of
+the catalogue doing the matching; major registry/contract skew refuses,
+and so does a major other than the installed ontodag's; each with the
+advice to re-post) → catalogue
 subsumption. `candidate_matches(offers, catalogue, now=...)` runs it on
 every pair that could match: for each want, the gives inside its
 categories' cones in an index of the catalogue (§10), the same matches
 as trying every give against every want.
+
+**After a catalogue move.** An offer pins the catalogue root it was
+written under and is matched only under that root, on every node. When
+the root moves — a new ontodag minor that moves core, or a write into a
+catalogue you keep yourself, a place included — your open offers stay in
+your book and match nothing. `loop offers` and `loop mine` show them as
+`open, another catalogue`, and `loop show ID` names the two roots.
+Withdraw each and type it again under the catalogue you have now.
 
 ## 6. Loops
 

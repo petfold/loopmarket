@@ -599,3 +599,30 @@ lists the pieces); questions 58 to 62; whether `beat` should default to
 the deployed contract as `registry` does (raised with question 54, not
 yet put as a question); the hostile book of question 55 announced as a
 register, which the gate reads and no fold checks.
+
+## 2026-11-27 (night): question 57 built, then the review's findings
+
+Peter, leaving: "build 57, and then continue with the 'about 100'
+findings of the review that you mentioned has not been fixed yet. I
+will be away from the computer, so no questions but you can add more
+questions to be resolved later."
+
+**Question 57, built.** `matching.catalogue_fault`, asked in `_gates`,
+in `BookClearing`'s step 0 and in `verify_leg` (so in the fold's
+re-check and by a challenger); `offers` and `mine` show `open, another
+catalogue`, `show` a note. Three tests failing on the code before, and
+two of `tests/test_matching.py` moved from a made-up root to a pinned
+catalogue.
+
+**The chain tests ran here for the first time.** This laptop's shared
+venv has no `evm` extra, and questions 56 and 57 change what a clearing
+accepts, so a second venv was built for the night
+(`~/.cache/loopmarket-evm-venv`: uv, Python 3.12, the sibling checkouts
+editable, `.[test,sig,evm]`; solc 0.8.24 fetched by py-solc-x). The whole
+suite with it: 12 failures, all from question 57 and all in tests:
+`tests/test_beat_clearing.py` and `tests/test_loop_verifier.py` pinned
+their offers to `"ab" * 32` and cleared them under an unpinned
+catalogue. They now build a catalogue with a committed root
+(`tests/catalogues.py`, `pinned`) and pin that, in the offers and in
+the beat. Question 56 broke no chain test. The suite takes about five
+minutes with the chain tests on this machine, not twelve.

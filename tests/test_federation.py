@@ -25,8 +25,10 @@ ONT = Ontology().load({
 })
 
 
-def _maker_books(blobs):
-    """Three per-maker books: each maker writes only their own offers."""
+def _maker_books(blobs, pins=None):
+    """Three per-maker books: each maker writes only their own offers,
+    pinned to a catalogue when `pins` are given."""
+    W = {**globals()["W"], **(pins or {})}
     books = {}
     offers = {
         "amara": [
@@ -518,6 +520,59 @@ def test_a_clearing_books_date_is_its_own_word_without_a_chain(chain):
     assert len(offers) == 6 and all(folded.is_withdrawn(o.offer_id) for o in offers)
     assert len(list(folded.store.keys("loop/"))) == 1
     assert sum(folded.is_filled(o.offer_id) for o in offers) == (0 if chain else 6)
+
+
+def test_a_loop_over_offers_pinned_to_another_catalogue_is_refused_and_rejected():
+    """Question 57 (decided by Peter 2026-11-27: refuse everywhere). The
+    triangle's makers write under catalogue root X and a clearing on X
+    clears it. A reader still on X admits that loop. A reader on Y, the
+    same catalogue with one category more, rejects it with the reason and
+    reads the six offers as open: an offer is judged only under the root it
+    pins, in the fold's re-check as in matching, and the record's own word
+    for its root counts no more than its word for its date. A clearing on Y
+    refuses the same loop proposed by hand (U3), and the baseline proposes
+    nothing over those offers there."""
+    from loopmarket.clearing import LoopProposal
+
+    def catalogue(more):
+        cat = Ontology.persistent(RecordStore(MemoryBytesStore()))
+        cat.load({"service": [], "lesson": ["service"], "music-lesson": ["lesson"],
+                  "piano-lesson": ["music-lesson"], "repair": ["service"],
+                  "bicycle-repair": ["repair"], "food": [], "produce": ["food"],
+                  "local": [], "weekly": [], "vegetable-box": ["produce", "local", "weekly"], **more})
+        assert cat.commit()
+        return cat
+
+    old, new = catalogue({}), catalogue({"tutoring": ["lesson"]})
+    assert old.root != new.root
+    blobs = MemoryBytesStore()
+    books = _maker_books(blobs, pins=old.pins)
+    makers = ["amara", "bruno", "chen"]
+    base = _aggregator(blobs, "agg", books, makers, ontology=old).fold().book_root
+    cleared = OfferRegistry(RecordStore(blobs, root=base))
+    receipts = SolverAgent(cleared, old, BookClearing(cleared, old, clock=lambda: NOW), solver_id="fed-solver").step(now=NOW)
+    assert len(receipts) == 1 and receipts[0].accepted
+    lid = receipts[0].loop_id
+    for cat, admitted in ((old, True), (new, False)):
+        agg = _aggregator(blobs, "agg", books, makers, ontology=cat)
+        agg.announce("clearing-0", cleared.store, role=CLEARING)
+        m = agg.fold()
+        folded = _open(m, blobs)
+        assert folded.store.contains(f"loop/{lid}") is admitted
+        assert sum(folded.is_filled(o.offer_id) for o in folded.offers(include_filled=True)) == (6 if admitted else 0)
+        rejected = _rejections(m, blobs)
+        if admitted:
+            assert not rejected
+        else:
+            reason = rejected[f"clearing-0/loop/{lid}"]
+            assert "pins catalogue root" in reason and old.root[:12] in reason and new.root[:12] in reason
+    fresh = OfferRegistry(RecordStore(blobs, root=base))
+    _root, (loop,) = SolverAgent(fresh, old, BookClearing(fresh, old, clock=lambda: NOW)).find_loops(now=NOW)
+    on_new = BookClearing(fresh, new, clock=lambda: NOW)
+    receipt = on_new.submit(LoopProposal(loop, fresh.store.root, new.root, "t", NOW))
+    assert not receipt.accepted and "pins catalogue root" in receipt.reason and "re-post" in receipt.reason
+    assert SolverAgent(fresh, new, on_new).step(now=NOW) == []
+    assert not list(fresh.store.keys("fill/"))
 
 
 # --------------------------------------------------------------------------- #

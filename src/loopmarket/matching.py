@@ -131,6 +131,32 @@ def version_fault(offer: Offer) -> str | None:
     return None
 
 
+def catalogue_fault(offer: Offer, ontology: Ontology) -> str | None:
+    """Why this node refuses `offer`'s catalogue pin, or None (question 57,
+    decided by Peter 2026-11-27): the root it pins is not the root of the
+    catalogue judging it. A catalogue that moved may file a category where
+    the offer's maker never saw it, so two offers written under one root
+    are not paired under another, which the clearing contract already asks
+    of every offer in a beat. Matching, clearing's step 0, the fold's
+    re-check and a challenger's re-derivation all ask it. The offer is not
+    touched: it stays in its book and matches here once its maker re-posts
+    it under this catalogue, so at a catalogue move the market splits by
+    root until makers re-post. An unpinned catalogue (development) takes
+    only offers that pin nothing, as it takes only proposals that pin
+    nothing.
+
+    Not judged under the root it pins instead: a node that built the new
+    default catalogue does not hold the old one, and every search would
+    need an index per root."""
+    here = ontology.root
+    if offer.ontology_root == here:
+        return None
+    pinned = f"pins catalogue root {offer.ontology_root[:12]}…" if offer.ontology_root else "pins no catalogue"
+    mine = f"is {here[:12]}…" if here else "is unpinned"
+    return (f"offer {offer.offer_id[:12]} {pinned} and this node's catalogue {mine}: refused here; "
+            f"it stays in its book, and matches here once re-posted under this catalogue")
+
+
 def admits(accept, key: str, **reads) -> bool:
     """Does `accept` admit `key` as a third party on a leg — the resolver
     of its reservation (C4), the giver of a required leg? Never a party to
@@ -279,13 +305,17 @@ def _gates(give: Offer, want: Offer, ontology: Ontology, *, now: int,
             return False
         if g.unit != w.unit:
             return False
-    if ontology.root:  # a pinned catalogue refuses unpinned offers (U10)
+    # each offer is judged only under the catalogue root it pins (question
+    # 57): that refuses the unpinned offer under a pinned catalogue (U10),
+    # the pinned one under an unpinned catalogue, and two offers pinned
+    # apart; agreeing with each other is not enough
+    if give.ontology_root != ontology.root or want.ontology_root != ontology.root:
+        return False
+    if ontology.root:  # a pinned catalogue refuses offers without version pins (U10)
         for o in (give, want):
-            if not (o.ontology_root and o.registry_version
-                    and o.contract_version):
+            if not (o.registry_version and o.contract_version):
                 return False
-    for g_pin, w_pin in ((give.ontology_root, want.ontology_root),
-                         (give.registry_version, want.registry_version),
+    for g_pin, w_pin in ((give.registry_version, want.registry_version),
                          (give.contract_version, want.contract_version)):
         if bool(g_pin) != bool(w_pin):
             # mixed pinning: one side declares its ground, the other is
@@ -293,9 +323,6 @@ def _gates(give: Offer, want: Offer, ontology: Ontology, *, now: int,
             # (proof-fabric gate G2). Both-silent survives only under an
             # unpinned (development) catalogue, per the check above.
             return False
-    if give.ontology_root and want.ontology_root and \
-            give.ontology_root != want.ontology_root:
-        return False
     if _major_skew(give.registry_version, want.registry_version) or \
             _major_skew(give.contract_version, want.contract_version):
         return False
