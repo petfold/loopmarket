@@ -31,6 +31,21 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Fixed
 
+- **A book of a few kilobytes no longer reads as millions of records**
+  (the 2026-11 review's R3-5; question 55, decided by Peter 2026-11-27).
+  A recordstore trie node does not say where in the trie it sits, so one
+  small node could be the child of every branch above it: five blobs,
+  4.7 kB, announced as a book read as 65,536 records and cost every
+  reader's fold 3.5 s and 300 MB, and nine blobs read as 4.3 billion.
+  The fold now walks a book's nodes before reading a record and rejects
+  whole one that reaches a node on two paths ("holds one trie node at
+  two places", `federation.node_met_twice`); `loop` and the market page
+  ask the same before they copy an announced book, and
+  `audit_manifest` counts a book rejected whole as accounted for. A book
+  written through recordstore repeats no node. No cap on a book's
+  records is set. Needs `recordstore>=0.26.0` (its `refs_under`), which
+  is the new floor.
+
 - **A clearing book's item claims and exercises are checked at the fold**
   (the 2026-11 review, `docs/plans/REVIEW_2026-11.md`). The fold re-checked
   a clearing book's loops, fills and holds (review item 9) but took its

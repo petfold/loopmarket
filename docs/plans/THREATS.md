@@ -139,7 +139,14 @@ aggregator). Damage is bounded by the Circles
 property: a sybil cannot appear in a *settled* loop without a real
 counterparty on every leg — the settled fee-paid ledger is the one thing
 sybils cannot cheaply populate, so U12 routes every consequential
-statistic through it and nothing else.
+statistic through it and nothing else. *(2026-11-27, question 55: the
+per-offer floor did not hold for a reader's work. A trie node does not
+say where it sits, so nine blobs under 10 kB read as 4.3 billion
+records, and every fold read them. The fold now rejects whole a book
+that reaches one node on two paths (`federation.node_met_twice`), before
+reading a record of it, so each record a reader reads cost its writer a
+blob of its own. No cap on a book's records was set: a flooder who pays
+per record is this entry's case as before.)*
 
 **Residual.** Pollution of anything not settlement-weighted; the
 announcement layer is floored only by sub-cent registry events and GSOC

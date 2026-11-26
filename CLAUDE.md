@@ -35,7 +35,7 @@ Economy essay (`docs/loop-economy.md`).
 ## The stack
 
 ```
-loopmarket  →  ontodag (>=0.35.0,<0.36.0)  →  recordstore (>=0.22.2)  →  swarmfs  →  Swarm (optional)
+loopmarket  →  ontodag (>=0.35.0,<0.36.0)  →  recordstore (>=0.26.0)  →  swarmfs  →  Swarm (optional)
 ```
 
 - **ontodag** (`../ontodag`): the shared catalogue. A want's terms are one
@@ -445,14 +445,20 @@ once, a register whose records do not read fails its statement, an
 empty offer id names no offer, a reused price and a long decimal stay
 exact (U9), and an item id followed by a newline is no whole id. Open:
 
-- **Questions 55 to 62** for Peter (the review's §3): a bound on a
-  book's size, the per-node check on divisible loops, an offer's
-  catalogue pin, a place named with a catalogue word, which side `bond`
-  is for, `export`/`import`, a batch's exit code, `?pyodide=`.
+- **Questions 56 to 62** for Peter (the review's §3): the per-node
+  check on divisible loops, an offer's catalogue pin, a place named with
+  a catalogue word, which side `bond` is for, `export`/`import`, a
+  batch's exit code, `?pyodide=`.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
   only a finalized beat fills an offer, so a backdated book fills
   nothing.
+- **Question 55, decided and built 2026-11-27: no cap on a book's
+  size.** The fold rejects whole a book that holds one trie node at two
+  places (`federation.node_met_twice`, asked by `Aggregator.fold`, by
+  `loop` and by the page before a record is read), so every record costs
+  its writer a blob. Open beside it: the same book as a register the
+  gate reads.
 - **The findings not fixed** (§4), most of them plain defects: admit no
   wrong-typed record first.
 - **The contracts' findings are not in the repository** (it is public

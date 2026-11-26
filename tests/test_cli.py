@@ -1327,6 +1327,27 @@ def test_an_announced_book_that_cannot_be_read_does_not_stop_the_fold(env, tmp_p
     assert "surplus" in run.ok("loops")                                # and the triangle is still found
 
 
+def test_an_announced_book_of_one_node_at_many_places_is_rejected(env, tmp_path, monkeypatch, one_node_book):
+    """Question 55: a book of five blobs that reads as 65,536 records is a
+    rejection line with its owner's name, refused before the command line
+    copies a record of it, and the honest books stand."""
+    from recordstore import DirBytesStore
+    from loopmarket.announce import open_announcements
+    _three_makers_announced(tmp_path, monkeypatch)
+    hostile = tmp_path / "hostile"
+    (hostile / "blobs").mkdir(parents=True)
+    (hostile / "root").write_text(one_node_book(DirBytesStore(str(hostile / "blobs"))))
+    open_announcements(f"file:{tmp_path / 'registry'}").announce(f"rs:{hostile}", owner="mallory")
+    monkeypatch.setenv("LOOP_MAKER", "bruno")
+    monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / 'bruno'}")
+    run = Runner()
+    assert len(run.ok("offers", "--raw").splitlines()) == 6
+    code, _out, err = run("fold")
+    assert code == 0
+    assert "rejected mallory *: holds one trie node at two places" in err
+    assert "surplus" in run.ok("loops")
+
+
 def test_where_a_clearing_contract_is_set_book_fills_hide_nothing(loop, monkeypatch):
     """Review item 9: with a clearing contract set, an offer counts as
     filled only by what its finalized beats recorded, so a fill in a book

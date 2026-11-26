@@ -183,6 +183,9 @@ class Aggregator:
             blobs, store_type = store.blobs, type(store)
             source = store_type.at(root, blobs)
             try:
+                if node_met_twice(source):
+                    provenance.put(f"reject/{owner}/*", {"owner": owner, "reason": NODE_TWICE})
+                    continue
                 staged = self._sanitize(owner, role, root, source, provenance)
             except Exception as exc:   # noqa: BLE001 — hostile input fails closed
                 # A book the admission rules cannot read is not folded; it
@@ -610,6 +613,36 @@ def rival_claims(provenance) -> set[tuple[str, str]]:
     return out
 
 
+#: why the fold rejects a book whose trie holds one node at two places
+NODE_TWICE = "holds one trie node at two places"
+
+
+def node_met_twice(store) -> str | None:
+    """The first trie node `store`'s committed root reaches on two paths,
+    or None: the test an announced book passes before any reader reads it
+    (question 55, decided by Peter 2026-11-27).
+
+    A recordstore trie node does not say where in the trie it sits, so one
+    small node can be the child of every branch above it, and nine blobs
+    then read as four billion records. A book that does this is rejected
+    whole, so every record a reader is made to read cost its writer a blob
+    of its own, which is the floor THREATS T2 counts on. The walk stops at
+    the first repeat. A book written through recordstore repeats a node
+    only where two keys end alike under equal values, which keys ending in
+    hash ids do not.
+
+    Not a cap on a book's records: that is a number every folder would have
+    to share, and an honest large maker would meet it."""
+    seen = set()
+    for kind, ref in store.refs_under(""):
+        if kind != "node":
+            continue
+        if ref in seen:
+            return ref
+        seen.add(ref)
+    return None
+
+
 def audit_manifest(manifest: Manifest, blobs, *,
                    store_type=RecordStore, expected=()) -> list[Omission]:
     """(announced set) − (speech under `book_root`), as P1 §2 defines it.
@@ -665,6 +698,8 @@ def audit_manifest(manifest: Manifest, blobs, *,
         owner = ann_key[len("announce/"):]
         if rec.get("role") != MAKER or not rec.get("root"):
             continue
+        if in_store(provenance, f"reject/{owner}/*"):
+            continue                    # rejected whole, with its reason: nothing of it was dropped in silence
         source = store_type.at(rec["root"], blobs)
         for prefix in (OFFER, WITHDRAW):
             for key in sorted(source.keys(prefix)):

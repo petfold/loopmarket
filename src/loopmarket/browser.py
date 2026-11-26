@@ -26,7 +26,7 @@ from __future__ import annotations
 import json
 import time
 
-from .federation import MAKER, Aggregator
+from .federation import MAKER, NODE_TWICE, Aggregator, node_met_twice
 from .registry import OfferRegistry
 
 
@@ -63,6 +63,9 @@ class MarketPage:
                 b["why"] = b.get("why") or "its feed could not be read"
                 continue
             source = OfferRegistry(RecordStore.at(b["root"], self._source))
+            if node_met_twice(source.store):        # before the copy, which repeats no node
+                b["why"] = NODE_TWICE
+                continue
             staged = OfferRegistry(RecordStore(blobs))
             staged.absorb(source)
             staged.commit()

@@ -1237,7 +1237,10 @@ fold rejects the loop, with clearing's own reason,
 # reject/<owner>/loop/<loop id> -> {"reason": "leg fails re-verification: …"}
 ```
 
-and `loop fold` prints the rejections on stderr. Two books that each hold
+and `loop fold` prints the rejections on stderr. A book can also be
+rejected whole, before any record of it is read: one that cannot be
+read, or one that "holds one trie node at two places", which is how a few
+kilobytes pose as millions of records. Two books that each hold
 a *valid* loop over one offer still make the fold fail (U11): which
 clearing wins is an open problem without a chain, and with one the chain
 decides what is filled (§11.1).

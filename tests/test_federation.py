@@ -339,6 +339,31 @@ def test_a_hostile_book_cannot_stop_the_fold():
     assert manifest.book_root == honest.book_root
 
 
+@pytest.mark.parametrize("role", ["maker", CLEARING])
+def test_a_book_that_holds_one_node_at_many_places_is_rejected_whole(one_node_book, role):
+    """Question 55 (decided by Peter 2026-11-27). A recordstore node does
+    not say where it sits, so five small blobs can read as 65,536 records
+    and nine as four billion, and every reader's fold read them all. A book
+    whose trie reaches one node on two paths is rejected whole, with its
+    reason, before a record of it is read; the honest books fold as if it
+    had not been announced, the audit counts it as accounted for, and no
+    honest book repeats a node: not a maker's, and not a clearing book
+    carrying the fold it cleared on."""
+    from loopmarket.federation import NODE_TWICE, audit_manifest, node_met_twice
+    blobs = MemoryBytesStore()
+    books = _maker_books(blobs)
+    honest = _aggregator(blobs, "agg", books, ["amara", "bruno", "chen"]).fold()
+    agg = _aggregator(blobs, "agg", books, ["amara", "bruno", "chen"])
+    agg.announce("mallory", RecordStore.at(one_node_book(blobs), blobs), role=role)
+    manifest = agg.fold()
+    rejected = dict(RecordStore.at(manifest.provenance_root, blobs).items("reject/"))
+    assert rejected == {"reject/mallory/*": {"owner": "mallory", "reason": NODE_TWICE}}
+    assert manifest.book_root == honest.book_root
+    assert audit_manifest(manifest, blobs) == []
+    assert all(node_met_twice(book.store) is None for book in books.values())
+    assert node_met_twice(_cleared(blobs, honest.book_root, "fed-solver").store) is None
+
+
 def _cleared(blobs, base_root, solver_id):
     """A clearing book: one solver clears the fold at `base_root`."""
     reg = OfferRegistry(RecordStore(blobs, root=base_root))

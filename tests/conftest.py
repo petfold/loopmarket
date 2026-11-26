@@ -38,6 +38,27 @@ def _no_default_registry(monkeypatch):
 
 
 @pytest.fixture
+def one_node_book():
+    """`one_node_book(blobs, depth=4)` writes a hostile book into `blobs`
+    and answers its root: `depth + 1` trie nodes, each the child of all
+    sixteen branches of the node above it, which read as `16 ** depth`
+    records under `offer/` (65,536 at depth 4, from under 5 kB). Written
+    in recordstore's own node encoding, since no honest writer produces
+    it; the review's R3-5."""
+    import json
+
+    def build(blobs, depth=4, head=b"offer/"):
+        def node(prefix, value, children):
+            return blobs.put(json.dumps({"tn": 1, "p": prefix.hex(), "v": value, "c": children},
+                                        sort_keys=True, separators=(",", ":")).encode())
+        ref = node(b"", blobs.put(b'{"rsv":1,"val":1}'), {})
+        for level in range(depth):
+            ref = node(head if level == depth - 1 else b"", None, {format(ord(ch), "02x"): ref for ch in "0123456789abcdef"})
+        return ref
+    return build
+
+
+@pytest.fixture
 def env(tmp_path, monkeypatch):
     """A scratch home for both tools, an unpinned `.od` catalogue, a fixed
     clock, no confirmation prompts."""

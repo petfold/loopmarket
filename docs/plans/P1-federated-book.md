@@ -541,7 +541,10 @@ beyond these floors arrives later as factbond's layer. Full attack
 economics: `docs/plans/THREATS.md` T2 (sybil offer spam & statistics
 pollution — primary here) and T8 (reputation gaming). Residual: the
 announcement layer is floored only by sub-cent registry events — far
-below the storage floor; registered below.
+below the storage floor; registered below. The postage floor is per
+blob, and a record costs a blob of its own only because the fold rejects
+a book that holds one trie node at two places (question 55, 2026-11-27,
+THREATS T2); before that, nine blobs read as billions of records.
 
 ## 9. Tests: the scorched-earth follower is the template
 

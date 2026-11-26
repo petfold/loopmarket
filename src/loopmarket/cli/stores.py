@@ -154,7 +154,7 @@ class Session:
         folded = OfferRegistry(RecordStore(_fold_blobs(self.book)))
         folded.absorb(self.book)
         if registry:
-            from ..federation import CLEARING, Aggregator
+            from ..federation import CLEARING, NODE_TWICE, Aggregator, node_met_twice
             blobs = MemoryBytesStore()
             announced = self.standing()
             # the catalogue is opened only when there are loops to re-check
@@ -177,6 +177,11 @@ class Session:
                     unread.append(exc)
                     continue
                 try:
+                    # asked of the book as announced, before it is copied:
+                    # the copy below is written afresh and repeats no node
+                    if not mine and node_met_twice(peer.store):
+                        unreadable.append((ann.owner, "*", NODE_TWICE))
+                        continue
                     staged = OfferRegistry(RecordStore(blobs))
                     staged.absorb(peer)
                     staged.commit()

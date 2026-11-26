@@ -556,3 +556,20 @@ would have built. Recorded as THREATS T21, a paragraph in the guide's
 §11.1 and a test of both readings in `tests/test_federation.py`. Seen
 on the way: `beat` is unset by default, so a new installation reads the
 chainless way; T21's residual says so.
+
+**Question 55: decided, the fold rejects a book that holds one trie node
+at two places; no cap.** Checked before it was put: the reviewer's
+book on recordstore 0.26 (5 node blobs, 4.7 kB, 65,536 records: 3.5 s
+and 300 MB to fold), `refs_under` as the walk (0.26 s to find the
+repeat in a book of 4.3 billion records; 25 ms on an honest book of
+2,500 records beside 23 ms to read them, no repeat), and that the
+review's "format change" would have moved every root. Built in
+`federation.py` (`node_met_twice`, `NODE_TWICE`), `cli/stores.py` and
+`browser.py`, each before the book is copied; `audit_manifest` skips a
+book rejected whole, which it would otherwise have read to the end.
+Four tests, each failing on the code before (the fold as a maker book
+and as a clearing book, `loop fold`, the page). The floor moved to
+`recordstore>=0.26.0`. Left open and written into the review: a
+register is read by the gate, not folded, and lists accreditations
+under a prefix. The published page gets the check with its next
+publish.

@@ -5,7 +5,7 @@ Tutorial: [USER-GUIDE.md](USER-GUIDE.md). Rationale:
 [ARCHITECTURE.md](../ARCHITECTURE.md). Working rules and roadmap:
 [CLAUDE.md](../CLAUDE.md).*
 
-Floors: Python ≥ 3.11, `ontodag` 0.35 (≥ 0.35.0, < 0.36.0), `recordstore` ≥ 0.22.2.
+Floors: Python ≥ 3.11, `ontodag` 0.35 (≥ 0.35.0, < 0.36.0), `recordstore` ≥ 0.26.0.
 Extras: `[swarm]` = `recordstore[bee,feeds]` (Bee blobs + signed feeds),
 `[sig]` = `swarmfs[feeds]`, `eth-hash`, `coincurve`, `cryptography` (detached
 signatures; sealed handoffs, notices and case records), `[chain]` = `web3`
@@ -897,6 +897,15 @@ recorded rather than failing U11 (below; question 25).
 | `.retract(owner)` | admission-by-reference's teeth: stop folding an owner |
 | `.fold() -> Manifest` | sanitize every announced book, re-check every loop of a clearing book against the maker books, merge under `or_set_resolver`, U11-check, commit all three roots. Deterministic in the announced (owner, root) set and the catalogue: same inputs ⇒ byte-identical manifest, any order |
 
+Before a record of a book is read, the book's trie is walked
+(`node_met_twice(store) -> ref | None`, recordstore's `refs_under`): a
+book that reaches one trie node on two paths is rejected whole,
+`reject/<owner>/*` with the reason `NODE_TWICE` ("holds one trie node at
+two places"). A node does not say where it sits, so a few blobs could
+otherwise read as any number of records (question 55, decided by Peter
+2026-11-27); a book written through recordstore repeats none. `loop` and
+the market page ask the same before they copy an announced book.
+
 Admission rules per record (fail closed; every rejection is an
 attributed `reject/` record):
 
@@ -953,8 +962,9 @@ under `book_root`) over `offer/` and `withdraw/` keys of every
 channel and absent from the manifest's announcement set is an omitted
 book too (`announce/<owner>`, proven absent under `announcement_root`).
 Empty for an honest fold. Not audited: `sig/` (dropped-without-rejection
-by design) and clearing books (every fold re-checks their loops and U11
-covers what it admits).
+by design), clearing books (every fold re-checks their loops and U11
+covers what it admits) and a book rejected whole (`reject/<owner>/*`:
+nothing of it was dropped in silence, and its reason is there to check).
 
 ## 11b. `loopmarket.announce` — the announcement channel (2026-09-14)
 

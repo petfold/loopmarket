@@ -85,6 +85,19 @@ def test_a_forged_offer_is_rejected_and_named():
     assert not any(r[2] == "amara" and r[5] == "1" for r in rows)
 
 
+def test_a_book_that_holds_one_node_at_many_places_is_left_out(one_node_book):
+    """Question 55: the page asks the same of a book before copying it, and
+    says why it left one out."""
+    page, books = market()
+    books.append({"owner": "mallet", "book": "swarm:mallet-book", "role": "maker",
+                  "root": one_node_book(page._source._js.blobs)})
+    folded = json.loads(page.fold(json.dumps(books)))
+    by_owner = {b["owner"]: b for b in folded["books"]}
+    assert not by_owner["mallet"]["folded"] and by_owner["mallet"]["why"] == "holds one trie node at two places"
+    assert [o for o, b in by_owner.items() if b["folded"]] == ["amara", "bruno", "mallory"]
+    assert len(json.loads(page.offers(now=NOW))["rows"]) == 4
+
+
 def test_offers_filter_by_text():
     page, books = market()
     page.fold(json.dumps(books))

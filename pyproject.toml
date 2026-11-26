@@ -38,13 +38,15 @@ dependencies = [
                               # 0.30.1: a role head under geo (from/to) answers after a native load;
                               # 0.30.6: a graph-kind compound is stored as its parts, a redundant
                               # constraint dropped (no longer refused)
-    "recordstore>=0.22.2",   # the book: canonical versioned KV, merge, snapshots,
+    "recordstore>=0.26.0",   # the book: canonical versioned KV, merge, snapshots,
                              # diff/merge (O(divergence) folds), prove/verify_proof,
                              # extends/prove_extension (0.21.0: a register's revocations, R5);
                              # 0.22.1: diff and merge load ahead, so the aggregator's folds
                              # read a book in a few rounds per trie level, not one per node;
                              # 0.22.2: committing a large book is linear (was quadratic
-                             # beyond about 11,000 records)
+                             # beyond about 11,000 records); 0.26.0: `refs_under`, the
+                             # walk of a book's nodes the fold asks before reading one
+                             # (`federation.node_met_twice`)
 ]
 
 [project.optional-dependencies]
@@ -57,7 +59,7 @@ dependencies = [
 # only through swarmfs (no requests, no swarm-bee). 0.22.3: a store that
 # only reads never asks for a postage batch, so a fresh node with none, or a
 # gateway, folds the books announced on the registry.
-swarm = ["recordstore[bee,feeds]>=0.22.3"]
+swarm = ["recordstore[bee,feeds]>=0.26.0"]
 # Detached offer signatures (U8's off-feed layer): the same secp256k1
 # identity that owns the maker's feed, recoverable without a node, signed
 # by swarmfs's shared signer (libsecp256k1 through coincurve; 0.14.0 signs
