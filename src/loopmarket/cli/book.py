@@ -8,6 +8,7 @@ import json
 import sys
 
 from ..matching import candidate_matches, catalogue_fault
+from ..registry import PartialLoopError
 from ..schema import Offer, sig
 from .options import _option_demand, _options_on
 from .render import _concepts, _num, _print_table, _row, _state, render_offer
@@ -17,11 +18,19 @@ from .stores import Session, _announcer, _resolve_id
 
 
 def cmd_mine(args, session, out):
+    """My offers, all states, read from the fold: the fill of a cleared
+    offer is in the clearing's book or on the chain, never in mine, so my
+    own book alone said `open` of a give `show` called filled. Where the
+    books do not fold, my own book answers and a line says so."""
     now = session.now
-    book = session._read_by_chain(session.book)       # where a chain is set, its fills decide
+    try:
+        book = session.fold()                         # where a chain is set, its fills decide
+    except PartialLoopError as exc:
+        print(f"loop: the books do not fold ({exc}); read from my own book alone", file=_err())
+        book = session._read_by_chain(session.book)
     root = session.catalogue.root
     rows = [_row(o, now, book, root)
-            for o in book.offers(include_filled=True)
+            for o in session.book.offers(include_filled=True)
             if o.maker == session.maker]
     rows.sort(key=lambda r: r[0])
     _print_table(rows, args, out)

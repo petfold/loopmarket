@@ -107,6 +107,16 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **`withdraw`, `option` and `mine` know a fill in another book** (the
+  2026-11 review's R5a F5). The fill of a cleared offer is in the
+  clearing's book or on the chain, never in its maker's. The three
+  commands asked my own book alone, so for a give another book had
+  cleared `show` said "filled" while `mine` said "open", `withdraw`
+  wrote the tombstone and exited 0, and `option` wrote an option on it.
+  They now ask the fold, as `show` does. `mine` therefore reads the
+  announced books; where they do not fold, it reads my own book and
+  says so.
+
 - **A draft keeps a decimal price, and loop's state files are written
   whole** (the 2026-11 review's R5a F4 and R5b-24). `loop draft NAME want
   … 12.5` raised `TypeError` (the price is exact once read and the file

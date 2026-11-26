@@ -1481,6 +1481,45 @@ def test_rival_clearing_books_are_recorded_under_a_chain_and_a_line_without_one(
     assert run("watch", "--once")[0] in (0, 1)                          # a reader with no offers: no traceback
 
 
+def test_an_offer_filled_in_another_book_is_filled_for_its_maker_too(env, tmp_path, monkeypatch):
+    """The 2026-11 review's R5a F5. A cleared offer's fill is in the
+    clearing's book or on the chain, never in its maker's. `withdraw`,
+    `option` and `mine` asked my own book alone: for a give another book
+    had cleared, `show` said filled and `mine` said open, `withdraw` wrote
+    the tombstone and `option` wrote an option on it. They ask the fold
+    now, as `show` does."""
+    _od_with_prelude(tmp_path / "town.od", [("apple", []), ("bicycle-repair", []), ("graph-dimension", ["dimension"]),
+                                            ("option", ["graph-dimension"])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(tmp_path / "town.od"))
+    a, b = f"rs:{tmp_path / 'a'}", f"rs:{tmp_path / 'b'}"
+
+    def session(maker, book, peers):
+        monkeypatch.setenv("LOOP_MAKER", maker)
+        monkeypatch.setenv("LOOP_BOOK", book)
+        monkeypatch.setenv("LOOP_PEERS", peers)
+        return Runner()
+
+    amara = session("amara", a, "")
+    given = amara.ok("give", "10kg", "apple", "100").strip().splitlines()[-1]
+    amara.ok("want", "bicycle-repair", "105")
+    spare = amara.ok("give", "3kg", "apple", "30").strip().splitlines()[-1]
+    bruno = session("bruno", b, a)                      # Bruno folds Amara's book and clears in his own
+    bruno.ok("give", "bicycle-repair", "100")
+    bruno.ok("want", "10kg", "apple", "110")
+    assert "cleared" in bruno.ok("clearing")
+    amara = session("amara", a, b)                      # Amara reads Bruno's book
+    assert "state    filled" in amara.ok("show", given[:12])
+    states = {row.split("\t")[0]: row.split("\t")[6] for row in amara.ok("mine", "--raw").splitlines()}
+    assert states[given[:12]] == "filled" and states[spare[:12]] == "open"
+    code, _out, err = amara("withdraw", given[:12])
+    assert code == 1 and "is filled: a cleared leg is an obligation" in err
+    assert not amara.session.book.is_withdrawn(given)
+    code, _out, err = amara("option", given[:12], "--until", "3d", "--premium", "1")
+    assert code == 1 and "no longer open" in err
+    amara.ok("withdraw", spare[:12])                    # what is still open can be withdrawn
+    assert amara.session.book.is_withdrawn(spare)
+
+
 def test_two_makers_under_one_swarm_topic_see_each_other(env, tmp_path, monkeypatch):
     """A book is mine when the announcement is mine: its owner is my
     identity and its book my spec. Another maker's book under the same

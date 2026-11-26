@@ -12,6 +12,7 @@ import shlex
 import sys
 
 from ..ontology import Ontology
+from ..registry import PartialLoopError
 from ..schema import GIVE, WANT, Offer, Parts, Thing, TimeWindow, give, q, want
 from .drafts import _VERBS, _find_draft, _part_from_record, _price, _read_drafts, _write_drafts
 from .grammar import (_PRICE_RE, Composed, Parsed, Part, _resolve_part, parse_offer_tokens,
@@ -332,9 +333,25 @@ def cmd_want(args, session, out):
     return _publish(args, session, out, WANT)
 
 
+def _filled(session, oid: str) -> bool:
+    """Is my offer filled, by my own book or by anyone's? The fill of a
+    cleared offer is in the clearing's book or on the chain, never in its
+    maker's, so asked of my book alone a filled give showed `open`, took an
+    option and was withdrawn in silence (the 2026-11 review's R5a F5). A
+    fold that cannot be made (books that do not fold, U11) is said, and my
+    own book then answers: a stranger's books do not keep me from leaving."""
+    if session.book.is_filled(oid):
+        return True
+    try:
+        return session.fold().is_filled(oid)
+    except PartialLoopError as exc:
+        print(f"loop: the books do not fold ({exc}); read from my own book alone", file=_err())
+        return False
+
+
 def cmd_withdraw(args, session, out):
     oid = _resolve_id(session, args.id, mine_only=True)
-    if session.book.is_filled(oid):
+    if _filled(session, oid):
         raise ValueError(f"{oid[:12]} is filled: a cleared leg is an obligation")
     if session.book.is_withdrawn(oid):
         raise ValueError(f"{oid[:12]} is already withdrawn")
@@ -360,7 +377,7 @@ def cmd_option(args, session, out):
     `show` and `watch` report): the option is checked to meet it."""
     oid = _resolve_id(session, args.id, mine_only=True)
     p = session.book.get(oid)
-    if session.book.is_filled(oid) or session.book.is_withdrawn(oid):
+    if session.book.is_withdrawn(oid) or _filled(session, oid):
         raise ValueError(f"{oid[:12]} is no longer open")
     now = session.now
     until, premium, notes = _option_plan(session, p, now, args.until, args.premium)
