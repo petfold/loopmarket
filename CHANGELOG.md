@@ -107,6 +107,15 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **`loop option` publishes no vocabulary the catalogue does not read**
+  (the 2026-11 review's R5a F3; U7). `give` and `want` refuse an unknown
+  term. `loop option` built `option(<concepts>)` and asked nobody, so
+  under a catalogue with no `option` head (the default one, where
+  `option` is an everyday word) it published a give no want can name,
+  and `set options on` added one to every give. The option is refused
+  with the reason; under `options on` the give is published alone and
+  its notes say why.
+
 - **A longitude range typed the long way round is refused** (the 2026-11
   review's R5a F2). ontodag reads a longitude range as the arc east from
   its first bound, so `46.0..46.1,14.6..14.4` is 359.8° wide, all the

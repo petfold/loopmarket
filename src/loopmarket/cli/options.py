@@ -147,6 +147,13 @@ def _option_offer(session, p: Offer, until: int, premium, notes: list[str]) -> O
     now = session.now
     ontology = session.catalogue
     term = _canonical(f"option({' '.join(p.thing.concepts)})", ontology.dag, notes)
+    if not ontology.known(term):
+        # Asked as `give` and `want` ask it of every term (U7). Where the
+        # catalogue has no `option` head (the default one: there `option`
+        # is an everyday word) the term is vocabulary nobody can want, and
+        # the option was published all the same.
+        raise ValueError(f"this catalogue does not read `{term}`: it declares no `option` head, so an option "
+                         f"here would be a give nobody can want (U7)")
     window = TimeWindow(now, until)
     kw = _guarantees(now, p.thing.concepts, side=GIVE)
     kw.pop("v", None)                                  # the underlying makes it v6

@@ -817,6 +817,28 @@ def test_loops_and_clear_are_predicates(loop):
     assert loop("matches")[0] == 1
 
 
+def test_an_option_is_not_published_where_the_catalogue_has_no_option_head(env, tmp_path, monkeypatch):
+    """The 2026-11 review's R5a F3. `give` and `want` refuse a term the
+    catalogue does not know. `loop option` built `option(<concepts>)` and
+    asked nobody: under a catalogue where `option` is an everyday word, as
+    in the default one, it published a give no want can name, and `set
+    options on` added one to every give. It is refused now, and a give
+    under `options on` goes alone and says why."""
+    od = tmp_path / "plain.od"
+    _od_with_prelude(od, [("apple", []), ("option", [])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(od))
+    run = Runner()
+    plain = run.ok("give", "10kg", "apple", "100").strip().splitlines()[-1]
+    assert run("give", "apple", "option(apple)", "5")[0] == 1          # the same term typed on a line
+    code, out, err = run("option", plain[:12], "--until", "3d", "--premium", "5")
+    assert code == 1 and out == "" and "no `option` head" in err
+    monkeypatch.setenv("LOOP_OPTIONS", "on")
+    out = Runner().ok("give", "3kg", "apple", "30")
+    assert "no option (options on)" in out and "no `option` head" in out
+    offers = list(Runner().session.book.offers())
+    assert len(offers) == 2 and all(o.thing.concepts == ("apple",) for o in offers)
+
+
 def test_a_longitude_range_typed_the_long_way_round_is_refused(loop):
     """The 2026-11 review's R5a F2. ontodag reads a longitude range as the
     arc east from its first bound, so `14.6..14.4` is 359.8 degrees wide:
