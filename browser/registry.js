@@ -48,42 +48,59 @@ async function getLogs({ rpc, contract, fromBlock }) {
   });
   const body = await res.json();
   if (body.error) throw new Error(`eth_getLogs: ${body.error.message}`);
+  if (!Array.isArray(body.result)) throw new Error("eth_getLogs: the answer is no list of logs");
   return { logs: body.result, via: rpc };
 }
 
+const HEX = /^0x([0-9a-fA-F]{2})*$/;
+const WORD = /^0x[0-9a-fA-F]{64}$/;
 const word = (data, i) => data.slice(2 + 64 * i, 2 + 64 * (i + 1));
-const ownerOf = (log) => checksummed("0x" + log.topics[1].slice(26));
 
-function decodeAnnounce(log) {
-  const data = log.data;
+function decodeAnnounce(data) {
   const at = parseInt(word(data, 0), 16) / 32;          // where the string starts
   const role = parseInt(word(data, 1), 16);
+  if (!Number.isInteger(at) || at < 2 || Number.isNaN(role)) return null;
   const length = parseInt(word(data, at), 16);
   const start = 2 + 64 * (at + 1);
+  if (!Number.isInteger(length) || data.length < start + 2 * length) return null;
   const book = new TextDecoder().decode(unhex(data.slice(start, start + 2 * length)));
-  return { owner: ownerOf(log), book, role: ROLES[role] || "maker" };
+  return { book, role: ROLES[role] || "maker" };
 }
 
-const order = (a, b) => {
-  const d = BigInt(a.blockNumber) - BigInt(b.blockNumber);
-  if (d !== 0n) return d < 0n ? -1 : 1;
-  const e = BigInt(a.logIndex) - BigInt(b.logIndex);
-  return e < 0n ? -1 : e > 0n ? 1 : 0;
-};
+// One log as an event of this registry, or null. A log is the RPC's word,
+// and outside Freedom one RPC's alone: what is not this contract's event in
+// the shape the contract emits is left out. Applied as it came, another
+// contract's Retract removed a maker's announcement, and a log with one
+// topic stopped the page.
+function eventOf(log, contract) {
+  try {
+    if (!log || typeof log.address !== "string" || log.address.toLowerCase() !== contract.toLowerCase()) return null;
+    if (!Array.isArray(log.topics) || log.topics.length !== 2 || !log.topics.every((t) => WORD.test(t))) return null;
+    if (typeof log.data !== "string" || !HEX.test(log.data)) return null;
+    const at = { block: BigInt(log.blockNumber), index: BigInt(log.logIndex) };
+    const owner = checksummed("0x" + log.topics[1].slice(26));
+    const kind = log.topics[0].toLowerCase();
+    if (kind === RETRACT) return { ...at, owner, retract: true };
+    if (kind !== ANNOUNCE) return null;
+    const said = decodeAnnounce(log.data);
+    return said && { ...at, owner, ...said };
+  } catch {
+    return null;                                        // a block number that is no number
+  }
+}
 
-// The standing announcements: [{owner, book, role}], and where they came from.
+const order = (a, b) => (a.block < b.block ? -1 : a.block > b.block ? 1 : a.index < b.index ? -1 : a.index > b.index ? 1 : 0);
+
+// The standing announcements: [{owner, book, role}], where they came from,
+// how many logs the RPC gave and how many of them were not the registry's.
 export async function standing(registry) {
   const { logs, via } = await getLogs(registry);
+  const events = logs.map((log) => eventOf(log, registry.contract)).filter(Boolean).sort(order);
   const latest = new Map();
-  for (const log of logs.slice().sort(order)) {
-    const kind = log.topics[0].toLowerCase();
-    if (kind === ANNOUNCE) {
-      const a = decodeAnnounce(log);
-      latest.set(a.owner.toLowerCase(), a);
-    } else if (kind === RETRACT) {
-      latest.delete(ownerOf(log).toLowerCase());
-    }
+  for (const e of events) {
+    if (e.retract) latest.delete(e.owner.toLowerCase());
+    else latest.set(e.owner.toLowerCase(), { owner: e.owner, book: e.book, role: e.role });
   }
   const announcements = [...latest.values()].sort((a, b) => (a.owner < b.owner ? -1 : 1));
-  return { announcements, via, logs: logs.length };
+  return { announcements, via, logs: logs.length, skipped: logs.length - events.length };
 }
