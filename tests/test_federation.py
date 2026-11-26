@@ -848,3 +848,67 @@ def test_garbage_under_any_keyspace_is_rejected_record_by_record():
         kept = {f"offer/{o.offer_id}" for o in folded.offers(now=NOW, include_filled=True)
                 if o.maker == "amara"}
         assert kept == set(honest), trial
+        _use(folded)
+
+
+def _use(folded):
+    """Read a fold as its readers do: list it, weigh what is left and held
+    of every offer, walk its loops, statements, cases and handoffs, match
+    it and hunt it for loops. What a fold admits must be safe to use: until
+    2026-11-27 the mutators stopped at the listing, and a record that was
+    admitted unparsed raised in the first pass that read it (the 2026-11
+    review's R3-4 and §5)."""
+    from loopmarket.matching import candidate_matches
+    offers = list(folded.offers(now=NOW, include_filled=True))
+    folded.availability([o for o in offers if not o.composed], NOW)
+    for o in offers:
+        oid = o.offer_id
+        folded.is_filled(oid), folded.is_withdrawn(oid), folded.signature(oid), folded.contact_card(o.maker)
+        folded.loop_of(oid)
+        for lid in folded.loops_of(oid):
+            folded.loop_legs(lid), folded.handoff(lid, oid), folded.notice(lid, oid, o.maker), folded.cure(lid, oid, o.maker)
+        if o.kind == "give":
+            folded.taken(oid), folded.available(oid, NOW), folded.held(oid, NOW), folded.held_by(oid, "amara", NOW)
+            folded.exercisable(oid, NOW)
+            for lid, _hold in folded.holds(oid):
+                folded.hold_left(oid, lid)
+    list(folded.statements()), list(folded.cases()), list(folded.handoffs())
+    open_now = list(folded.offers(now=NOW))
+    list(candidate_matches(open_now, ONT, now=NOW))
+    SolverAgent(folded, ONT, None, min_surplus=0.0).find_loops(now=NOW)
+    folded.verify_loop_atomicity()
+
+
+def test_garbage_in_a_clearing_book_stops_no_reader_either():
+    """The same mutator on a clearing book, which the fold reads under
+    other rules: beside an honest cleared loop, garbage under the keyspaces
+    a clearing writes and under the others. The fold finishes, says what it
+    rejected, and what it admits can be read, matched and hunted."""
+    import random
+    prefixes = ["loop/", "fill/", "option/", "exercise/", "item/", "offer/", "sig/", "withdraw/", "handoff/",
+                "cred/", "notice/", "cure/", "key/", "case/", "zzz/"]
+    values = [None, 0, -1, 1.5, "", "x", [], {}, [1, "a"], True, {"loop": 7}, {"loop": "ab" * 32},
+              {"qty": "1/0"}, {"qty": "1"}, {"qty": "-1000"}, {"legs": [{}]}, {"legs": "x"},
+              {"legs": [{"give": "ab" * 32, "want": "cd" * 32, "taken": ["x"]}]},
+              {"option": "ab" * 32, "holder": 5, "until": "never", "qty": "1"},
+              {"offer": "ab" * 32, "until": "never"}, {"offer": 5, "until": 2 ** 62},
+              {"gives": [{"offer": "ab" * 32, "qty": "1e10000000"}], "loop": "ab" * 32}, "1e10000000"]
+    for trial in range(200):
+        rng = random.Random(trial)
+        blobs = MemoryBytesStore()
+        books = _maker_books(blobs)
+        makers = ["amara", "bruno", "chen"]
+        cleared = _cleared(blobs, _aggregator(blobs, "agg", books, makers).fold().book_root, "fed-solver")
+        (loop_key,) = cleared.store.keys("loop/")
+        offers = sorted(k[6:] for k in cleared.store.keys("offer/"))
+        for _ in range(rng.randint(1, 4)):
+            parts = [rng.choice(["", "ab" * 32, "amara", rng.choice(offers), loop_key[5:], "x/y", "0x" + "cd" * 20])
+                     for _ in range(rng.choice((1, 2, 3)))]
+            cleared.store.put(rng.choice(prefixes) + "/".join(parts), rng.choice(values))
+        cleared.store.commit()
+        agg = _aggregator(blobs, "agg", books, makers)
+        agg.announce("house", cleared.store, role=CLEARING)
+        manifest = agg.fold()
+        folded = OfferRegistry(RecordStore.at(manifest.book_root, blobs))
+        assert len(list(folded.offers(now=NOW, include_filled=True))) == 6, trial
+        _use(folded)

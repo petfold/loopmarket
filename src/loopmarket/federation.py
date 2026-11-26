@@ -547,6 +547,8 @@ class Aggregator:
             return "statement about a key other than the book's owner"
         if rec.get("presentation") is not None and not isinstance(rec["presentation"], dict):
             return "unreadable presentation"
+        if set(rec) - {"statement", "presentation"}:
+            return "a field a presented statement does not have"
         return ""
 
     @staticmethod

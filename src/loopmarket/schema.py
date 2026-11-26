@@ -802,11 +802,21 @@ class Statement:
     v: int = 1
 
     def __post_init__(self) -> None:
-        if self.v != 1:
+        if type(self.v) is not int or self.v != 1:
             raise ValueError(f"unknown statement record version: {self.v!r}")
-        object.__setattr__(self, "path", tuple(self.path))
-        object.__setattr__(self, "as_of", int(self.as_of))
-        object.__setattr__(self, "until", int(self.until))
+        for name in ("subject", "category", "issuer", "kind", "paid_by", "evidence", "scheme", "issuance"):
+            _text(getattr(self, name), f"a statement's {name}")
+        if isinstance(self.path, (str, bytes)):
+            raise ValueError("a statement's path is a sequence of keys")
+        try:
+            object.__setattr__(self, "path", tuple(_text(p, "a key on a statement's path", empty=False)
+                                                   for p in self.path))
+            object.__setattr__(self, "as_of", int(self.as_of))
+            object.__setattr__(self, "until", int(self.until))
+        except TypeError:
+            raise ValueError("a statement's path is a sequence of keys and its times whole seconds") from None
+        _whole(self.as_of, "a statement's as_of")
+        _whole(self.until, "a statement's until")
         if not (self.subject and self.category and self.issuer):
             raise ValueError("a statement names its subject, category and issuer")
         if self.kind not in STATEMENT_KINDS:
@@ -821,10 +831,13 @@ class Statement:
         if not self.path or self.path[0] != self.issuer:
             raise ValueError("a statement's path starts at its issuer")
         if self.deposit is not None:
+            if isinstance(self.deposit, (str, bytes)):
+                raise ValueError("a statement's deposit is (offer id, escrow)")
             object.__setattr__(self, "deposit", tuple(self.deposit))
             if len(self.deposit) != 2 or not self.deposit[1]:
                 raise ValueError("a statement's deposit is (offer id, escrow)")
             _hex64(self.deposit[0], "a statement's deposit offer")
+            _text(self.deposit[1], "a statement's deposit escrow")
         if self.kind == "self-bonded" and (self.issuer != self.subject or self.deposit is None):
             raise ValueError("a self-bonded statement is its subject's own, backed by a deposit")
 
@@ -837,12 +850,24 @@ class Statement:
 
     @classmethod
     def from_record(cls, rec: dict[str, Any]) -> "Statement":
-        if rec.get("v") != 1:
-            raise ValueError(f"unknown statement record version: {rec.get('v')!r}")
-        d = rec["deposit"]
-        return cls(rec["subject"], rec["category"], rec["issuer"], rec["kind"], rec["as_of"], rec["until"],
-                   rec["evidence"], tuple(rec["path"]), rec["paid_by"],
-                   (d["offer"], d["escrow"]) if d is not None else None, rec["scheme"], rec["issuance"])
+        """The statement a record is, or `ValueError`: as for an offer, a
+        record is read only if it is the canonical bytes of what it reads
+        as, every field of its type. A time spelled as a string or an extra
+        key was admitted under the id of the canonical statement, which the
+        stored bytes do not hash to."""
+        try:
+            if type(rec.get("v")) is not int or rec["v"] != 1:
+                raise ValueError(f"unknown statement record version: {rec.get('v')!r}")
+            d = rec["deposit"]
+            statement = cls(rec["subject"], rec["category"], rec["issuer"], rec["kind"], rec["as_of"],
+                            rec["until"], rec["evidence"], tuple(rec["path"]), rec["paid_by"],
+                            (d["offer"], d["escrow"]) if d is not None else None, rec["scheme"], rec["issuance"])
+            same = statement.canonical_bytes() == _canonical_bytes(rec)
+        except (KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
+            raise ValueError(f"unreadable statement record ({type(exc).__name__}: {str(exc)[:80]})") from exc
+        if not same:
+            raise ValueError("not the canonical record of the statement it reads as")
+        return statement
 
     def canonical_bytes(self) -> bytes:
         return _canonical_bytes(self.to_record())

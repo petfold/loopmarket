@@ -107,6 +107,17 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **A statement record is read only if it is well typed and canonical**
+  (found on 2026-11-27 by mutating a presented statement and folding
+  it, after the review's R3-4). As for an offer's record:
+  `Statement.from_record` took a time spelled as a string or a float and
+  a key the record does not define, and the fold admitted under
+  `cred/<subject>/<id>` bytes that do not hash to `<id>`. It now reads a
+  record only if it is the canonical bytes of the statement it reads as,
+  with text where text is read, and raises `ValueError` otherwise; the
+  fold also refuses a presented statement carrying a field it does not
+  have.
+
 - **A posted beat is known whatever the book then says** (the 2026-11
   review's R2-11). `ChainClearing.submit` rehearses, posts the beat with
   its bond, then commits to the book. When the commit refused or raised
