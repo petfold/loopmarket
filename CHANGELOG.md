@@ -107,6 +107,15 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **With a failure prior, the packer finds the best set of its own
+  order** (the 2026-11 review's R2-17). The prior-weighted score is a sum
+  of 50-digit decimals; the search added them and the order's key
+  negated the sum at the default 28 digits, so the bound left a branch
+  that tied the incumbent and the tie-break (fewer legs) never ran: a
+  loop with no surplus stayed in the chosen set. The whole search now
+  runs at the weights' precision and prunes only beyond rounding. The
+  default prior, 0, compares exact products and was not affected.
+
 - **Exact numbers where a float stood** (the 2026-11 review's R2-10 and
   R2-08; U9). A record's amount may have 4300 digits, and `float()` of a
   rate or a surplus beyond 1.8e308 raises: one want priced at 401 digits

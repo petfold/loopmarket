@@ -150,7 +150,10 @@ def order_key(items: Iterable[Item], prior=0, factor=None) -> tuple:
     score, fewer legs, then the smaller sorted tuple of item keys."""
     items = list(items)
     score = objective(items, prior, factor)
-    return (-score, sum(it.legs for it in items), tuple(sorted(it.key for it in items)))
+    with localcontext() as ctx:
+        ctx.prec = PRECISION            # a Decimal's sign is flipped at the context's precision too
+        negated = -score
+    return (negated, sum(it.legs for it in items), tuple(sorted(it.key for it in items)))
 
 
 # --------------------------------------------------------------------------- #
@@ -218,8 +221,15 @@ def pack(items: Iterable[Item], capacity: dict, *, prior=0, factor=None,
     nodes = [0]
     exhausted = [False]
 
+    # A decimal score is a sum rounded to PRECISION digits, and the bound adds
+    # the same weights in another order, so the two can differ in the last
+    # digit: a branch is left only when it falls short by more than that,
+    # or a set that ties the incumbent is never compared with it and §8's
+    # tie-break (fewer legs) never runs (the 2026-11 review's R2-17).
+    slack = Decimal(0) if exact_product else Decimal(1).scaleb(-(PRECISION - 10))
+
     def bound(score, i):
-        return score * suffix[i] if exact_product else score + suffix[i]
+        return score * suffix[i] if exact_product else score + suffix[i] + slack
 
     def dfs(i: int, chosen: list, remaining: dict, score):
         nodes[0] += 1
@@ -241,7 +251,9 @@ def pack(items: Iterable[Item], capacity: dict, *, prior=0, factor=None,
                 return
         dfs(i + 1, chosen, remaining, score)
 
-    dfs(0, [], dict(capacity), Fraction(1) if exact_product else Decimal(0))
+    with localcontext() as ctx:
+        ctx.prec = PRECISION            # every sum of the search at the precision the weights have
+        dfs(0, [], dict(capacity), Fraction(1) if exact_product else Decimal(0))
     if exhausted[0]:
         return Packing(fallback, False, infeasible)
     return Packing(sorted(best[0], key=lambda it: it.key), True, infeasible)

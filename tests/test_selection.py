@@ -232,3 +232,36 @@ def test_a_performance_factor_weighs_the_expected_benefit_when_given():
     with pytest.raises(ValueError, match="performance factor"):
         weight(rich, 0, lambda it: Fraction(3, 2))
     assert [it.key[0] for it in pack([rich, safe], cap, factor=flaky, exact_up_to=1).chosen] == ["safe"]  # the greedy weighs it too
+
+
+def test_with_a_prior_the_packer_still_finds_the_best_set_of_its_own_order():
+    """The 2026-11 review's R2-17. With a positive prior the score is a
+    sum of decimals. The weights were computed at 50 digits, and the
+    search added them, and the order's key negated the sum, at the default
+    28: the running sum and the objective differed in the last digit, the
+    bound left a branch that ties the incumbent, and §8's tie-break (fewer
+    legs) never ran. Here the greedy fallback carries a loop with no
+    surplus at all, which the order says to leave out. Deterministic
+    either way (U6); "exact" was not."""
+    F = Fraction
+    prior = F(1, 20)
+    cap = {"o0": F(4), "o1": F(6), "o2": F(3)}
+    spec = [("id01", {"o1": F(1)}, 5, F(4, 25)), ("id04", {"o2": F(1)}, 3, F(27, 100)),
+            ("id05", {"o0": F(1, 2)}, 5, F(38, 3)), ("id09", {"o0": F(3)}, 3, F(16, 3)),
+            ("id10", {"o0": F(1, 2), "o1": F(2)}, 3, F(0))]
+    items = [Item((k, "legs", ""), takes, legs, gain, None) for k, takes, legs, gain in spec]
+    got = pack(items, cap, prior=prior)
+    assert got.exact and [it.key[0] for it in got.chosen] == ["id01", "id04", "id05", "id09"]
+    assert [it.key for it in got.chosen] == [it.key for it in _brute(items, cap, prior)]
+    # and on random instances with shared, capacitated offers, as for the default prior
+    rng = random.Random(7)
+    for _ in range(150):
+        offers = {f"o{j}": F(rng.randint(1, 6)) for j in range(rng.randint(1, 6))}
+        some = []
+        for i in range(rng.randint(1, 9)):
+            takes = {o: F(rng.randint(1, 4), rng.choice([1, 1, 2]))
+                     for o in rng.sample(sorted(offers), rng.randint(1, min(4, len(offers))))}
+            some.append(Item((f"id{i:02d}", "legs", ""), takes, rng.randint(2, 5),
+                             F(rng.randint(0, 40), rng.choice([100, 100, 7, 3])), None))
+        packed = pack(some, offers, prior=prior)
+        assert packed.exact and [it.key for it in packed.chosen] == [it.key for it in _brute(some, offers, prior)]
