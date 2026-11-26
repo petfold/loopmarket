@@ -17,6 +17,14 @@ from .spellings import _iso, duration_s
 from .stores import _resolve_id
 
 
+def _coin() -> tuple[tuple[str, ...] | None, str]:
+    """The chain's own coin as my settings name it: the categories and the
+    unit of `default_asset`, the asset `deposit` sends (the gas token, xDAI
+    on Gnosis). With no default asset set, any category in the unit `xDAI`."""
+    toks = shlex.split(_configured("default_asset") or "")
+    return (tuple(sorted(set(toks[:-2]))), toks[-2]) if len(toks) >= 3 else (None, "xDAI")
+
+
 def cmd_deposit(args, session, out):
     """Fund the declared bond of my gives on the escrow contract (P3 §5a,
     2026-09-19): for the offer named, or every unfilled give of mine whose
@@ -25,7 +33,12 @@ def cmd_deposit(args, session, out):
     xDAI on Gnosis — from the bee_signer key. `--check` reports what the
     contract holds against each and sends nothing. An ERC-20 deposit is
     the client's `deposit(token=)`; the CLI funds the gas token only, as
-    the one asset every maker on the chain already holds."""
+    the one asset every maker on the chain already holds.
+
+    So a bond in another asset is never funded here: its quantity would be
+    sent as the coin (`1000sat btc` asked the key for 1000 xDAI and printed
+    "1000sat btc: deposited"). Named by id it is refused; in the sweep it
+    is left out with a line."""
     from ..escrow import to_wei
     client = clients._escrow_client(session)
     mine = [o for o in session.book.offers(include_filled=False)
@@ -39,8 +52,23 @@ def cmd_deposit(args, session, out):
     if not mine:
         print("nothing to deposit: no give of mine names this escrow", file=_err())
         return 1
-    sent = 0
+    coin_concepts, coin_unit = _coin()
+    funded = []
     for o in mine:
+        a = o.bond.asset
+        if a.unit == coin_unit and (coin_concepts is None or a.concepts == coin_concepts):
+            funded.append(o)
+            continue
+        line = (f"{o.offer_id[:16]}… {_num(a.qty)}{a.unit} {' '.join(a.concepts)}: not deposited: `deposit` "
+                f"sends the chain's coin ({coin_unit}) and this bond is in another asset (an ERC-20 deposit "
+                f"is the escrow client's `deposit(token=)`)")
+        if args.id:
+            raise ValueError(line)
+        print(line, file=_err())
+    if not funded:
+        return 1
+    sent = 0
+    for o in funded:
         need, held = to_wei(o.bond.asset.qty), client.held(o.offer_id)
         asset = f"{_num(o.bond.asset.qty)}{o.bond.asset.unit} {' '.join(o.bond.asset.concepts)}"
         if held >= need:

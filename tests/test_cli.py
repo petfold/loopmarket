@@ -1740,6 +1740,62 @@ def test_deposit_funds_the_declared_bond_on_the_escrow_contract(loop, monkeypatc
         monkeypatch.setenv("LOOP_" + k.upper(), ""); run.ok("set", k, "")
 
 
+class _RecordingEscrow:
+    """An escrow client that holds nothing and records what `deposit` asks
+    it to send."""
+
+    def __init__(self, address):
+        self.address, self.sent = address, []
+
+    def held(self, offer_id):
+        return 0
+
+    def deposit(self, offer_id, amount, token=None):
+        self.sent.append((offer_id, amount, token))
+        return {"gasUsed": 50_000, "status": 1}
+
+
+def test_deposit_never_sends_the_coin_for_a_bond_in_another_asset(env, tmp_path, monkeypatch):
+    """The 2026-11 review's R5b-4. `deposit` sends the chain's coin. A bond
+    stated by the grammar may be in any asset, and its quantity was sent
+    as the coin whatever it named: `1000sat btc` asked the key for 1000
+    xDAI and printed "1000sat btc: deposited". A bond that is not the coin
+    (the default asset's categories and unit) is refused when named, left
+    out of the sweep with a line, and never reaches the client."""
+    od = tmp_path / "town.od"
+    _od_with_prelude(od, [("apple", []), ("pear", []), ("money", []), ("btc", ["money"]), ("xdai", ["money"])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(od))
+    address = "0x" + "ee" * 20
+    monkeypatch.setenv("LOOP_ESCROW", f"chain:test@{address}")
+    fake = _RecordingEscrow(address)
+    monkeypatch.setattr(cli.clients, "_escrow_client", lambda session: fake)
+    monkeypatch.setenv("LOOP_BOND", "1000sat btc 5")
+    run = Runner()
+    run.ok("give", "10kg", "apple", "100")
+    (btc,) = [o for o in run.session.book.offers() if o.bond is not None]
+    for argv in (("deposit",), ("deposit", "--check")):
+        code, out, err = run(*argv)
+        assert code == 1 and out == "" and "1000sat btc: not deposited" in err and "xDAI" in err
+    code, out, err = run("deposit", btc.offer_id[:12])
+    assert code == 1 and "not deposited" in err
+    assert fake.sent == []
+    # beside a bond in the coin, the sweep funds that one and says why it left the other
+    monkeypatch.setenv("LOOP_DEFAULT_ASSET", "xdai xDAI 1")
+    monkeypatch.setenv("LOOP_BOND", "2")
+    run = Runner()
+    run.ok("give", "3kg", "pear", "7")
+    (coin,) = [o for o in run.session.book.offers() if o.bond is not None and o.bond.asset.unit == "xDAI"]
+    code, out, err = run("deposit")
+    assert code == 0 and f"{coin.offer_id[:16]}… 2xDAI xdai: deposited" in out and "1000sat btc: not deposited" in err
+    assert fake.sent == [(coin.offer_id, 2 * 10 ** 18, None)]
+    # the default asset names the coin: a bond in the same unit under another category is not it
+    monkeypatch.setenv("LOOP_BOND", "4xDAI btc 4")
+    Runner().ok("give", "5kg", "pear", "9")
+    fake.sent.clear()
+    code, out, err = Runner()("deposit")
+    assert code == 0 and "4xDAI btc: not deposited" in err and [s[0] for s in fake.sent] == [coin.offer_id]
+
+
 def test_the_escrow_acts_are_verbs(loop, monkeypatch):
     """C6 (2026-09-29 night): `reservations` lists what the escrow holds
     behind my legs; `extend-claim` (the giver), `assign` (the wanter),

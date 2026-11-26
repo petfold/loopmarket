@@ -97,6 +97,16 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   fold rejects the one record. No record this package ever wrote is
   affected: the golden corpus reads as before.
 
+- **`loop deposit` no longer sends the coin for a bond in another asset**
+  (the 2026-11 review's R5b-4). `deposit` funds a give's bond in the
+  chain's native coin, and it sent the bond's quantity as that coin
+  whatever asset the bond named: with `bond = '1000sat btc 5'` it asked
+  the key for 1000 xDAI and printed "1000sat btc: deposited". A bond is
+  funded only when it is the coin as `default_asset` names it (its
+  categories and its unit; with no default asset, the unit `xDAI`).
+  Another asset is refused when the give is named and left out of the
+  sweep with a line saying why.
+
 - **Two rival clearing books under a chain no longer end the fold** (the
   2026-11 review's R5b-2). Where a clearing contract is set, two announced
   clearing books that each hold a valid loop over one offer are rivals
