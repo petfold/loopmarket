@@ -12,7 +12,7 @@ from fractions import Fraction
 from ..schema import GIVE, WANT, Offer, Thing, TimeWindow, give, q
 from .grammar import _canonical
 from .guarantees import _guarantees, _handover_lead
-from .render import _duration_approx, _num, _round_amount
+from .render import _duration_approx, _num, _round_amount, _span
 from .settings import _configured
 from .spellings import _iso, _number, _until, duration_s
 
@@ -155,6 +155,22 @@ def _option_offer(session, p: Offer, until: int, premium, notes: list[str]) -> O
         raise ValueError(f"this catalogue does not read `{term}`: it declares no `option` head, so an option "
                          f"here would be a give nobody can want (U7)")
     window = TimeWindow(now, until)
+    # An option is for the give's whole quantity, held from now (optioning
+    # part of a give is question 74). So it is not written where it could
+    # never clear: over a give part of which is gone, or one that does not
+    # stand through the hold; each was published before with exit 0 and no
+    # note (the 2026-11 review's R5a F11).
+    unit = "" if p.thing.unit == "unit" else f" {p.thing.unit}"
+    try:
+        left = session.fold().available(p.offer_id, now)
+    except KeyError:
+        left = q(p.thing.qty)           # not in a book yet: `options on` writes the give and its option together
+    if left < q(p.thing.qty):
+        raise ValueError(f"an option holds the whole give ({_num(p.thing.qty)}{unit}) and {_num(left)}{unit} "
+                         f"is left of {p.offer_id[:12]}: it could never clear")
+    if not p.valid.contains(window):
+        raise ValueError(f"{p.offer_id[:12]} does not stand through the hold ({_span(window)}): "
+                         f"it is valid {_span(p.valid)}")
     kw = _guarantees(now, p.thing.concepts, side=GIVE)
     kw.pop("v", None)                                  # the underlying makes it v6
     nonce = now * 1000 + sum(1 for o in session.book.offers(include_filled=True) if o.maker == session.maker) + 1
@@ -177,7 +193,10 @@ def _option_demand(session, fold, p: Offer, now: int) -> list[Offer]:
             continue
         if not any(isinstance(c, str) and c.startswith("option(") for c in w.thing.concepts):
             continue
-        if w.thing.unit == p.thing.unit and q(w.thing.qty) <= q(p.thing.qty) \
+        # an option is for the whole give, so only a want of as much is one
+        # it meets: a want of less was shown as demand, with the command to
+        # answer it, and the option that command wrote could not fill it
+        if w.thing.unit == p.thing.unit and q(w.thing.qty) == q(p.thing.qty) \
                 and session.catalogue.satisfies((term,), w.thing.concepts):
             out.append(w)
     return sorted(out, key=lambda w: w.offer_id)

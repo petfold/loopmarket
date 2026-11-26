@@ -107,6 +107,15 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **An option that could never clear is not written** (the 2026-11
+  review's R5a F11). An option is for its give's whole quantity, held
+  from now. `loop option` wrote one, with exit 0 and no note, over a
+  give that was partly filled (the hold then finds no capacity), over a
+  give that stands only later than the hold begins, and `--for` a want
+  of less than the whole, which `show` and `watch` had named as demand.
+  The first two are refused with the reason, and only a want of the
+  whole quantity counts as demand for an option.
+
 - **A step on a want is refused, whatever it is** (the 2026-11 review's
   R5a F10). The reference says a step or floor on a want is refused; the
   check let a step of 0 and a step equal to the quantity through, so

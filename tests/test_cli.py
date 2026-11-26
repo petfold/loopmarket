@@ -839,6 +839,52 @@ def test_an_option_is_not_published_where_the_catalogue_has_no_option_head(env, 
     assert len(offers) == 2 and all(o.thing.concepts == ("apple",) for o in offers)
 
 
+def test_an_option_that_could_never_clear_is_not_written(env, tmp_path, monkeypatch):
+    """The 2026-11 review's R5a F11. An option is for the give's whole
+    quantity, held from now. `loop option` wrote one, with exit 0 and no
+    note, over a give part of which was gone (the gate then finds no free
+    capacity for the hold), over a give that stands only later than the
+    hold begins, and `--for` a want of less than the whole, which the
+    option cannot fill though `show` named that want as demand. Each is
+    refused now, and only a want of the whole counts as demand."""
+    _od_with_prelude(tmp_path / "town.od", [("apple", []), ("bicycle-repair", []), ("painting", []),
+                                            ("graph-dimension", ["dimension"]), ("option", ["graph-dimension"])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(tmp_path / "town.od"))
+    run = Runner()
+
+    def as_(maker):
+        monkeypatch.setenv("LOOP_MAKER", maker)
+
+    as_("amara")
+    whole = run.ok("give", "10kg", "apple", "100").strip().splitlines()[-1]
+    later = run.ok("give", "5kg", "apple", "valid(+2d..+30d)", "50").strip().splitlines()[-1]
+    code, _out, err = run("option", later[:12], "--until", "3d", "--premium", "5")
+    assert code == 1 and "does not stand through the hold" in err
+    as_("bruno")
+    less = run.ok("want", "4kg", "option(apple)", "3").strip().splitlines()[-1]
+    as_("amara")
+    assert "demand" not in run.ok("show", whole[:12])                 # a want of less is none an option here meets
+    code, _out, err = run("option", whole[:12], "--for", less[:12], "--until", "3d", "--premium", "2")
+    assert code == 1 and "not an open want of an option this offer's would meet" in err
+    as_("chen")
+    fits = run.ok("want", "10kg", "option(apple)", "6").strip().splitlines()[-1]
+    as_("amara")
+    assert f"--for {fits[:12]}" in run.ok("show", whole[:12])
+    spare = run.ok("give", "8kg", "apple", "80").strip().splitlines()[-1]
+    run.ok("want", "bicycle-repair", "45")
+    as_("bruno")
+    run.ok("give", "bicycle-repair", "40")
+    run.ok("want", "4kg", "apple", "44")
+    assert "cleared" in run.ok("clearing")                            # four of some give of apples are gone
+    as_("amara")
+    taken = next(o for o in run.session.book.offers(include_filled=True)
+                 if o.offer_id in (whole, spare) and run.session.book.taken(o.offer_id))
+    code, _out, err = run("option", taken.offer_id[:12], "--until", "3d", "--premium", "5")
+    assert code == 1 and "it could never clear" in err and "is left" in err
+    untouched = spare if taken.offer_id == whole else whole
+    assert "give     option(apple)" in run.ok("option", untouched[:12], "--until", "3d", "--premium", "5")
+
+
 def test_a_step_on_a_want_is_refused_whatever_it_is(loop):
     """The 2026-11 review's R5a F10. "A step or floor on a want refuses",
     says the reference; the check let step 0 and step = quantity through.
