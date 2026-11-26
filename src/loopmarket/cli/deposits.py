@@ -43,8 +43,12 @@ def cmd_deposit(args, session, out):
     client = clients._escrow_client(session)
     mine = [o for o in session.book.offers(include_filled=False)
             if o.maker == session.maker and o.kind == GIVE and o.v >= 5 and o.bond is not None]
-    if args.id:
-        mine = [o for o in mine if o.offer_id.startswith(args.id)]
+    if args.id is not None:
+        # one offer, as `withdraw` reads an id: a prefix two gives share
+        # funded both, and an empty one (a script's unset variable) is the
+        # sweep nobody asked for
+        oid = _resolve_id(session, args.id, mine_only=True)
+        mine = [o for o in mine if o.offer_id == oid]
         if not mine:
             raise ValueError(f"{args.id}: not an unfilled give of mine with a bond")
     escrow = client.address.lower()
@@ -62,7 +66,7 @@ def cmd_deposit(args, session, out):
         line = (f"{o.offer_id[:16]}… {_num(a.qty)}{a.unit} {' '.join(a.concepts)}: not deposited: `deposit` "
                 f"sends the chain's coin ({coin_unit}) and this bond is in another asset (an ERC-20 deposit "
                 f"is the escrow client's `deposit(token=)`)")
-        if args.id:
+        if args.id is not None:
             raise ValueError(line)
         print(line, file=_err())
     if not funded:

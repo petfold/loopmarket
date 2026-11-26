@@ -107,6 +107,12 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **`loop deposit ID` names one offer** (the 2026-11 review's R5b-16).
+  A prefix that two of my gives share funded both, where `withdraw` says
+  "ambiguous", and an empty id (a script's unset variable) swept every
+  give. An id is now resolved as `withdraw` resolves it; an unknown one
+  reads "no such offer of yours".
+
 - **Two rival clearing books under a chain no longer end the fold** (the
   2026-11 review's R5b-2). Where a clearing contract is set, two announced
   clearing books that each hold a valid loop over one offer are rivals

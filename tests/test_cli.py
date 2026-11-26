@@ -1735,7 +1735,7 @@ def test_deposit_funds_the_declared_bond_on_the_escrow_contract(loop, monkeypatc
     assert "deposited" in out and client.held(offer.offer_id) == 5 * 10 ** 18
     assert "held" in run.ok("deposit", offer.offer_id[:8])
     code, out, err = run("deposit", "ffff")
-    assert code != 0 and "not an unfilled give of mine" in err
+    assert code != 0 and "no such offer of yours" in err
     for k in ("escrow", "bond"):
         monkeypatch.setenv("LOOP_" + k.upper(), ""); run.ok("set", k, "")
 
@@ -1794,6 +1794,41 @@ def test_deposit_never_sends_the_coin_for_a_bond_in_another_asset(env, tmp_path,
     fake.sent.clear()
     code, out, err = Runner()("deposit")
     assert code == 0 and "4xDAI btc: not deposited" in err and [s[0] for s in fake.sent] == [coin.offer_id]
+
+
+def test_deposit_names_one_offer_as_withdraw_does(env, tmp_path, monkeypatch):
+    """The 2026-11 review's R5b-16. `deposit PREFIX` funded every give of
+    mine the prefix matched, where `withdraw PREFIX` says "ambiguous". An
+    id names one offer or none: an ambiguous prefix and an empty one (a
+    script's unset variable, which swept every give) send nothing."""
+    od = tmp_path / "town.od"
+    _od_with_prelude(od, [("pear", []), ("money", []), ("xdai", ["money"])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(od))
+    address = "0x" + "ee" * 20
+    monkeypatch.setenv("LOOP_ESCROW", f"chain:test@{address}")
+    monkeypatch.setenv("LOOP_DEFAULT_ASSET", "xdai xDAI 1")
+    monkeypatch.setenv("LOOP_BOND", "1")
+    fake = _RecordingEscrow(address)
+    monkeypatch.setattr(cli.clients, "_escrow_client", lambda session: fake)
+    run, ids = Runner(), []
+    while True:                                           # gives until two ids share their first digit
+        run.ok("give", f"{len(ids) + 1}kg", "pear", "7")
+        ids = sorted(o.offer_id for o in run.session.book.offers())
+        shared = next((d for d in "0123456789abcdef" if sum(i[0] == d for i in ids) > 1), None)
+        if shared:
+            break
+    code, out, err = run("deposit", shared)
+    assert code == 1 and "ambiguous" in err and fake.sent == []
+    code, out, err = run("deposit", "")
+    assert code == 1 and "an empty offer id names no offer" in err and fake.sent == []
+    code, out, err = run("deposit", "0" * 64)
+    assert code == 1 and "no such offer of yours" in err and fake.sent == []
+    one = next(i for i in ids if i[0] == shared)
+    assert "deposited" in run.ok("deposit", one[:16])
+    assert [s[0] for s in fake.sent] == [one]
+    fake.sent.clear()
+    run.ok("deposit")                                     # no id: the sweep, every give
+    assert sorted(s[0] for s in fake.sent) == ids
 
 
 def test_the_escrow_acts_are_verbs(loop, monkeypatch):
