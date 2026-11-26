@@ -556,24 +556,30 @@ class OfferRegistry:
         anchor — which is factbond's to build, never a field smuggled into
         the fill (docs/plans/P1-federated-book.md §3).
         """
+        for key, rec in self.fill_records(fills, loop_id, loop_record, extra):
+            self.store.put(key, rec)
+
+    @staticmethod
+    def fill_records(fills, loop_id: str, loop_record: dict, extra: dict | None = None) -> list:
+        """The (key, record) pairs one clearing writes, each of them a
+        record or `ValueError`: all of them are encoded before any is
+        staged. The loop record went in last, and one that was no JSON (a
+        solver id in bytes) raised with the fills already staged, so the
+        offers read as filled and the next commit landed fills with no loop
+        (the 2026-11 review's R2-06). A rehearsal asks this too, so that
+        what it accepts can be written."""
         if isinstance(fills, dict):         # v4: {offer_id: fill record}
             records = [(FILL + oid, rec) for oid, rec in fills.items()]
         else:                                # ids alone: the 2026-08 fill
             records = [(FILL + oid, {"loop": loop_id}) for oid in fills]
         records += sorted((extra or {}).items())         # holds and exercises, in the same commit (C2)
         records.append((LOOP + loop_id, loop_record))
-        # All of them, or none: every record is encoded before any is
-        # staged. The loop record went in last, and one that was no JSON
-        # (a solver id in bytes) raised with the fills already staged, so
-        # the offers read as filled and the next commit landed fills with
-        # no loop (the 2026-11 review's R2-06).
         for key, rec in records:
             try:
                 _canonical_bytes(rec)
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"{key[:24]}…: not a record ({exc})") from exc
-        for key, rec in records:
-            self.store.put(key, rec)
+        return records
 
     def commit(self, *, reconcile: bool = True, rivals=()) -> str:
         """Land staged changes; with reconcile, converge with other writers.

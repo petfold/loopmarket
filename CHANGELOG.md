@@ -107,6 +107,18 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **A posted beat is known whatever the book then says** (the 2026-11
+  review's R2-11). `ChainClearing.submit` rehearses, posts the beat with
+  its bond, then commits to the book. When the commit refused or raised
+  after the rehearsal had accepted, the receipt said "rejected" and
+  `ChainClearing.beats` held nothing of a beat that would finalize. The
+  beat is now recorded before the commit, and a receipt that follows a
+  failure names it ("beat N is posted, and …"). A rehearsal also encodes
+  the records it would write, a proposal of the wrong shape posts
+  nothing, and the evidence, the rehearsal and the commit are all of
+  the loop as the book records it, so a proposal handed in with float
+  shares is posted and recorded under one id.
+
 - **With a failure prior, the packer finds the best set of its own
   order** (the 2026-11 review's R2-17). The prior-weighted score is a sum
   of 50-digit decimals; the search added them and the order's key

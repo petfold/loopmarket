@@ -558,3 +558,69 @@ def test_a_loop_is_cleared_only_if_it_holds_at_the_time_it_names():
     folded, rejected = fold(house)
     assert not rejected and folded.store.contains(f"loop/{receipt.loop_id}")
     assert all(folded.is_filled(o.offer_id) for o in offers)
+
+
+def test_a_beat_that_was_posted_is_known_whatever_the_book_then_says(monkeypatch):
+    """The 2026-11 review's R2-11, with a stub for the chain. `ChainClearing`
+    rehearses, posts the beat, then commits. One instant is passed through
+    since 2026-11-13; what was left is anything else that fails after the
+    beat is on chain: the receipt said "rejected" and `beats` knew nothing
+    of a beat that will finalize. The beat is now recorded before the
+    commit and named by whatever receipt follows; a proposal of the wrong
+    shape posts nothing; and a loop handed in with float shares is posted
+    and recorded under the one id its exact shares give."""
+    import types
+    from fractions import Fraction
+
+    import loopmarket.beat as beat_module
+    from loopmarket import PartialLoopError
+    from loopmarket.clearing import ChainClearing
+    monkeypatch.setattr(beat_module, "submission", lambda proposal, snapshot, **kw: types.SimpleNamespace(
+        legs=list(proposal.circulation.legs), loop_id=proposal.circulation.loop_id))
+
+    class Chain:
+        def __init__(self):
+            self.posted = []
+
+        def filled(self, offer_id):
+            return 0
+
+        def verdict_of(self, sub, i):
+            return None
+
+        def submit(self, sub):
+            self.posted.append(sub)
+            return len(self.posted), {"status": 1}
+
+    cat = Ontology().load({"g1": [], "g2": [], "g3": [], "apple": []})
+
+    def world(offers):
+        book = OfferRegistry(RecordStore(MemoryBytesStore()))
+        book.publish_many(offers); book.commit()
+        chain = Chain()
+        return book, chain, ChainClearing(book, cat, beat_client=chain, clock=lambda: NOW)
+
+    book, chain, clearing = world(triangle())
+    _root, (loop,) = SolverAgent(book, cat, None, min_surplus=0.0).find_loops(now=NOW)
+    assert not clearing.submit(LoopProposal(loop, book.store.root, "", b"\x12" * 20, NOW)).accepted
+    assert chain.posted == [] and clearing.beats == {}                  # nothing posted for what is no proposal
+
+    def failing_commit(**kw):
+        raise PartialLoopError("another writer's fill on one of these offers")
+    monkeypatch.setattr(book, "commit", failing_commit)
+    receipt = clearing.submit(LoopProposal(loop, book.store.root, "", "s", NOW))
+    assert not receipt.accepted and "beat 1 is posted" in receipt.reason and "commit failed" in receipt.reason
+    assert len(chain.posted) == 1 and clearing.beats == {loop.loop_id: 1}
+
+    g1 = give("f1", Thing(("apple",), 6, "kg", divisible=True), 6, nonce=1, **V)
+    g2 = give("f2", Thing(("apple",), 6, "kg", divisible=True), 6, nonce=2, **V)
+    w = want("b", Thing(("apple",), 10, "kg"), 7, nonce=3, **V)
+    pay1, pay2 = give("b", Thing(("g1",)), 1, nonce=4, **V), give("b", Thing(("g2",)), 1, nonce=5, **V)
+    w1, w2 = want("f1", Thing(("g1",)), 7, nonce=6, **V), want("f2", Thing(("g2",)), 7, nonce=7, **V)
+    book, chain, clearing = world([g1, g2, w, pay1, pay2, w1, w2])
+    exact = Circulation((Leg(w, (g1, g2), (Fraction(41, 10), Fraction(59, 10))), Leg(w1, (pay1,)), Leg(w2, (pay2,))))
+    floats = Circulation((Leg(w, (g1, g2), (4.1, 5.9)), Leg(w1, (pay1,)), Leg(w2, (pay2,))))
+    receipt = clearing.submit(LoopProposal(floats, book.store.root, "", "s", NOW))
+    assert receipt.accepted and receipt.loop_id == exact.loop_id and receipt.reason == "beat 1"
+    assert clearing.beats == {exact.loop_id: 1} and chain.posted[0].loop_id == exact.loop_id
+    assert book.store.contains(f"loop/{exact.loop_id}")

@@ -387,15 +387,11 @@ class BookClearing:
         #    potential and a loop id no reader could re-derive (the 2026-11
         #    review's R2-09). The loop's id is the id of what is committed.
         try:
-            loop = Circulation(tuple(
-                Leg(self.registry.get(leg.want.offer_id), tuple(self.registry.get(g.offer_id) for g in leg.gives),
-                    None if leg.quantities is None else tuple(q(x) for x in leg.quantities))
-                for leg in loop.legs))
-        except (ValueError, TypeError) as exc:
+            proposal = self.of_the_book(proposal)
+        except (KeyError, ValueError, TypeError) as exc:
             return reject(f"not a loop of the book's offers: {exc}")
+        loop = proposal.circulation
         lid = loop.loop_id
-        proposal = LoopProposal(loop, proposal.book_root, proposal.ontology_root, proposal.solver,
-                                proposal.found_at, tuple(tuple(pin) for pin in proposal.register_roots))
 
         #    and across legs: an inspector is no party to the item it
         #    inspects anywhere in the loop (E2), and the legs together take
@@ -435,6 +431,17 @@ class BookClearing:
                                   extra=self.hold_records(loop, lid, now))
         root = self.registry.commit()
         return Receipt(True, lid, book_root=root)
+
+    def of_the_book(self, proposal: LoopProposal) -> LoopProposal:
+        """`proposal` over this book's own offers, its shares exact: the
+        loop a fold would rebuild from the record. Raises when an offer is
+        not in the book or the legs are no circulation."""
+        loop = Circulation(tuple(
+            Leg(self.registry.get(leg.want.offer_id), tuple(self.registry.get(g.offer_id) for g in leg.gives),
+                None if leg.quantities is None else tuple(q(x) for x in leg.quantities))
+            for leg in proposal.circulation.legs))
+        return LoopProposal(loop, proposal.book_root, proposal.ontology_root, proposal.solver,
+                            proposal.found_at, tuple(tuple(pin) for pin in proposal.register_roots))
 
     def shared_fault(self, loop, *, now: int) -> str | None:
         """Why the legs of one loop cannot all hold together though each
@@ -812,7 +819,14 @@ class ChainClearing(BookClearing):
         # of an offer's validity or of a hold, and the book then refused a
         # loop whose beat, and bond, were already on chain.
         now = int(self.clock()) if now is None else int(now)
+        fault = proposal_fault(proposal)
+        if fault:
+            return Receipt(False, lid, fault)
         try:
+            # the loop as the book will record it, so that the beat's
+            # evidence, the rehearsal and the commit are of one loop id
+            proposal = self.of_the_book(proposal)
+            lid = proposal.circulation.loop_id
             snapshot = self.snapshot_of(proposal.book_root)
             # the holds and item claims this clearing would write, and the
             # statements the gate accepts over the pinned snapshot (C4, I3, R3b)
@@ -847,11 +861,19 @@ class ChainClearing(BookClearing):
             beat, _receipt = self.beat_client.submit(sub)
         except Exception as exc:  # noqa: BLE001
             return Receipt(False, lid, f"beat refused: {exc}")
-        receipt = super().submit(proposal, now=now)
+        # The beat is on chain from here, with its bond. It is recorded
+        # before the commit, and whatever the commit then says names it: a
+        # book that refused or failed after the rehearsal accepted left a
+        # beat nobody here knew of (the 2026-11 review's R2-11).
+        self.beats[lid] = beat
+        try:
+            receipt = super().submit(proposal, now=now)
+        except Exception as exc:  # noqa: BLE001 — the book's commit, after the beat
+            return Receipt(False, lid, f"beat {beat} is posted, and the book's commit failed: "
+                                       f"{type(exc).__name__}: {exc}")
         if receipt.accepted:
-            self.beats[lid] = beat
             return Receipt(True, lid, f"beat {beat}", receipt.book_root)
-        return receipt
+        return Receipt(False, lid, f"beat {beat} is posted, and the book refused the loop: {receipt.reason}")
 
 
 class _Dry:
@@ -865,7 +887,7 @@ class _Dry:
         return getattr(self._r, name)
 
     def mark_filled(self, *a, **k):
-        pass
+        self._r.fill_records(*a, **k)       # what would be written can be: encoded, never staged
 
     def commit(self, *a, **k):
         return self._r.store.root
