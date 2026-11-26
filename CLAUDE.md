@@ -440,8 +440,10 @@ finalized beat recorded its loop; without a chain U11 stays.
 
 ## The 2026-11 review
 
-`docs/plans/REVIEW_2026-11.md` (2026-11-13, a discussion draft: nothing
-in it is decided). Eight reviewers, every finding reproduced by a script.
+`docs/plans/REVIEW_2026-11.md` (2026-11-13; questions 54 to 57 decided
+2026-11-27, the rest a discussion draft). Eight reviewers, every finding
+reproduced by a script. Its §4 tables say for each finding whether it is
+fixed, with the test, or which question it waits on.
 Fixed that night, each with a test: the fold checks a clearing book's
 `item/` and `exercise/` records (`clearing.claims_fault`), a spent hold
 cannot be exercised again, an announced book that cannot be read is a
@@ -477,10 +479,36 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   checking catalogue's root (`matching.catalogue_fault`), as the
   contract does; `offers` and `mine` mark such an offer `open, another
   catalogue` and `show` says why. No `repost` command yet.
-- **The findings not fixed** (§4), most of them plain defects. Fixed
-  since 2026-11-27, each with a test (the review document's tables say
-  which): wrong-typed, non-canonical and control-character offer
-  records are refused when read (`Offer.from_record`, `schema.exact`).
+- **The findings of §4, fixed on 2026-11-27**, each with a test that
+  failed before it (the tables name them; the journal has the night):
+  - *admission*: an offer or statement record is read only if well typed
+    and canonical (`Offer.from_record`, `Statement.from_record`,
+    `schema.exact`; they raise only `ValueError`); an announcement that
+    is no text stops no reader (`ChainAnnouncements` decodes raw logs);
+    a loop record's surplus, nodes, legs and potentials are held to what
+    its legs give; the fold's mutators use what they admit.
+  - *clearing*: a proposal's own fields are asked first
+    (`clearing.proposal_fault`) and every record is encoded before any is
+    staged; the arithmetic and the records are of the book's offers, not
+    the proposal's objects; the legs must hold at `found_at` too; one
+    loop cannot take a capacity twice (`shared_fault`); an operator's
+    give must be whole; a register that was not read is not pinned;
+    `ChainClearing` records its beat before the commit.
+  - *the solver*: the aggregation search prunes and has a budget, the
+    cycle enumeration a budget of edges (`SolverAgent.cycle_budget`); the
+    packer keeps one decimal precision; rates and surpluses are printed
+    by `schema.sig` and `schema.fixed`, never through a float.
+  - *the command line*: `deposit` funds only the coin and one offer per
+    id; `clearing` weighs the escrow; `withdraw`, `option` and `mine` ask
+    the fold; a step on a want, a reversed longitude range, an option the
+    catalogue cannot read or that could never clear are refused; drafts
+    keep exact prices and state files are written whole; no listing or
+    error prints a key or an RPC URL; `finalize` can be run again; `watch`
+    reads every loop of an offer and, under a chain, only what a beat
+    recorded; three `setup` defects.
+- **Still open in §4**: what waits on questions 58 to 75, the browser
+  page's findings (§4.4), the documents (§4.5) and the low findings of
+  the command line.
 - **The contracts' findings are not in the repository** (it is public
   and they are deployed). They are on Peter's laptop,
   `~/claude-night-2026-11-13/reports/`, with every reviewer's full

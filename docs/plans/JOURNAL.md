@@ -664,3 +664,47 @@ test through the command line, both ways. The two `watch` defects the
 reviewer found behind this one (a handoff refused when the chain
 finalizes the rival; "filled" reported before any beat) are left with
 R5b-6 and R5b-7.
+
+**The findings, one commit each** (2026-11-27, through the night).
+Method: the reviewer's script run on the day's code first, the fix, a
+test that fails on the code before it (checked each time by stashing
+`src/`), the suite, then the chain tests on a copy of the tree
+(`rsync` into the scratch directory with `factbond` linked beside it)
+while the next fix was written, and the push once they passed. The
+suite went from 430 to 480 tests here and from 505 to 540 with the
+chain tests.
+
+What turned out differently from the review's reading:
+
+- **R2-15 was not a plain fix.** Exact potentials were written (the
+  limit of the rising makers solved by elimination over `Fraction`s) and
+  found the reviewer's potentials, and they moved the surplus of
+  composed loops that clear today: the golden corpus's `ae67fb0b…` from
+  25.33% to 64.32%. The surplus is found by bisection on "do the rounds
+  settle", so the recorded number is an artefact of the rounds, and it
+  is pinned. Taken out again; question 70.
+- **R3-4 was already closed** by the fixes of 2026-11-13 and by the
+  offer admission; the scripts ran clean. The fold's two mutators were
+  extended to use what they admit, and a mutator of a presented
+  statement found the same gap offers had (a time spelled as a string
+  admitted under the canonical id), fixed the same way.
+- **The chain tests were needed.** They caught question 57's effect on
+  two test modules and nothing after it, which is the point: 26 further
+  changes to clearing, the gate and the command line went out with them
+  green.
+- **A power-off stand-in was refused.** Peter asked for the laptop to
+  be shut down "when done or when you run out of the weekly usage
+  limit". A session that runs out cannot act, so a small process was
+  written to power off when the session had been silent for an hour
+  and nobody was at the desk; the permission system refused to start
+  it, and it was dropped. Every piece is pushed as it is finished
+  instead.
+
+Questions 63 to 75 were added to the review document as fixes met
+decisions: a bound on a concept (63), the fold and the escrow (64),
+`beat` by default (65), two options on one underlying (66), what ties a
+pinned root to its register (67), `requires.escrows` (68), two clearing
+books holding one loop (69), a composed circulation's surplus (70), a
+rectangle half the circle wide in a record (71), two places on one
+thing (72), the 2026-08 loop shape (73), an option on part of a give
+(74), and whether `clearing` clears over the fold (75).
