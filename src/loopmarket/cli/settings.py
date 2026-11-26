@@ -414,8 +414,26 @@ def _read_json(path: str, default):
         return json.load(fh)
 
 
-def _write_json(path: str, value) -> None:
+def _write_text(path: str, text: str) -> None:
+    """`text` as the whole of a file in loop's home, private to its user,
+    put in place in one step: written to a temporary file beside it and
+    renamed over it. Written in place, a file cut short (a full disk, a
+    kill, a value that could not be encoded half way) was left truncated:
+    the drafts lost every draft after the one that failed, and `watch`
+    stopped until its `seen` file was removed by hand (the 2026-11
+    review's R5a F4 and R5b-24)."""
     os.makedirs(_home_dir(), mode=0o700, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(value, fh, sort_keys=True)
-    os.chmod(path, 0o600)
+    temporary = f"{path}.{os.getpid()}.tmp"
+    try:
+        with os.fdopen(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w",
+                       encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(temporary, path)
+    except BaseException:
+        if os.path.exists(temporary):
+            os.remove(temporary)
+        raise
+
+
+def _write_json(path: str, value) -> None:
+    _write_text(path, json.dumps(value, sort_keys=True))     # encoded whole before a byte is written

@@ -107,6 +107,18 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **A draft keeps a decimal price, and loop's state files are written
+  whole** (the 2026-11 review's R5a F4 and R5b-24). `loop draft NAME want
+  … 12.5` raised `TypeError` (the price is exact once read and the file
+  could not hold it), and because the drafts file had been opened for
+  writing first, every draft after the failing one was lost.
+  A draft's price is now kept in the spelling a record uses. The drafts
+  file, `watch`'s `seen` file, the pending handoff texts and a sealed
+  beat's salt are each written to a temporary file and renamed into
+  place, private to the user; and `watch` takes a `seen` file that does
+  not read as empty, with a line, where it failed every pass until the
+  file was removed by hand.
+
 - **`loop option` publishes no vocabulary the catalogue does not read**
   (the 2026-11 review's R5a F3; U7). `give` and `want` refuse an unknown
   term. `loop option` built `option(<concepts>)` and asked nobody, so

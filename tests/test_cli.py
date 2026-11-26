@@ -1115,6 +1115,51 @@ def test_drafts_named_numbered_canonical_and_never_in_the_book(stage):
     assert code == 0 and err.strip() == "2 discarded" and stage("drafts")[0] == 1
 
 
+def test_a_draft_keeps_a_decimal_price_and_a_failed_write_keeps_the_drafts(env, monkeypatch):
+    """The 2026-11 review's R5a F4. A price such as 12.5 is exact once
+    read, a `Fraction`, which the drafts file could not hold as a number:
+    `draft NAME want ... 12.5` raised `TypeError`, and since the file had
+    been opened for writing first, every draft sorted after the failing
+    one was gone. The price is kept as the record spells a number, and the
+    file is replaced whole or not at all."""
+    import json
+    run = Runner()
+    run.ok("draft", "a", "want", "piano-lesson", "12")
+    out = run.ok("draft", "b", "want", "music-lesson", "12.5")
+    assert out.strip() == "b  want music-lesson 12.5"
+    run.ok("draft", "c", "want", "piano-lesson", "0.1")
+    run.ok("draft", "a", "want", "piano-lesson", "7.25")              # the first name again, a decimal price
+    assert [line for line in run.ok("drafts").splitlines() if not line.startswith(" ")] == [
+        "a  want piano-lesson 7.25", "b  want music-lesson 12.5", "c  want piano-lesson 0.1"]
+    with open(cli.drafts._drafts_path(), encoding="utf-8") as fh:
+        assert [json.loads(line)["price"] for line in fh] == ["29/4", "25/2", "1/10"]
+    out = run.ok("offer", "b")
+    assert "price    12.5 (" in out
+    # a write that fails half way leaves the file as it was
+    before = open(cli.drafts._drafts_path(), encoding="utf-8").read()
+    monkeypatch.setattr(cli.settings.os, "replace", lambda *a: (_ for _ in ()).throw(OSError("disk full")))
+    assert run("draft", "d", "want", "piano-lesson", "3")[0] == 1
+    assert open(cli.drafts._drafts_path(), encoding="utf-8").read() == before
+    assert [name for name in os.listdir(os.path.dirname(cli.drafts._drafts_path())) if name.endswith(".tmp")] == []
+
+
+def test_watch_reads_a_seen_file_that_was_cut_short_as_empty(loop):
+    """The 2026-11 review's R5b-24. `watch` keeps what it has reported in
+    a small file, written in place: cut short (a kill between the open and
+    the write), it made every later pass fail with "Expecting value" until
+    someone removed it. It is now written whole or not at all, and one that
+    does not read is taken as empty, with a line saying so."""
+    run = loop
+    run.ok("give", "piano-lesson", "home", "100")
+    os.makedirs(os.path.dirname(cli.watch._seen_path()), exist_ok=True)
+    for damaged in ("", "{", "[]", '{"fills": 5}'):
+        with open(cli.watch._seen_path(), "w", encoding="utf-8") as fh:
+            fh.write(damaged)
+        code, _out, err = run("watch", "--once")
+        assert code in (0, 1) and "does not read" in err and "Expecting value" not in err
+        assert run("watch", "--once")[2] == ""                  # and the next pass finds a whole file
+
+
 def test_plus_between_drafts_composes_and_offer_publishes_the_v4_want(stage, monkeypatch):
     stage.ok("draft", "ticket", "want", *TICKET)
     stage.ok("draft", "ride", "want", *RIDE)

@@ -194,7 +194,15 @@ def _watch_pass(session: Session, out) -> bool:
     arrived. Returns whether anything new was reported."""
     fold = session.fold()
     me = session.maker
-    seen = _read_json(_seen_path(), {"fills": [], "handoffs": []})
+    try:
+        seen = _read_json(_seen_path(), {"fills": [], "handoffs": []})
+        seen["fills"], seen["handoffs"] = list(seen["fills"]), list(seen["handoffs"])
+    except (ValueError, KeyError, TypeError):
+        # a file cut short or edited by hand: what was seen is unknown, so
+        # everything is reported once more; it used to stop `watch` until
+        # the file was removed
+        print(f"loop: {_seen_path()} does not read: reporting every fill and handoff again", file=_err())
+        seen = {"fills": [], "handoffs": []}
     news = False
     for offer in fold.offers(include_filled=True):
         oid = offer.offer_id

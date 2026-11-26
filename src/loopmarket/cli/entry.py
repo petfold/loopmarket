@@ -13,7 +13,7 @@ import sys
 
 from ..ontology import Ontology
 from ..schema import GIVE, WANT, Offer, Parts, Thing, TimeWindow, give, q, want
-from .drafts import _VERBS, _find_draft, _part_from_record, _read_drafts, _write_drafts
+from .drafts import _VERBS, _find_draft, _part_from_record, _price, _read_drafts, _write_drafts
 from .grammar import (_PRICE_RE, Composed, Parsed, Part, _resolve_part, parse_offer_tokens,
                       parse_want_line, part_line)
 from .guarantees import _check_asset_categories, _guarantees
@@ -250,7 +250,7 @@ def cmd_offer(args, session, out):
     if d["maker"] != session.maker:
         raise ValueError(f"{toks[0]} was drafted as {d['maker']}, not "
                          f"{session.maker}")
-    price = _number(toks[1]) if len(toks) == 2 else d.get("price")
+    price = _number(toks[1]) if len(toks) == 2 else _price(d)
     parts = [_part_from_record(r) for r in d["parts"]]
     if len(parts) > 1:
         code = _offer_composed(session, parts, price, out)
