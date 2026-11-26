@@ -107,6 +107,18 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **Clearing reckons with the book's offers, not the proposal's
+  objects** (the 2026-11 review's R2-09; U3, U9). Each leg was
+  re-derived from the book, and the balance, the fills and the loop
+  record were then read off the `Offer` and `Leg` objects the solver
+  handed in. Offers whose rates multiply to 1/4 cleared when the
+  proposal's objects carried other prices under the book offers' ids,
+  and shares handed in as floats wrote a float potential into the record
+  under a loop id no reader could re-derive. `BookClearing.submit` now
+  rebuilds the loop from the book's own offers once the legs verify, and
+  the arithmetic, the loop id in the receipt and every record written
+  are that loop's.
+
 - **A proposal of the wrong shape is refused, and nothing is staged**
   (the 2026-11 review's R2-06, R2-20 and R2-12). `BookClearing.submit`
   copied a proposal's `solver` and `found_at` into the loop record and

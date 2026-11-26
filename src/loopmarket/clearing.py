@@ -31,7 +31,7 @@ from .graph import Circulation, Loop
 from fractions import Fraction
 
 from .schema import q, rat
-from .matching import (catalogue_fault, check_aggregate, check_composition, check_match, check_parts,
+from .matching import (Leg, catalogue_fault, check_aggregate, check_composition, check_match, check_parts,
                        independence_faults, version_fault)
 from .ontology import Ontology
 from .reads import Reads, authorities, reads_of
@@ -375,6 +375,25 @@ class BookClearing:
             reason = self.verify_leg(leg, now=now, reads=reads)
             if reason:
                 return reject(reason)
+
+        #    From here on the loop is the book's own offers, as the fold's
+        #    re-check builds it: the arithmetic and everything written were
+        #    read off the proposal's objects, which agree with the book only
+        #    as far as an `Offer` object's id is the hash of its fields. A
+        #    proposal dressed in other prices cleared a loop the book's
+        #    prices refuse, and shares handed in as floats wrote a float
+        #    potential and a loop id no reader could re-derive (the 2026-11
+        #    review's R2-09). The loop's id is the id of what is committed.
+        try:
+            loop = Circulation(tuple(
+                Leg(self.registry.get(leg.want.offer_id), tuple(self.registry.get(g.offer_id) for g in leg.gives),
+                    None if leg.quantities is None else tuple(q(x) for x in leg.quantities))
+                for leg in loop.legs))
+        except (ValueError, TypeError) as exc:
+            return reject(f"not a loop of the book's offers: {exc}")
+        lid = loop.loop_id
+        proposal = LoopProposal(loop, proposal.book_root, proposal.ontology_root, proposal.solver,
+                                proposal.found_at, tuple(tuple(pin) for pin in proposal.register_roots))
 
         #    and across legs: an inspector is no party to the item it
         #    inspects anywhere in the loop (E2), and the legs together take

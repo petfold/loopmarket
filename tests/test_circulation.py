@@ -453,3 +453,61 @@ def test_a_proposal_of_the_wrong_shape_is_refused_and_stages_nothing():
     else:
         raise AssertionError("a loop record that is no record was staged")
     assert not list(fresh.store.keys("fill/")) and not list(fresh.store.keys("loop/"))
+
+
+def test_the_clearing_reckons_with_the_books_offers_not_the_proposals_objects():
+    """The 2026-11 review's R2-09 (U3, U9). Each leg was re-derived from
+    the book, and the arithmetic and every record were then read off the
+    proposal's own `Offer` and `Leg` objects. (i) Offers whose rates
+    multiply to 1/4 are refused when proposed as they are; proposed as
+    objects carrying other prices and the book offers' ids they cleared,
+    with a record stating a surplus the book does not bear, which every
+    fold then refused. (ii) An aggregated leg whose shares were handed in
+    as floats cleared with a float potential in its record and a loop id
+    no reader could re-derive. The clearing now builds the loop from the
+    book's offers and reckons with that: (i) is refused, and (ii) clears
+    as the loop its exact shares name."""
+    from dataclasses import replace
+    from fractions import Fraction
+
+    from loopmarket.graph import Loop
+    from loopmarket.matching import Match
+    from loopmarket.schema import Tokens
+    cat = Ontology().load({"g1": [], "g2": [], "apple": []})
+    book = OfferRegistry(RecordStore(MemoryBytesStore()))
+    a_give, b_want = give("a", Thing(("g1",)), 100, nonce=1, **V), want("b", Thing(("g1",)), 50, nonce=2, **V)
+    b_give, a_want = give("b", Thing(("g2",)), 100, nonce=3, **V), want("a", Thing(("g2",)), 50, nonce=4, **V)
+    book.publish_many([a_give, b_want, b_give, a_want]); book.commit()
+    clearing = BookClearing(book, cat, clock=lambda: NOW)
+    honest = Loop((Match(a_give, b_want), Match(b_give, a_want)))
+    assert "no node potentials" in clearing.rehearse(LoopProposal(honest, book.store.root, "", "s", NOW)).reason
+
+    def dressed(offer, amount):
+        fake = replace(offer, gives=Tokens(offer.maker, amount))
+        object.__setattr__(fake, "_id", offer.offer_id)             # another price, the book offer's id
+        return fake
+    forged = Loop((Match(a_give, dressed(b_want, 200)), Match(b_give, dressed(a_want, 200))))
+    assert forged.surplus > 0 and forged.offer_ids == honest.offer_ids
+    receipt = clearing.submit(LoopProposal(forged, book.store.root, "", "s", NOW))
+    assert not receipt.accepted and "no node potentials" in receipt.reason
+    assert not list(book.store.keys("fill/")) and not list(book.store.keys("loop/"))
+
+    book = OfferRegistry(RecordStore(MemoryBytesStore()))
+    g1 = give("f1", Thing(("apple",), 6, "kg", divisible=True), 6, nonce=1, **V)
+    g2 = give("f2", Thing(("apple",), 6, "kg", divisible=True), 6, nonce=2, **V)
+    w = want("b", Thing(("apple",), 10, "kg"), 7, nonce=3, **V)
+    pay1, pay2 = give("b", Thing(("g1",)), 1, nonce=4, **V), give("b", Thing(("g2",)), 1, nonce=5, **V)
+    w1, w2 = want("f1", Thing(("g1",)), 7, nonce=6, **V), want("f2", Thing(("g2",)), 7, nonce=7, **V)
+    offers = [g1, g2, w, pay1, pay2, w1, w2]
+    book.publish_many(offers); book.commit()
+    exact = Circulation((Leg(w, (g1, g2), (Fraction(41, 10), Fraction(59, 10))), Leg(w1, (pay1,)), Leg(w2, (pay2,))))
+    floats = Circulation((Leg(w, (g1, g2), (4.1, 5.9)), Leg(w1, (pay1,)), Leg(w2, (pay2,))))
+    assert floats.loop_id != exact.loop_id                           # what a careless solver hands in
+    receipt = BookClearing(book, cat, clock=lambda: NOW).submit(LoopProposal(floats, book.store.root, "", "s", NOW))
+    assert receipt.accepted and receipt.loop_id == exact.loop_id
+    record = book.store.get(f"loop/{exact.loop_id}")
+    assert record["loop_id"] == exact.loop_id and all("/" in e or e.isdigit() for e in record["potentials"].values())
+    assert record == LoopProposal(exact, record["book_root"], "", "s", NOW).to_record()
+    makers = OfferRegistry(RecordStore(MemoryBytesStore()))
+    makers.publish_many(offers); makers.commit()
+    assert BookClearing(makers, cat).recheck(record) is None          # and every fold re-derives it
