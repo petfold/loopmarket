@@ -430,8 +430,9 @@ def check_composition(want: Offer, gives: Iterable[Offer], ontology: Ontology, *
     nothing (two places that share no point) composes into nothing, though
     moving it may leave neither place in what is checked last. Every give
     passes `check_match`'s gates against the want (an operator without the
-    quantity gate: it moves a lot rather than being one). Clearing re-runs
-    this; nothing is trusted (U3)."""
+    quantity gate: it moves a lot rather than being one, and is taken
+    whole, so all of it must be left). Clearing re-runs this; nothing is
+    trusted (U3)."""
     reads = reads_of(reads, available=available, held=held, gate=gate)
     gives = tuple(gives)
     if not gives:
@@ -444,6 +445,15 @@ def check_composition(want: Offer, gives: Iterable[Offer], ontology: Ontology, *
     derived = list(thing.thing.concepts)
     for op in operators:
         if not _gates(op, want, ontology, now=now, quantity=False, reads=reads, legs_checked=True):
+            return None
+        # An operator's give is taken whole (`Leg.taken`), so the whole of
+        # it must still be there: weighed against nothing, a run of ten
+        # with three already booked was sold again as ten (the 2026-11
+        # review's R2-16).
+        left = None if reads.available is None else reads.available.get(op.offer_id)
+        if left is not None and reads.gate is not None:
+            left += reads.gate.held_by(op.offer_id, want.maker)    # the holder's own hold (C2)
+        if not op.thing.takes(q(op.thing.qty), left):
             return None
         terms = [c for c in op.thing.concepts if ontology.operator_of(c)]
         if not terms:

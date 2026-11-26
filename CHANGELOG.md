@@ -107,6 +107,15 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **An operator's give is weighed against what is left of it** (the
+  2026-11 review's R2-16). A composed leg takes an operator's give whole
+  (the courier's run that moves the box), and `check_composition` skipped
+  the quantity gate for it without asking what was left. A courier's ten
+  runs with three booked directly were composed and sold again as ten:
+  the commit landed, then U11 raised, and the clearing's own book failed
+  the check at every later commit. The leg is now refused unless the
+  whole of the operator's give is still there.
+
 - **A register a clearing cannot read is not pinned** (the 2026-11
   review's R2-01; U7). A clearing reads each register a proposal pins,
   and its reader may answer `None` for one it does not read, as the

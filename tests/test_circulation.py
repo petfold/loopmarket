@@ -357,3 +357,47 @@ def test_a_composed_circulation_needs_per_node_surplus_too():
         book.publish_many(offers); book.commit()
         receipt = BookClearing(book, cat, clock=lambda: NOW).submit(LoopProposal(circ, book.store.root, "", "t", NOW))
         assert receipt.accepted is clears and (clears or PER_NODE in receipt.reason)
+
+
+def test_an_operators_give_is_taken_whole_only_when_all_of_it_is_left():
+    """The 2026-11 review's R2-16. A courier gives ten runs, by the run. A
+    customer books three directly: seven are left. A second proposal
+    composes the same give as the operator that moves a grocer's box, and a
+    composed leg takes an operator's give whole. The check skipped the
+    quantity gate for an operator and never asked what was left, so the
+    leg cleared: thirteen of ten runs sold, a give filled whole and in
+    part, and U11 raised after the commit had landed. Now the leg is
+    refused while part of the run is gone, by the check and by clearing."""
+    cat = city()
+    cat.load({"song": []})
+    route = ("transport", "from(barcelona)", "to(barcelona)")
+    runs = give("courier", Thing(route, 10, "run", step=1), 20, nonce=1, **V)
+    courier_wants_song = want("courier", Thing(("song",)), 7, nonce=2, **V)
+    courier_wants_lesson = want("courier", Thing(("piano-lesson", "barcelona")), 25, nonce=3, **V)
+    books_runs = want("customer", Thing(route, 3, "run"), 9, nonce=4, **V)
+    song = give("customer", Thing(("song",)), 4, nonce=5, **V)
+    box = give("grocer", Thing(("vegetable-box", "shop")), 5, nonce=6, **V)
+    grocer_wants = want("grocer", Thing(("piano-lesson", "barcelona")), 6, nonce=7, **V)
+    at_door = want("buyer", Thing(("vegetable-box", "door")), 40, nonce=8, **V)
+    lesson_a = give("buyer", Thing(("piano-lesson", "door")), 5, nonce=9, **V)
+    lesson_b = give("buyer", Thing(("piano-lesson", "door")), 5, nonce=10, **V)
+    offers = [runs, courier_wants_song, courier_wants_lesson, books_runs, song, box, grocer_wants, at_door,
+              lesson_a, lesson_b]
+    book = OfferRegistry(RecordStore(MemoryBytesStore()))
+    book.publish_many(offers); book.commit()
+    clearing = BookClearing(book, cat, clock=lambda: NOW)
+    # with the whole run there, the composed leg holds (the control), and is what a solver would hand in
+    composed = check_composition(at_door, (box, runs), cat, now=NOW, available=book.availability(offers, NOW))
+    assert composed is not None and composed.taken(1) == 10
+    second = Circulation((composed, Leg.from_match(check_match(lesson_a, grocer_wants, cat, now=NOW)),
+                          Leg.from_match(check_match(lesson_b, courier_wants_lesson, cat, now=NOW))))
+    assert clearing.rehearse(LoopProposal(second, book.store.root, "", "s", NOW)).accepted
+    first = Circulation((Leg.from_match(check_match(runs, books_runs, cat, now=NOW)),
+                         Leg.from_match(check_match(song, courier_wants_song, cat, now=NOW))))
+    assert clearing.submit(LoopProposal(first, book.store.root, "", "s", NOW)).accepted
+    assert book.available(runs.offer_id) == 7
+    assert check_composition(at_door, (box, runs), cat, now=NOW, available=book.availability(offers, NOW)) is None
+    receipt = clearing.submit(LoopProposal(second, book.store.root, "", "s", NOW))
+    assert not receipt.accepted and "re-verification" in receipt.reason
+    assert book.available(runs.offer_id) == 7 and len(list(book.store.keys("loop/"))) == 1
+    book.verify_loop_atomicity()
