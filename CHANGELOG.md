@@ -97,6 +97,17 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   fold rejects the one record. No record this package ever wrote is
   affected: the golden corpus reads as before.
 
+- **One book that does not read no longer stops the market page** (the
+  2026-11 review's BR-1 and BR-2). `MarketPage.fold` copied every
+  announced book with no guard, and counted its offers by parsing them:
+  a book whose blobs were gone (a maker's postage ran out), or one
+  holding a single `offer/` record the schema refuses, ended the fold
+  for every reader of the page, where `loop fold` left that book out.
+  The page now leaves it out the same way, with its reason in the books
+  table, counts the records under `offer/`, and fails only when no book
+  at all could be read (a node that is down is an error, not an empty
+  market). Checked by the Python tests; the page itself was not run in a
+  browser after this change.
 - **`loop deposit` no longer sends the coin for a bond in another asset**
   (the 2026-11 review's R5b-4). `deposit` funds a give's bond in the
   chain's native coin, and it sent the bond's quantity as that coin

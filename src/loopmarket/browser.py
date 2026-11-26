@@ -54,6 +54,7 @@ class MarketPage:
         books = json.loads(books_json)
         blobs = MemoryBytesStore()
         agg = Aggregator(lambda: RecordStore(blobs), aggregator_id="loop-page")
+        unread = []
         for b in books:
             b["folded"] = False
             if b.get("role") != MAKER:
@@ -62,16 +63,33 @@ class MarketPage:
             if not b.get("root"):
                 b["why"] = b.get("why") or "its feed could not be read"
                 continue
-            source = OfferRegistry(RecordStore.at(b["root"], self._source))
-            if node_met_twice(source.store):        # before the copy, which repeats no node
-                b["why"] = NODE_TWICE
+            # Anyone may announce a book, and a maker's postage may run out:
+            # one book that does not read is left out with its reason, as
+            # `loop fold` leaves it out. Copied with no guard, one such book
+            # would end the page's fold for every reader. The retry mode's
+            # signal for a blob not yet fetched is no `Exception` and
+            # passes through.
+            try:
+                source = OfferRegistry(RecordStore.at(b["root"], self._source))
+                if node_met_twice(source.store):    # before the copy, which repeats no node
+                    b["why"] = NODE_TWICE
+                    continue
+                staged = OfferRegistry(RecordStore(blobs))
+                staged.absorb(source)
+                staged.commit()
+                # the records under `offer/`, not the offers they read as:
+                # counted by parsing, one record the schema refuses would
+                # stop the fold through a number made for display
+                count = sum(1 for _ in source.store.keys("offer/"))
+            except Exception as exc:                # noqa: BLE001 — hostile or unreachable input
+                b["why"] = f"its book could not be read ({type(exc).__name__})"
+                unread.append(exc)
                 continue
-            staged = OfferRegistry(RecordStore(blobs))
-            staged.absorb(source)
-            staged.commit()
             agg.announce(b["owner"], staged.store, role=MAKER)
             b["folded"] = True
-            b["offers"] = sum(1 for _ in source.offers(include_filled=True))
+            b["offers"] = count
+        if unread and not any(b["folded"] for b in books):
+            raise unread[0]                         # nothing read at all (a node that is down): an error, not an empty market
         manifest = agg.fold()
         self.folded = (OfferRegistry(RecordStore.at(manifest.book_root, blobs))
                        if manifest.book_root else None)

@@ -98,6 +98,32 @@ def test_a_book_that_holds_one_node_at_many_places_is_left_out(one_node_book):
     assert len(json.loads(page.offers(now=NOW))["rows"]) == 4
 
 
+def test_one_book_that_does_not_read_is_left_out_and_the_rest_folded():
+    """The 2026-11 review's BR-1 and BR-2. The page copied each announced
+    book before the aggregator saw it, with no guard, and counted its
+    offers by parsing them: one book whose root is not on Swarm (anyone
+    can announce one; a maker's postage runs out), one blob that is no
+    book, or one record the schema refuses raised out of the fold, and the
+    page showed no market to anyone. Such a book is listed as not folded,
+    with why; a refused record is one rejection; the rest is folded."""
+    page, books = market()
+    blobs = page._source._js.blobs
+    gone = {"owner": "gone", "book": "swarm:gone-book", "role": "maker", "root": "ee" * 32}
+    junk = {"owner": "junk", "book": "swarm:junk-book", "role": "maker", "root": blobs.put(b"\xff\xfe no book")}
+    refused = OfferRegistry(RecordStore(blobs))
+    refused.publish(give("zed", Thing(("bicycle",), unit="course"), 9, nonce=8, **W))
+    refused.store.put("offer/" + "00" * 32, {"v": 99})
+    zed = {"owner": "zed", "book": "swarm:zed-book", "role": "maker", "root": refused.commit()}
+    folded = json.loads(page.fold(json.dumps(books + [gone, junk, zed])))
+    by_owner = {b["owner"]: b for b in folded["books"]}
+    assert [o for o, b in by_owner.items() if b["folded"]] == ["amara", "bruno", "mallory", "zed"]
+    assert "could not be read" in by_owner["gone"]["why"] and "could not be read" in by_owner["junk"]["why"]
+    assert by_owner["zed"]["offers"] == 2                                 # two records under offer/
+    assert ("zed", "unreadable offer record") in {(r["owner"], r["reason"]) for r in folded["rejections"]}
+    rows = json.loads(page.offers(now=NOW))["rows"]
+    assert len(rows) == 5 and ("give", "zed", "bicycle") in {(r[1], r[2], r[4]) for r in rows}
+
+
 def test_offers_filter_by_text():
     page, books = market()
     page.fold(json.dumps(books))
