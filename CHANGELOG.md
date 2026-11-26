@@ -107,6 +107,15 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **`loop clearing` says what it clears over, and `propose` asks for its
+  contract first** (the 2026-11 review's R5b-15). With a registry set
+  and no peers, `loop loops` found a loop over the announced books and
+  `loop clearing`, which runs over my own book, exited 1 without a word;
+  it now says that the announced books are not cleared over there.
+  `loop propose` with no clearing contract set failed only after
+  copying every maker's offers into my book and committing; it opens
+  the contract first.
+
 - **`loop finalize` can be run again, and says when a reservation
   failed** (the 2026-11 review's R5b-9). The command sent `finalize`
   first and exited 0 whatever followed. With every reservation refused

@@ -45,13 +45,15 @@ def cmd_propose(args, session, out):
     (question 25)."""
     from ..clearing import ChainClearing
     now = session.now
+    # the contract first: with none set this failed after it had copied every
+    # maker's offers into my book and committed them
+    client = clients._beat_client(session)
     if _peer_specs() or _registry():
         # the makers' speech only: the chain decides what is filled, so a
         # loop another clearing holds keeps nobody off its offers (question 25)
         session.book.absorb(session.fold(), clearing=False)
         session.book.commit()
     book, ontology = session.book, session.catalogue
-    client = clients._beat_client(session)
     reads = Reads(chain_fills=client.filled, escrow_held=_escrow_held(session), escrow_free=_escrow_free(session))
     agent = SolverAgent(book, ontology,
                         ChainClearing(book, ontology, beat_client=client, clock=lambda: now,
@@ -233,6 +235,13 @@ def cmd_clearing(args, session, out):
         session.book.absorb(session.fold())
         session.book.commit()
         print("book re-based on the fold", file=_err())
+    elif _registry():
+        # `loops` reads the announced books and this does not: said, where
+        # `loop loops && loop clearing` found a loop and then exited 1
+        # without a word (the 2026-11 review's R5b-15; which it should do
+        # is question 75)
+        print("loop: clearing runs over my own book; the announced books are not cleared over here "
+              "(`propose` posts loops over them, and `peers` folds books into mine first)", file=_err())
     book = session.book
     ontology = session.catalogue
     # What the escrow holds and has free, where one is set: `loops` weighed

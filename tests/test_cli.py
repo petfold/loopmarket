@@ -1666,6 +1666,24 @@ def test_a_second_commit_in_a_beat_leaves_the_first_ones_salt(env, monkeypatch):
     assert "revealed beat 0: 1 loop(s)" in run.ok("reveal")
 
 
+def test_clearing_says_what_it_clears_over_and_propose_asks_for_its_contract_first(env, tmp_path, monkeypatch):
+    """The 2026-11 review's R5b-15. With the announced books of a registry
+    and no peers, `loops` finds a loop over the fold and `clearing`, which
+    runs over my own book, exited 1 with not a word. It says so now. And
+    `propose` with no clearing contract set failed only after it had
+    copied every maker's offers into my book and committed them."""
+    _three_makers_announced(tmp_path, monkeypatch)
+    monkeypatch.setenv("LOOP_MAKER", "house")
+    monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / 'house'}")
+    run = Runner()
+    assert "surplus" in run.ok("loops")
+    code, out, err = run("clearing")
+    assert code == 1 and out == "" and "the announced books are not cleared over here" in err
+    code, out, err = run("propose")
+    assert code == 1 and "no clearing contract" in err
+    assert list(Runner().session.book.offers(include_filled=True)) == []    # my book was not touched
+
+
 def test_finalize_reserves_what_is_missing_and_says_when_it_could_not(env, monkeypatch):
     """The 2026-11 review's R5b-9, the command's own steps with stand-ins
     for the two contracts (a finalized beat cannot be finalized again, as
