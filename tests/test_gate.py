@@ -14,6 +14,7 @@ Here the dentist is his own maker (the solo form; a practice attesting for
 its dentists is the same statement with the practice as subject, the
 person at the door bound by R7's witness)."""
 
+import pytest
 from ontodag import OntoDAG
 from recordstore import MemoryBytesStore, RecordStore
 
@@ -220,6 +221,43 @@ def test_a_stale_pin_cannot_hide_a_revocation_and_a_root_cannot_drop_one():
     w.attester.heartbeat(NOW - 40)
     w.attester.commit()
     assert any("drops a revocation its predecessor held" in f for f in w.faults())
+
+
+def test_a_register_of_one_node_at_many_places_fails_its_statement(one_node_book):
+    """Question 55's neighbour. The fold rejects a book that holds one trie
+    node at two places, where five small blobs read as 65,536 records; a
+    register is anyone's book too, and it is read by the gate, not folded.
+    The gate lists an issuer's accreditations in the register above it, so
+    a register whose `accredit/<issuer>/` is such a trie made every pass
+    that weighed the statement read them all. The listing now walks the
+    nodes first: the statement fails with its step named, at once."""
+    import time
+    evil, mid, mallory = "0x" + "e1" * 20, "0x" + "e2" * 20, "0x" + "ee" * 20
+    w = World()
+    offer = give(mallory, Thing(("dentistry", f"time({T})"), 10, "visit", step=1), 300,
+                 valid=TimeWindow(NOW - 10, NOW + 30 * 86_400), nonce=11)
+    st = Statement(subject=mallory, category="dentist-licensed", issuer=evil, kind="attested", as_of=NOW - 1_000,
+                   until=WINDOW[1] + 86_400, evidence="ee" * 32, path=(evil, mid, CHAMBER), paid_by="subject")
+    w.book.publish(offer)
+    w.book.present(st)
+    w.book.commit()
+    registers = dict(w.registers)
+    issuer = RecordStore(w.blobs)
+    issuer.put("status/" + st.statement_id, {"state": "issued", "at": NOW - 1_000})
+    issuer.put("heartbeat", {"at": NOW - 100})
+    issuer.commit()
+    registers[evil] = Register(issuer)
+    hostile = Register(RecordStore.at(one_node_book(w.blobs, head=f"accredit/{evil}/".encode()), w.blobs))
+    registers[mid] = hostile
+    started = time.perf_counter()
+    faults = w.gate(registers).statement_faults(w.patient.requires.counterparty[0], st, w.patient, offer, _cat(),
+                                                window=WINDOW)
+    assert time.perf_counter() - started < 1
+    assert faults and any("does not read" in fault for fault in faults)
+    assert w.faults() == []                                       # the honest dentist beside it is untouched
+    with pytest.raises(ValueError):
+        list(hostile.accreditations(evil))
+    assert list(w.chamber.accreditations(ATTESTER))               # and an honest register lists as before
 
 
 def test_a_register_this_node_does_not_read_is_not_pinned():

@@ -190,8 +190,22 @@ class Register:
         return self.store.get(key) if self.store.contains(key) else None
 
     def accreditations(self, issuer: str):
-        """Every (category, record) accrediting `issuer` here."""
+        """Every (category, record) accrediting `issuer` here.
+
+        A register is anyone's book, and this is the one place a gate lists
+        part of one. A trie node does not say where it sits, so a few blobs
+        can pose as millions of records (question 55); the fold refuses
+        such a book whole, and a register is not folded. So the nodes under
+        the prefix are walked first, and a node met twice is `ValueError`,
+        which fails the statement resting on this register (U7) where the
+        listing stalled every pass that weighed it."""
         prefix = f"{ACCREDIT}{issuer}/"
+        seen: set = set()
+        for kind, ref in self.store.refs_under(prefix):
+            if kind == "node":
+                if ref in seen:
+                    raise ValueError("a register that holds one trie node at two places")
+                seen.add(ref)
         for key, rec in self.store.items(prefix):
             yield key[len(prefix):], rec
 

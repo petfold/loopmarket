@@ -466,8 +466,8 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   size.** The fold rejects whole a book that holds one trie node at two
   places (`federation.node_met_twice`, asked by `Aggregator.fold`, by
   `loop` and by the page before a record is read), so every record costs
-  its writer a blob. Open beside it: the same book as a register the
-  gate reads.
+  its writer a blob. A register is read by the gate, not folded:
+  `Register.accreditations` walks its nodes the same way.
 - **Question 56, decided and built 2026-11-27: the per-node check on
   every loop** (the cycle search, the circulation hunt, the clearing and
   so the fold's re-check), until P2's pricing scales quantities. The

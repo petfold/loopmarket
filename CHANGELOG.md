@@ -107,6 +107,14 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **A register of a few blobs that lists as millions of records fails
+  its statement** (question 55's neighbour). The fold rejects a book
+  that holds one trie node at two places; a register is anyone's book
+  too, read by the counterparty gate and not folded, and the gate lists
+  an issuer's accreditations in it. `Register.accreditations` now walks
+  the nodes under its prefix first and raises on a repeat, which the
+  gate reports as a register that does not read (U7).
+
 - **A statement record is read only if it is well typed and canonical**
   (found on 2026-11-27 by mutating a presented statement and folding
   it, after the review's R3-4). As for an offer's record:
