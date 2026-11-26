@@ -203,9 +203,11 @@ def _option_demand(session, fold, p: Offer, now: int) -> list[Offer]:
 
 
 def _options_on(fold, p: Offer, now: int) -> list[Offer]:
-    """The open options written on `p`."""
+    """The open options written on `p`: by its own maker. Anyone may publish
+    a give that names another's as its underlying; the gate never lets it
+    clear, so it is no option on `p` and is not listed under it."""
     return sorted((o for o in fold.offers(now=now)
-                   if o.v >= 6 and o.underlying == p.offer_id and o.kind == GIVE),
+                   if o.v >= 6 and o.underlying == p.offer_id and o.kind == GIVE and o.maker == p.maker),
                   key=lambda o: o.offer_id)
 
 

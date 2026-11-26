@@ -2676,3 +2676,129 @@ def test_the_default_registry_unread_is_a_note_and_my_book_still_answers(env, mo
     assert err.count("the registry on Gnosis is not read") == 1
     assert "pip install 'loopmarket[chain]'" in err
 
+
+
+# --------------------------------------------------- the review's low findings
+
+def test_what_a_command_raises_is_one_line(env, monkeypatch):
+    """An extra that is not installed, input that ends at a question, a
+    price of zero to divide by: each reached the person as a traceback, and
+    recordstore's own message named another package's extra (R5b-19). A
+    defect still raises: its traceback is the report."""
+    def raising(exc):
+        def opened(spec):
+            raise exc
+        return opened
+    run = Runner()
+    for exc, said in ((ImportError("No module named 'swarmfs'", name="swarmfs"),
+                       "a book on Swarm needs swarmfs, which is not installed: pip install 'loopmarket[swarm]'"),
+                      (ImportError("No module named 'web3'", name="web3"), "pip install 'loopmarket[chain]'"),
+                      (EOFError(), "the input ended where an answer was expected"),
+                      (ZeroDivisionError("Fraction(6, 0)"), "a division by zero"),
+                      (OverflowError("timestamp out of range"), "OverflowError: timestamp out of range")):
+        monkeypatch.setattr(cli.stores, "_open_book", raising(exc))
+        run.session._book = None
+        code, out, err = run("offers")
+        assert code == 1 and out == "" and err.startswith("loop: ") and said in err, err
+        assert len(err.splitlines()) == 1
+    monkeypatch.setattr(cli.stores, "_open_book", raising(TypeError("a defect")))
+    run.session._book = None
+    with pytest.raises(TypeError):
+        run("offers")
+
+
+def test_an_output_file_is_written_only_when_the_command_succeeds(env, tmp_path):
+    # `loop show BAD -o notes.txt` opened the file first, and left it empty.
+    notes = tmp_path / "notes.txt"
+    notes.write_text("what was there\n")
+    run = Runner()
+    code, _out, err = run("show", "ffffffffffff", "-o", str(notes))
+    assert code == 1 and notes.read_text() == "what was there\n"
+    oid = run.ok("give", "apple", "5").strip().splitlines()[-1]
+    assert run.ok("show", oid[:12], "-o", str(notes)) == ""
+    assert "apple" in notes.read_text() and "what was there" not in notes.read_text()
+
+
+def test_a_strangers_far_date_and_a_strangers_option_do_not_reach_my_offer(env, tmp_path, monkeypatch):
+    """Anyone may publish a give whose window ends past every calendar, and
+    one that names my give as its underlying. `show` of the first raised,
+    and with the second so did `show` of my own offer, which also listed a
+    stranger's "option" the gate never lets clear (the review's R5a F12)."""
+    from loopmarket.announce import open_announcements
+    _od_with_prelude(tmp_path / "opts.od",
+                     [("graph-dimension", ["dimension"]), ("option", ["graph-dimension"]), ("apple", [])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(tmp_path / "opts.od"))
+    registry = f"file:{tmp_path / 'registry'}"
+    monkeypatch.setenv("LOOP_REGISTRY", registry)
+    run = Runner()
+    mine = run.ok("give", "1kg", "apple", "10").strip().splitlines()[-1]
+    run.ok("announce")
+    theirs = OfferRegistry(cli.stores._open_book(f"rs:{tmp_path / 'mallory'}").store)
+    pins = run.session.catalogue.pins
+    far = give("mallory", Thing(("apple",)), 1, valid=TimeWindow(0, 2**62), nonce=1, **pins)
+    option = give("mallory", Thing(("option(apple)",), 1, "kg"), 1, valid=TimeWindow(0, 2**62), nonce=2,
+                  underlying=mine, exercise=TimeWindow(0, 2**62), **pins)
+    theirs.publish(far)
+    theirs.publish(option)
+    theirs.commit()
+    open_announcements(registry).announce(f"rs:{tmp_path / 'mallory'}", owner="mallory")
+    run = Runner()
+    shown = run.ok("show", far.offer_id[:12])
+    assert f"@{2**62}" in shown
+    shown = run.ok("show", mine[:12])
+    assert "state    open" in shown and "option" not in shown and "mallory" not in shown
+
+
+def test_an_import_reads_every_line_before_it_publishes_one(env, tmp_path, monkeypatch):
+    """A file with a line that is no offer record imports nothing, and says
+    which line; without FILE in a batch, the lines after `import` are the
+    batch's commands, not records (the review's R5a F13)."""
+    run = Runner()
+    run.ok("give", "apple", "5")
+    good = run.ok("export").strip()
+    feed = tmp_path / "feed.jsonl"
+    things = lambda: [r.split("\t")[4] for r in Runner().ok("offers", "--raw").splitlines()]   # noqa: E731
+    for n, bad in enumerate(("{ this line is broken", "[1, 2]", good.replace('"v":', '"extra":1,"v":'))):
+        feed.write_text(good + "\n" + bad + "\n")
+        monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / f'other{n}'}")
+        other = Runner()
+        code, _out, err = other("import", str(feed))
+        assert code == 1 and "line 2 is not an offer record" in err and "nothing was imported" in err, err
+        other.ok("give", "piano-lesson", "30")                       # the next command publishes its own only
+        assert things() == ["piano-lesson"]
+    feed.write_text(good + "\n")
+    monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / 'third'}")
+    third = Runner()
+    code, _out, err = third("import", str(feed))
+    assert code == 0 and err.strip() == "1" and things() == ["apple"]
+    code, out, err = third.batch("import\ngive piano-lesson 30\n")
+    assert "import needs FILE here" in err
+    assert sorted(things()) == ["apple", "piano-lesson"]             # the give after it was a command
+
+
+def test_a_setup_that_stops_at_the_first_start_does_not_end_loop(env, monkeypatch, capsys):
+    """The first `loop` at a terminal runs the setup. Ctrl-D at a question,
+    or a node whose balance could not be read, ended `loop` in a traceback
+    with the configuration half written (R5b-19); the command that was
+    asked for now still runs, and a line says how to run the setup again."""
+    import sys
+    import urllib.error
+    from loopmarket.cli import shell
+
+    class Terminal(io.StringIO):
+        def isatty(self):
+            return True
+    monkeypatch.setattr(shell, "first_start", lambda: True)
+    for exc, said in ((EOFError(), "setup skipped"),
+                      (urllib.error.URLError("connection refused"), "the setup stopped: ")):
+        def stopped(out, exc=exc):
+            raise exc
+        monkeypatch.setattr(shell, "run_setup", stopped)
+        monkeypatch.setattr(sys, "stdin", Terminal(""))
+        monkeypatch.setattr(sys, "stdout", Terminal())
+        with pytest.raises(SystemExit):
+            shell.main(["set", "maker"])
+        err = capsys.readouterr().err
+        assert said in err and "Traceback" not in err
+        if "stopped" in said:
+            assert "`loop setup` runs it again" in err

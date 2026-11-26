@@ -34,13 +34,22 @@ _OLD_SPELLING_RE = re.compile(r"^(\d+(?:\.\d+)?(?:/\d+)?)([mw])$")
 
 
 def _iso(ts: int) -> str:
-    return datetime.fromtimestamp(ts, tz=timezone.utc).strftime(
-        "%Y-%m-%dT%H:%M:%SZ")
+    """A time as UTC. One no calendar holds (a record may name any second
+    up to 2**63) is printed as its seconds, `@N`: a stranger's far date
+    must not be what keeps `show` from printing my own offer."""
+    try:
+        return datetime.fromtimestamp(ts, tz=timezone.utc).strftime(
+            "%Y-%m-%dT%H:%M:%SZ")
+    except (OverflowError, ValueError, OSError):
+        return f"@{ts}"
 
 
 def _local(ts: int) -> str:
-    return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone().strftime(
-        "%Y-%m-%d %H:%M %Z")
+    try:
+        return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone().strftime(
+            "%Y-%m-%d %H:%M %Z")
+    except (OverflowError, ValueError, OSError):
+        return f"@{ts}"
 
 
 def _parse_ts(text: str) -> int:

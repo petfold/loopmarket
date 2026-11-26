@@ -189,19 +189,30 @@ def cmd_export(args, session, out):
 
 
 def cmd_import(args, session, out):
+    """Publish the offer records of FILE (or of standard input), one JSON
+    line each. Every line is read before any is published: a file with one
+    line that does not read imports nothing."""
+    if not args.file and session.reading_commands:
+        # in a batch or at the prompt, standard input is the commands: read
+        # as records, the lines after `import` would be swallowed
+        raise ValueError("import needs FILE here: standard input is where the commands come from")
     stream = open(args.file, encoding="utf-8") if args.file else sys.stdin
     try:
-        n = 0
-        for line in stream:
+        offers = []
+        for n, line in enumerate(stream, 1):
             line = line.strip()
             if not line:
                 continue
-            session.book.publish(Offer.from_record(json.loads(line)))
-            n += 1
+            try:
+                offers.append(Offer.from_record(json.loads(line)))
+            except ValueError as exc:
+                raise ValueError(f"line {n} is not an offer record ({exc}); nothing was imported") from exc
     finally:
         if args.file:
             stream.close()
-    if n:
+    for offer in offers:
+        session.book.publish(offer)
+    if offers:
         session.book.commit()
-    print(n, file=_err())
+    print(len(offers), file=_err())
     return 0

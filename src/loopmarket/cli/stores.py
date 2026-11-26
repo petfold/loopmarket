@@ -107,6 +107,9 @@ class Session:
         self.rejections: list[tuple[str, str, str]] = []
         #: the `rival/` records of the last fold under a chain (question 25)
         self.rivals: list[dict] = []
+        #: standard input is this session's commands (a batch or the prompt),
+        #: so no command may read its data from there
+        self.reading_commands = False
 
     # -- the book ---------------------------------------------------------------
 

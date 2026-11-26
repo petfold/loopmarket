@@ -708,3 +708,31 @@ books holding one loop (69), a composed circulation's surplus (70), a
 rectangle half the circle wide in a record (71), two places on one
 thing (72), the 2026-08 loop shape (73), an option on part of a give
 (74), and whether `clearing` clears over the fold (75).
+
+### The page, and where the night stopped
+
+The page's findings were fixed and, for the first time in this
+repository, run: Playwright and its Chromium went into the chain-test
+venv (`~/.cache/loopmarket-evm-venv`), Pyodide's npm copy into
+`../ontodag/demo/pyodide/node_modules`, and `browser/check.py` got a
+write half for its Freedom stand-in that keeps the page's chunks in
+memory. `check.py --publish` then published and withdrew an offer under
+a throwaway key in both bridges with nothing uploaded, declined one feed
+update halfway (the page held no offer of its own making, and published
+on the second press), and showed the reused price's note. Nothing was
+uploaded to Swarm and the page behind `loopmarket.gwei` was not moved.
+Question 76 (where a feed update's signature is checked over HTTP) was
+added.
+
+Of the command line's low findings: no error of a kind a person can act
+on is a traceback any more, `show` survives a stranger's far date and
+lists only the maker's own options, `import` reads every line first,
+and `-o FILE` is written on success. Reopening the book after a failed
+command (R5b-20) was written and taken out again, since two tests of
+`tests/test_hostile_records.py` hold the session's book across a
+failing command; it is open in the table with that note.
+
+The session ended on the weekly usage limit. Chain tests: 549 passed at
+`5eb54e0`; the last commit (the dispatcher's errors) was pushed on the
+suite without `evm` (490 passed) and is the nightly chain run's to
+confirm.

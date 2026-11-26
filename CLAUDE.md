@@ -506,9 +506,19 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     error prints a key or an RPC URL; `finalize` can be run again; `watch`
     reads every loop of an offer and, under a chain, only what a beat
     recorded; three `setup` defects.
-- **Still open in §4**: what waits on questions 58 to 75, the browser
-  page's findings (§4.4), the documents (§4.5) and the low findings of
-  the command line.
+- **The page's findings (§4.4), fixed on 2026-11-27** but for BR-4
+  (question 62) and BR-7 (question 76): a book that does not read is
+  left out of the page's fold; a change to the maker's book is taken
+  only once its feed reads back (`MakerBook.confirm`); the registry
+  reader takes only the registry's own events; the approval block
+  carries loop's notes. `browser/check.py --publish` now runs the write
+  path on Freedom's stand-in with the writes kept in memory, so it needs
+  no postage; it was run in Chromium in both bridges. The published page
+  is unchanged until its next feed update.
+- **Still open in §4**: what waits on questions 58 to 76, the documents
+  (§4.5), and of the command line's low findings R5a F14 to F17 and
+  F19, R5b-20 to R5b-23 and `install.sh` (R5b-25); R5a F9, R5b-12 and
+  D1 F04 wait for Peter in the table itself.
 - **The contracts' findings are not in the repository** (it is public
   and they are deployed). They are on Peter's laptop,
   `~/claude-night-2026-11-13/reports/`, with every reviewer's full

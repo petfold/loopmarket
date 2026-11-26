@@ -5,6 +5,7 @@ stderr as `loop: ...`, exit codes a script can test."""
 from __future__ import annotations
 
 import argparse
+import io
 import shlex
 import sys
 
@@ -499,34 +500,76 @@ def _dispatch(argv, session) -> int:
         args = PARSER.parse_args(argv)
     except SystemExit as exc:
         return exc.code or 0
-    out = _out()
-    handle = None
     outpath = getattr(args, "output", None)
+    # `-o FILE` is written once the command has succeeded: opened first, a
+    # command that failed left the file it was to replace empty.
+    out = io.StringIO() if outpath else _out()
     session._registers = None           # each command reads the registers' heads afresh
     try:
+        code = args.func(args, session, out) or 0
         if outpath:
-            handle = open(outpath, "w", encoding="utf-8")
-            out = handle
-        return args.func(args, session, out) or 0
-    except PartialLoopError as exc:
+            with open(outpath, "w", encoding="utf-8") as handle:
+                handle.write(out.getvalue())
+        return code
+    except _expected() as exc:              # anything else is a defect: its traceback is the report
+        print(f"loop: {_said(exc)}", file=_err())
+        return 1
+
+
+def _expected() -> tuple:
+    """What a command may raise for a reason a person can act on: a value
+    that does not read, a thing not found, a file or a node that fails, an
+    extra not installed, input that ended at a question, a number no
+    arithmetic takes (a price of zero to divide by), and the chain's own
+    refusals (a revert, an RPC error, a wait that ran out) where web3 is
+    loaded. Each is one line and exit 1."""
+    web3_errors = getattr(sys.modules.get("web3.exceptions"), "Web3Exception", None)
+    return (ValueError, KeyError, OSError, MissingExtra, PartialLoopError, EOFError, ImportError,
+            ArithmeticError) + ((web3_errors,) if web3_errors else ())
+
+
+def _said(exc: Exception) -> str:
+    """One line for what a command raised (`_expected`)."""
+    if isinstance(exc, PartialLoopError):
         # without a chain, two clearing books that each hold a valid loop
-        # over one offer fail the fold (U11, as decided): said in a line
-        print(f"loop: the books do not fold: {exc} (U11; a clearing contract, `beat`, decides between "
-              f"rival loops)", file=_err())
-        return 1
-    except (ValueError, KeyError, OSError, MissingExtra) as exc:
-        message = exc.args[0] if isinstance(exc, KeyError) and exc.args else exc
-        print(f"loop: {_redact(message)}", file=_err())      # an HTTP client's error names the URL it asked
-        return 1
-    finally:
-        if handle is not None:
-            handle.close()
+        # over one offer fail the fold (U11, as decided)
+        return (f"the books do not fold: {exc} (U11; a clearing contract, `beat`, decides between "
+                f"rival loops)")
+    if isinstance(exc, KeyError) and exc.args:
+        return _redact(exc.args[0])
+    if isinstance(exc, (ValueError, KeyError, OSError, MissingExtra)):
+        return _redact(exc)                 # an HTTP client's error names the URL it asked
+    if isinstance(exc, EOFError):
+        return "the input ended where an answer was expected"
+    if isinstance(exc, ImportError):
+        return _missing(exc)
+    if isinstance(exc, ZeroDivisionError):
+        return "a division by zero: a price, a rate or a quantity in force is 0"
+    return _redact(f"{type(exc).__name__}: {exc}")
+
+
+#: The extra that brings a module a command may find missing.
+_EXTRA_OF = {"swarmfs": "swarm", "aiohttp": "swarm", "coincurve": "swarm",
+             "web3": "chain", "eth_account": "chain", "eth_abi": "chain", "eth_keys": "chain"}
+
+
+def _missing(exc: ImportError) -> str:
+    """An optional dependency that is not installed, with the extra of
+    loopmarket that brings it: recordstore's own message names its extra,
+    which is not what `loop` was installed with."""
+    module = (exc.name or "").split(".")[0]
+    extra = _EXTRA_OF.get(module, "swarm" if "bee" in str(exc).lower() or "swarm" in str(exc).lower() else "")
+    if not extra:
+        return _redact(f"ImportError: {exc}")
+    what = "a book on Swarm" if extra == "swarm" else "the chain"
+    return f"{what} needs {module or 'an extra'}, which is not installed: pip install 'loopmarket[{extra}]'"
 
 
 def run_stream(session, stream, interactive: bool) -> int:
     """Batch on stdin, or a prompt on a tty (odag's mode). The exit code is
     the last command's, so a script's final `loops`/`clear` is a predicate."""
     code = 0
+    session.reading_commands = True     # standard input is the commands, not a command's data
     if interactive:
         print(f"loop {__version__} - type help for help")
     while True:
@@ -598,8 +641,10 @@ def main(argv=None) -> None:
               "`loop setup` runs it any time)", file=_err())
         try:
             run_setup(sys.stdout)
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, EOFError):
             print("\nloop: setup skipped", file=_err())
+        except _expected() as exc:          # the command that was asked for still runs
+            print(f"loop: the setup stopped: {_said(exc)}; `loop setup` runs it again", file=_err())
     session = Session()
     if not argv:
         sys.exit(run_stream(session, sys.stdin, interactive=sys.stdin.isatty()))

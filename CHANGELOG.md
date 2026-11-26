@@ -150,6 +150,20 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   name, or a list where text belongs, raised past the page's handler, and
   Open did nothing. `SavedSearches.from_text` raises `ValueError` for
   every such file, naming the search, and the page shows it.
+- **What a command raises is one line** (the 2026-11 review's R5b-19,
+  R5a F12 and F13, and part of R5b-25). End of input at a question, an
+  extra that is not installed (recordstore's message named its own
+  extra, not `loopmarket[swarm]`), a division by a price of zero and
+  web3's own errors reached the person as tracebacks; each is now one
+  line and exit 1, and a setup that stops at the first start no longer
+  ends `loop`. `show` prints a time no calendar holds as `@seconds`, and
+  lists under an offer only its own maker's options: a stranger's give
+  naming mine as its underlying, with a window ending past every
+  calendar, made `show` of my own offer raise. `import` reads every line
+  before it publishes one and names the line that is no offer record,
+  and with no FILE it is refused in a batch, where it swallowed the
+  commands after it. `-o FILE` is written once the command has
+  succeeded; opened first, a failed command left the file empty.
 - **`loop deposit` no longer sends the coin for a bond in another asset**
   (the 2026-11 review's R5b-4). `deposit` funds a give's bond in the
   chain's native coin, and it sent the bond's quantity as that coin
