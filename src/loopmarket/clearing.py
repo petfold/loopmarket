@@ -117,6 +117,33 @@ class LoopProposal:
         return out
 
 
+def proposal_fault(proposal: LoopProposal) -> str | None:
+    """Why `proposal` is no proposal, or None: what a clearing asks before
+    it reads anything else of it. The solver and the roots are text, the
+    time a whole number of seconds, and the register pins are (register,
+    root) pairs of text naming each register once. A solver id in bytes
+    raised when the loop record was staged, after the fills; pins that were
+    no pairs raised in `dict()`; and a register pinned twice was checked
+    under one root and recorded under the other (the 2026-11 review's
+    R2-06, R2-20 and R2-12)."""
+    for name in ("solver", "book_root", "ontology_root"):
+        if not isinstance(getattr(proposal, name), str):
+            return f"a proposal's {name} is text"
+    if isinstance(proposal.found_at, bool) or not isinstance(proposal.found_at, int):
+        return "a proposal's found_at is a whole number of seconds"
+    try:
+        pins = [tuple(pin) for pin in proposal.register_roots]
+    except TypeError:
+        return "a proposal's register_roots are (register, root) pairs"
+    if any(len(pin) != 2 or not all(isinstance(x, str) for x in pin) for pin in pins):
+        return "a proposal's register_roots are (register, root) pairs of text"
+    names = [name for name, _root in pins]
+    for name in names:
+        if names.count(name) > 1:
+            return f"register {name} is pinned twice"
+    return None
+
+
 @dataclass(frozen=True, slots=True)
 class Receipt:
     accepted: bool
@@ -277,7 +304,13 @@ class BookClearing:
         def reject(reason: str) -> Receipt:
             return Receipt(False, lid, reason)
 
-        # 0. pins — the rehearsal of U10's clearing half (full enforcement,
+        # 0. the proposal itself, before any of it is used: a field of
+        #    another type made this raise where it is to refuse, or write a
+        #    record no reader could re-derive
+        fault = proposal_fault(proposal)
+        if fault:
+            return reject(fault)
+        #    pins — the rehearsal of U10's clearing half (full enforcement,
         #    with proofs, lands with P2): the proposal's catalogue pin must
         #    *equal* this clearing's own, refused before any leg work.
         #    Plain equality covers mismatch and absence in both directions:

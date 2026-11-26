@@ -107,6 +107,18 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **A proposal of the wrong shape is refused, and nothing is staged**
+  (the 2026-11 review's R2-06, R2-20 and R2-12). `BookClearing.submit`
+  copied a proposal's `solver` and `found_at` into the loop record and
+  staged the fills before that record: a solver id in bytes raised on
+  the last write, leaving six fills staged with no loop, which the next
+  honest commit landed, and the book failed U11 from then on. Register
+  pins that were no pairs raised, and a register pinned twice was
+  checked under one root and recorded under the other. `submit` now asks
+  the proposal's own fields first (`clearing.proposal_fault`) and
+  refuses with the reason, and `OfferRegistry.mark_filled` encodes every
+  record before it stages any.
+
 - **The cycle enumeration is bounded by its work** (the 2026-11 review's
   R2-07). `enumerate_cycles` stopped after `limit` cycles found, and a
   cycle below the minimum surplus counts for nothing: twenty makers each

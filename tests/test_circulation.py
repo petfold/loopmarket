@@ -401,3 +401,55 @@ def test_an_operators_give_is_taken_whole_only_when_all_of_it_is_left():
     assert not receipt.accepted and "re-verification" in receipt.reason
     assert book.available(runs.offer_id) == 7 and len(list(book.store.keys("loop/"))) == 1
     book.verify_loop_atomicity()
+
+
+# --------------------------------------------------------------------------- #
+# The 2026-11 review's R2-06, R2-20, R2-12: a proposal that is no proposal
+# --------------------------------------------------------------------------- #
+
+def test_a_proposal_of_the_wrong_shape_is_refused_and_stages_nothing():
+    """The clearing copied a proposal's solver and time into the loop
+    record untouched and staged the fills before that record. A solver id
+    in bytes made the last `put` raise: no receipt, six fills staged with
+    no loop, the offers reading as filled, and the next honest commit
+    landing them, after which the book failed U11 for good. Pins that were
+    no pairs raised in `dict()`, and a register pinned twice was checked
+    under one root and recorded under the other. Each is now a refusal
+    with its reason, before anything is read or staged, and the book
+    goes on clearing."""
+    from fractions import Fraction
+    cat = city()
+    book = OfferRegistry(RecordStore(MemoryBytesStore()))
+    extra = [give("x", Thing(("vegetable-box",)), 10, nonce=7, **V), want("x", Thing(("transport",)), 11, nonce=8, **V),
+             give("y", Thing(("transport",)), 10, nonce=9, **V), want("y", Thing(("vegetable-box",)), 11, nonce=10, **V)]
+    book.publish_many(triangle() + extra); book.commit()
+    root = book.store.root
+    clearing = BookClearing(book, cat, clock=lambda: NOW)
+    _root, loops = SolverAgent(book, cat, None, min_surplus=0.0).find_loops(now=NOW)
+    three = next(l for l in loops if len(l.offer_ids) == 6)
+    two = next(l for l in loops if len(l.offer_ids) == 4)
+    wrong = [dict(solver=b"\x12" * 20), dict(solver=None), dict(found_at=Fraction(NOW)), dict(found_at=float(NOW)),
+             dict(found_at=True), dict(found_at="now"), dict(book_root=None), dict(ontology_root=5),
+             dict(register_roots=(("0xaa", "r1"), ("0xaa", "r2"))), dict(register_roots=("0x" + "aa" * 20,)),
+             dict(register_roots=5), dict(register_roots=((1, 2),)), dict(register_roots=(("a", "b", "c"),))]
+    for change in wrong:
+        fields = dict(book_root=root, ontology_root="", solver="s", found_at=NOW, register_roots=())
+        fields.update(change)
+        receipt = clearing.submit(LoopProposal(three, **fields))
+        assert not receipt.accepted and receipt.reason, change
+        assert book.store.root == root and not list(book.store.keys("fill/")) and not list(book.store.keys("loop/"))
+    assert "pinned twice" in clearing.submit(LoopProposal(three, root, "", "s", NOW, (("0xaa", "r1"), ("0xaa", "r2")))).reason
+    assert clearing.submit(LoopProposal(two, root, "", "honest", NOW)).accepted
+    assert clearing.submit(LoopProposal(three, root, "", "s", NOW)).accepted
+    book.verify_loop_atomicity()
+    # and the stroke itself: a record that cannot be encoded stages nothing
+    fresh = OfferRegistry(RecordStore(MemoryBytesStore()))
+    fresh.publish_many(triangle()); fresh.commit()
+    proposal = LoopProposal(three, fresh.store.root, "", "s", NOW)
+    try:
+        fresh.mark_filled(proposal.fills(), three.loop_id, dict(proposal.to_record(), solver=b"bytes"))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a loop record that is no record was staged")
+    assert not list(fresh.store.keys("fill/")) and not list(fresh.store.keys("loop/"))

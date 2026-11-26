@@ -65,6 +65,8 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Iterable, Iterator, Sequence
 
+from recordstore import canonical_bytes as _canonical_bytes
+
 from .schema import GIVE, WANT, q, rat, Offer, Statement
 
 OFFER = "offer/"
@@ -555,14 +557,23 @@ class OfferRegistry:
         the fill (docs/plans/P1-federated-book.md §3).
         """
         if isinstance(fills, dict):         # v4: {offer_id: fill record}
-            for oid, rec in fills.items():
-                self.store.put(FILL + oid, rec)
+            records = [(FILL + oid, rec) for oid, rec in fills.items()]
         else:                                # ids alone: the 2026-08 fill
-            for oid in fills:
-                self.store.put(FILL + oid, {"loop": loop_id})
-        for key, rec in sorted((extra or {}).items()):   # holds and exercises, in the same commit (C2)
+            records = [(FILL + oid, {"loop": loop_id}) for oid in fills]
+        records += sorted((extra or {}).items())         # holds and exercises, in the same commit (C2)
+        records.append((LOOP + loop_id, loop_record))
+        # All of them, or none: every record is encoded before any is
+        # staged. The loop record went in last, and one that was no JSON
+        # (a solver id in bytes) raised with the fills already staged, so
+        # the offers read as filled and the next commit landed fills with
+        # no loop (the 2026-11 review's R2-06).
+        for key, rec in records:
+            try:
+                _canonical_bytes(rec)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"{key[:24]}…: not a record ({exc})") from exc
+        for key, rec in records:
             self.store.put(key, rec)
-        self.store.put(LOOP + loop_id, loop_record)
 
     def commit(self, *, reconcile: bool = True, rivals=()) -> str:
         """Land staged changes; with reconcile, converge with other writers.
