@@ -411,6 +411,21 @@ class BookClearing:
         if reason:
             return reject(reason)
 
+        #    and the legs hold at the proposal's own time too, read as a
+        #    fold reads them: the record carries `found_at`, every reader's
+        #    fold judges the loop at it, and a time the solver chose was
+        #    written down unchecked. A loop dated when no offer stood
+        #    cleared here and was rejected by every fold, its offers filled
+        #    in this book and open in everyone else's (the 2026-11 review's
+        #    R2-05).
+        if proposal.found_at != now:
+            then = Reads(gate=self.gate(proposal.register_roots, now=proposal.found_at))
+            for leg in loop.legs:
+                reason = self.verify_leg(leg, now=proposal.found_at, reads=then)
+                if reason:
+                    return reject(f"at the proposal's own time {proposal.found_at}, where every fold "
+                                  f"judges the loop: {reason}")
+
         # 4. atomic commitment: all fills land under one new root, or none —
         #    with the holds an option leg writes and the exercises that
         #    consume them (C2), in the same commit

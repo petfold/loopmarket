@@ -107,6 +107,16 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **A loop is cleared only if it holds at the time it names** (the
+  2026-11 review's R2-05). `BookClearing.submit` judges a proposal at
+  its own clock and wrote the proposal's `found_at` into the record
+  unchecked, and every reader's fold re-checks the record at that time.
+  An honest clearing handed a valid loop dated 0 committed it: its
+  offers were filled in the clearing's book and, the loop being
+  rejected by every fold, open in everyone else's. `submit` now
+  verifies the legs at `found_at` too, read as a fold reads them, and
+  refuses with the reason otherwise.
+
 - **Clearing reckons with the book's offers, not the proposal's
   objects** (the 2026-11 review's R2-09; U3, U9). Each leg was
   re-derived from the book, and the balance, the fills and the loop

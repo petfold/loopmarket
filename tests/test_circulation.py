@@ -511,3 +511,50 @@ def test_the_clearing_reckons_with_the_books_offers_not_the_proposals_objects():
     makers = OfferRegistry(RecordStore(MemoryBytesStore()))
     makers.publish_many(offers); makers.commit()
     assert BookClearing(makers, cat).recheck(record) is None          # and every fold re-derives it
+
+
+def test_a_loop_is_cleared_only_if_it_holds_at_the_time_it_names():
+    """The 2026-11 review's R2-05. The clearing judges a proposal at its
+    own clock and wrote the proposal's `found_at` into the record
+    unchecked; every reader's fold re-checks the record at that time. An
+    honest clearing handed a valid loop dated 0, when no offer stood,
+    committed it: six offers filled in its own book, and the loop rejected
+    in every fold, where they stayed open. A loop is now cleared only if
+    its legs hold at the time it names as well, read as a fold reads them,
+    so what a clearing writes is what a fold admits."""
+    from loopmarket import Aggregator
+    from loopmarket.federation import CLEARING
+    cat = city()
+    window = dict(valid=TimeWindow(NOW - 100, NOW + 1_000))
+    offers = [give("a", Thing(("g1",)), 100, **window), want("a", Thing(("g3",)), 104, **window),
+              give("b", Thing(("g2",)), 50, **window), want("b", Thing(("g1",)), 52, **window),
+              give("c", Thing(("g3",)), 80, **window), want("c", Thing(("g2",)), 83, **window)]
+    blobs = MemoryBytesStore()
+    makers = {}
+    for maker in "abc":
+        makers[maker] = OfferRegistry(RecordStore(blobs))
+        makers[maker].publish_many([o for o in offers if o.maker == maker]); makers[maker].commit()
+
+    def fold(clearing_book=None):
+        agg = Aggregator(lambda: RecordStore(blobs), ontology=cat)
+        for maker, book in makers.items():
+            agg.announce(maker, book.store)
+        if clearing_book is not None:
+            agg.announce("house", clearing_book.store, role=CLEARING)
+        m = agg.fold()
+        rejected = dict(RecordStore.at(m.provenance_root, blobs).items("reject/")) if m.provenance_root else {}
+        return OfferRegistry(RecordStore.at(m.book_root, blobs)), rejected
+
+    base, _ = fold()
+    house = OfferRegistry(RecordStore(blobs, root=base.store.root))
+    clearing = BookClearing(house, cat, clock=lambda: NOW)
+    _root, (loop,) = SolverAgent(house, cat, None, min_surplus=0.0).find_loops(now=NOW)
+    for dated in (0, NOW - 101, NOW + 1_000):                    # before the offers stood, and when they had ended
+        receipt = clearing.submit(LoopProposal(loop, house.store.root, "", "s", dated))
+        assert not receipt.accepted and f"at the proposal's own time {dated}" in receipt.reason
+        assert not list(house.store.keys("fill/"))
+    receipt = clearing.submit(LoopProposal(loop, house.store.root, "", "s", NOW - 50))   # a little earlier: it stood
+    assert receipt.accepted
+    folded, rejected = fold(house)
+    assert not rejected and folded.store.contains(f"loop/{receipt.loop_id}")
+    assert all(folded.is_filled(o.offer_id) for o in offers)
