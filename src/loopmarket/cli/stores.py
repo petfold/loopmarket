@@ -208,8 +208,10 @@ class Session:
             self.rejections += unreadable
         for spec in specs:
             folded.absorb(_open_book(spec))
-        folded.commit()
-        folded.verify_loop_atomicity(rivals=contested)
+        # the commit checks U11 with the rivals excused: asked without them
+        # first, two rival clearing books under a chain ended every reader's
+        # fold where they were to be recorded (the 2026-11 review's R5b-2)
+        folded.commit(rivals=contested)
         return self._read_by_chain(folded)
 
     def _read_by_chain(self, registry: OfferRegistry) -> OfferRegistry:

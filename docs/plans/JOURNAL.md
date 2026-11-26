@@ -656,3 +656,11 @@ four offers in two books, three withdrawn and one expired on
 2026-11-14, pinned to 0.34's root or to none. So nothing is open on the
 live market today, question 57 strands nothing there, and the test
 offers were not re-posted after ontodag 0.35.
+
+**R5b-2, rival clearing books under a chain.** `Session.fold` commits
+the folded book with the rivals excused (`OfferRegistry.commit(rivals=)`),
+and `PartialLoopError` is a line at the prompt, not a traceback. One
+test through the command line, both ways. The two `watch` defects the
+reviewer found behind this one (a handoff refused when the chain
+finalizes the rival; "filled" reported before any beat) are left with
+R5b-6 and R5b-7.

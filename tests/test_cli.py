@@ -1338,6 +1338,59 @@ def test_a_maker_sees_the_loop_that_cleared_its_own_offers(env, tmp_path, monkey
             assert len([row for row in run.ok("watch", "--once").splitlines() if row.startswith("filled")]) == 2
 
 
+def test_rival_clearing_books_are_recorded_under_a_chain_and_a_line_without_one(env, tmp_path, monkeypatch):
+    """Question 25 through the command line (the 2026-11 review's R5b-2).
+    Two announced clearing books each hold a valid loop over Bruno's
+    offers: the triangle, and a pair with Dana. Under a chain the fold
+    records them as rivals and goes on; it committed the folded book with
+    the plain U11 check first, so every folding command of every reader
+    ended in a traceback. Without a chain the fold fails, as decided, and
+    says so in one line."""
+    from fractions import Fraction
+    _three_makers_announced(tmp_path, monkeypatch)
+    monkeypatch.setenv("LOOP_MAKER", "dana")
+    monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / 'dana'}")
+    dana = Runner()
+    dana.ok("give", "bicycle-repair", "40")
+    dana.ok("want", "vegetable-box", "60")
+    dana.ok("announce")
+    for house, makers in (("house1", ("amara", "bruno", "chen")), ("house2", ("bruno", "dana"))):
+        monkeypatch.setenv("LOOP_MAKER", house)
+        monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / house}")
+        monkeypatch.setenv("LOOP_PEERS", ",".join(f"rs:{tmp_path / m}" for m in makers))
+        monkeypatch.setenv("LOOP_REGISTRY", "none")
+        assert "cleared" in Runner().ok("clearing")
+        monkeypatch.delenv("LOOP_PEERS")
+        monkeypatch.setenv("LOOP_REGISTRY", f"file:{tmp_path / 'registry'}")
+        Runner().ok("announce", "--role", "clearing")
+    monkeypatch.setenv("LOOP_MAKER", "reader")
+    monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / 'reader'}")
+    code, out, err = Runner()("fold")                                   # no chain: U11 fails the fold, in a line
+    assert code == 1 and out == "" and err.startswith("loop: the books do not fold: ") and "U11" in err
+    assert Runner()("offers", "--raw")[0] == 1
+
+    class Chain:                                                        # nothing finalized yet
+        def filled(self, offer_id):
+            return Fraction(0)
+
+        def beats(self):
+            return []
+
+        def pending_fills(self, beat):
+            return []
+    monkeypatch.setenv("LOOP_BEAT", "chain:test@0x" + "be" * 20)
+    monkeypatch.setattr(cli.clients, "_beat_client", lambda session: Chain())
+    run = Runner()
+    code, out, err = run("fold")
+    assert code == 0 and out.startswith("book root ")
+    rivals = [line for line in err.splitlines() if line.startswith("rival ")]
+    assert len(rivals) == 2 and all("house1" in line and "house2" in line and "the chain decides" in line
+                                    for line in rivals)
+    assert "rejected" not in err
+    assert len(run.ok("offers", "--raw").splitlines()) == 8             # the chain has recorded nothing: all open
+    assert run("watch", "--once")[0] in (0, 1)                          # a reader with no offers: no traceback
+
+
 def test_two_makers_under_one_swarm_topic_see_each_other(env, tmp_path, monkeypatch):
     """A book is mine when the announcement is mine: its owner is my
     identity and its book my spec. Another maker's book under the same

@@ -564,18 +564,22 @@ class OfferRegistry:
             self.store.put(key, rec)
         self.store.put(LOOP + loop_id, loop_record)
 
-    def commit(self, *, reconcile: bool = True) -> str:
+    def commit(self, *, reconcile: bool = True, rivals=()) -> str:
         """Land staged changes; with reconcile, converge with other writers.
 
         Every reconciled commit re-checks loop atomicity (U11): a scan of
         `loop/` and `fill/`, the stopgap price of per-key fill resolution.
+        `rivals` are the (loop, offer) claims the check excuses, as
+        `verify_loop_atomicity` takes them: a fold under a chain commits a
+        book that holds rival loops, which the chain decides between
+        (question 25).
         """
         try:
             root = self.store.commit(reconcile=reconcile, resolver=or_set_resolver)
         except TypeError:  # store without multi-writer support (plain mock)
             return self.store.commit()
         if reconcile:
-            self.verify_loop_atomicity()
+            self.verify_loop_atomicity(rivals)
         return root
 
     def verify_loop_atomicity(self, rivals=()) -> None:

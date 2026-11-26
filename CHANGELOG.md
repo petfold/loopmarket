@@ -97,6 +97,17 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   fold rejects the one record. No record this package ever wrote is
   affected: the golden corpus reads as before.
 
+- **Two rival clearing books under a chain no longer end the fold** (the
+  2026-11 review's R5b-2). Where a clearing contract is set, two announced
+  clearing books that each hold a valid loop over one offer are rivals
+  the chain decides between (question 25). `loop` recorded them and then
+  committed the folded book with the plain U11 check, which raised: every
+  folding command of every reader ended in a traceback, for two
+  announcements by anyone. The commit now excuses the recorded rivals
+  (`OfferRegistry.commit(rivals=)`). Without a chain the fold still
+  fails, as decided, and says so in one line where it printed a
+  traceback.
+
 - **An announcement that is not text stops no reader** (the 2026-11
   review's BR-5). The registry's `announce(string, uint8)` emits whatever
   bytes it is given. `loop` read the log through web3's event decoder,

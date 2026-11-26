@@ -13,6 +13,7 @@ from ontodag import surface as _surface
 
 from .. import __version__
 from .._extras import MissingExtra
+from ..registry import PartialLoopError
 from ..schema import q
 from .beats import cmd_beats, cmd_challenge, cmd_finalize
 from .book import (cmd_announce, cmd_announced, cmd_export, cmd_fold, cmd_import, cmd_matches, cmd_mine,
@@ -504,6 +505,12 @@ def _dispatch(argv, session) -> int:
             handle = open(outpath, "w", encoding="utf-8")
             out = handle
         return args.func(args, session, out) or 0
+    except PartialLoopError as exc:
+        # without a chain, two clearing books that each hold a valid loop
+        # over one offer fail the fold (U11, as decided): said in a line
+        print(f"loop: the books do not fold: {exc} (U11; a clearing contract, `beat`, decides between "
+              f"rival loops)", file=_err())
+        return 1
     except (ValueError, KeyError, OSError, MissingExtra) as exc:
         message = exc.args[0] if isinstance(exc, KeyError) and exc.args else exc
         print(f"loop: {message}", file=_err())
