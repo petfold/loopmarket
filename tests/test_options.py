@@ -208,3 +208,75 @@ def test_several_options_are_exercised_together_as_one_composed_want():
         assert book.hold_left(p.offer_id, loop) == 0              # each hold used up by the one exercise
     assert step(OPEN + 2) == []                                  # the other bundle never clears
     book.verify_loop_atomicity()
+
+
+# --------------------------------------------------------------------------- #
+# The 2026-11 review's R2-04: what the legs of one loop take together
+# --------------------------------------------------------------------------- #
+
+def _flat_world():
+    """A landlord's flat and two options on it, a holder and a second
+    holder who each want an option, and a buyer who wants the flat itself;
+    the landlord wants what each of them gives."""
+    from loopmarket.matching import Leg
+    long = dict(valid=TimeWindow(0, NOW + 10_000))
+    window = TimeWindow(NOW + 100, NOW + 1_000)
+    cat = Ontology(OntoDAG())
+    cat.declare_graph_heads(["option"])
+    cat.load({"apartment": [], "flat": ["apartment"], "lesson": [], "painting": [], "song": []})
+    o = {"flat": give("landlord", Thing(("flat",), 1, "lease"), 100, nonce=1, **long)}
+    for name, nonce in (("opt1", 2), ("opt2", 3)):
+        o[name] = give("landlord", Thing(("option(flat)",), 1, "lease"), 5, nonce=nonce,
+                       underlying=o["flat"].offer_id, exercise=window, **long)
+    o["h_wants_opt"] = want("holder", Thing(("option(apartment)",), 1, "lease"), 12, nonce=4, **long)
+    o["h_lesson"] = give("holder", Thing(("lesson",), 1, "hour"), 10, nonce=5, **long)
+    o["w_wants_lesson"] = want("landlord", Thing(("lesson",), 1, "hour"), 12, nonce=6, **long)
+    o["h2_wants_opt"] = want("holder2", Thing(("option(apartment)",), 1, "lease"), 12, nonce=7, **long)
+    o["h2_song"] = give("holder2", Thing(("song",), 1, "piece"), 10, nonce=8, **long)
+    o["w_wants_song"] = want("landlord", Thing(("song",), 1, "piece"), 12, nonce=9, **long)
+    o["x_wants_flat"] = want("buyer", Thing(("apartment",), 1, "lease"), 150, nonce=10, **long)
+    o["x_painting"] = give("buyer", Thing(("painting",), 1, "piece"), 20, nonce=11, **long)
+    o["w_wants_painting"] = want("landlord", Thing(("painting",), 1, "piece"), 120, nonce=12, **long)
+    book = OfferRegistry(RecordStore(MemoryBytesStore()))
+    book.publish_many(o.values())
+    book.commit()
+    return book, cat, o, lambda g, w: Leg(o[w], (o[g],))
+
+
+def test_one_loop_cannot_take_a_capacity_twice():
+    """Each leg is weighed against the book as it stood before the
+    proposal, and "an offer used twice" is asked of offer ids. A flat and
+    an option on it are two offers drawing on one flat: one loop sold the
+    flat to a buyer and a hold on the whole flat to a holder, who paid for
+    a hold that could never be exercised; and one loop sold two options on
+    it, whose holds share the key `option/<flat>/<loop>`, so one holder's
+    hold replaced the other's. As two proposals in a row the second was
+    refused each time. Now the clearing refuses both, with the reason, and
+    so does a fold that reads such a loop in a clearing book."""
+    from loopmarket.clearing import LoopProposal
+    from loopmarket.graph import Circulation
+    for legs, why in (
+            ((("flat", "x_wants_flat"), ("x_painting", "w_wants_painting"), ("opt1", "h_wants_opt"),
+              ("h_lesson", "w_wants_lesson")), "take 2 of"),
+            ((("opt1", "h_wants_opt"), ("h_lesson", "w_wants_lesson"), ("opt2", "h2_wants_opt"),
+              ("h2_song", "w_wants_song")), "two options on")):
+        book, cat, o, leg = _flat_world()
+        clearing = BookClearing(book, cat, clock=lambda: NOW)
+        loop = Circulation(tuple(leg(g, w) for g, w in legs))
+        for pair in (legs[:2], legs[2:]):               # each half alone is a loop the clearing takes
+            assert clearing.rehearse(LoopProposal(Circulation(tuple(leg(g, w) for g, w in pair)),
+                                                  book.store.root, "", "s", NOW)).accepted
+        receipt = clearing.submit(LoopProposal(loop, book.store.root, "", "s", NOW))
+        assert not receipt.accepted and why in receipt.reason and o["flat"].offer_id[:12] in receipt.reason
+        assert not list(book.store.keys("fill/")) and not list(book.store.keys("option/"))
+        # the record a clearing without the check would have written, read by a fold
+        proposal = LoopProposal(loop, book.store.root, "", "s", NOW)
+        assert why in clearing.recheck(dict(proposal.to_record(), loop_id=loop.loop_id), loop_id=loop.loop_id)
+    # the same legs as two proposals in a row: the first lands, the second is refused, as before
+    book, cat, o, leg = _flat_world()
+    clearing = BookClearing(book, cat, clock=lambda: NOW)
+    first = clearing.submit(LoopProposal(Circulation((leg("opt1", "h_wants_opt"), leg("h_lesson", "w_wants_lesson"))),
+                                         book.store.root, "", "s", NOW))
+    second = clearing.submit(LoopProposal(Circulation((leg("opt2", "h2_wants_opt"), leg("h2_song", "w_wants_song"))),
+                                          book.store.root, "", "s", NOW))
+    assert first.accepted and not second.accepted

@@ -134,3 +134,49 @@ def test_an_item_id_followed_by_a_newline_is_no_whole_id():
     assert not well_formed((f"item({h}\n)",))
     with pytest.raises(ValueError):
         term(h + "\n")
+
+
+def test_one_loop_cannot_sell_one_item_through_two_offers():
+    """The per-item rule inside one proposal (the 2026-11 review's R2-04):
+    a seller offers the same car twice and two buyers want it. As two
+    proposals the second is refused, since the seller's claim on the item
+    is open. As one proposal both legs passed the gate, which reads the
+    book as it stood, and both wrote the one key `item/<h>/<seller>/<loop>`:
+    the car was sold to both. Now the clearing refuses the loop."""
+    from recordstore import MemoryBytesStore, RecordStore
+
+    from loopmarket import BookClearing, OfferRegistry
+    from loopmarket.clearing import LoopProposal
+    from loopmarket.graph import Circulation
+    from loopmarket.matching import Leg
+    now, valid = 5_000, dict(valid=TimeWindow(0, 1_000_000))
+    h = vin_id("1HGCM82633A004352")
+    cat = Ontology(OntoDAG())
+    cat.declare_item_heads()
+    cat.load({"car": [], "lesson": [], "song": []})
+
+    def world():
+        o = {"car1": give("seller", Thing(("car", term(h)), 1, "car"), 50, nonce=1, **valid),
+             "car2": give("seller", Thing(("car", term(h)), 1, "car"), 50, nonce=2, **valid),
+             "s_lesson": want("seller", Thing(("lesson",), 1, "hour"), 80, nonce=3, **valid),
+             "s_song": want("seller", Thing(("song",), 1, "piece"), 80, nonce=4, **valid),
+             "b1_car": want("b1", Thing(("car", term(h)), 1, "car"), 100, nonce=5, **valid),
+             "b1_lesson": give("b1", Thing(("lesson",), 1, "hour"), 5, nonce=6, **valid),
+             "b2_car": want("b2", Thing(("car", term(h)), 1, "car"), 100, nonce=7, **valid),
+             "b2_song": give("b2", Thing(("song",), 1, "piece"), 5, nonce=8, **valid)}
+        book = OfferRegistry(RecordStore(MemoryBytesStore()))
+        book.publish_many(o.values())
+        book.commit()
+        return book, BookClearing(book, cat, clock=lambda: now), (lambda g, w: Leg(o[w], (o[g],)))
+
+    book, clearing, leg = world()
+    one = Circulation((leg("car1", "b1_car"), leg("b1_lesson", "s_lesson")))
+    other = Circulation((leg("car2", "b2_car"), leg("b2_song", "s_song")))
+    assert clearing.submit(LoopProposal(one, "", "", "s", now)).accepted
+    assert not clearing.submit(LoopProposal(other, "", "", "s", now)).accepted          # as before: in a row
+    book, clearing, leg = world()
+    both = Circulation((leg("car1", "b1_car"), leg("b1_lesson", "s_lesson"),
+                        leg("car2", "b2_car"), leg("b2_song", "s_song")))
+    receipt = clearing.submit(LoopProposal(both, "", "", "s", now))
+    assert not receipt.accepted and "through two offers in one loop" in receipt.reason
+    assert not list(book.store.keys("fill/")) and not book.item_claims(h, "seller")

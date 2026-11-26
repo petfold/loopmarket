@@ -107,6 +107,20 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **One loop cannot take a capacity twice** (the 2026-11 review's
+  R2-04). Clearing weighs each leg against the book as it stood before
+  the proposal and asks "an offer used twice" of offer ids, so capacity
+  that two different offers draw on was asked of nobody. One loop sold a
+  flat and an option on it (a hold on the whole flat that could never be
+  exercised), two options on one flat (their holds share one key, so one
+  holder's replaced the other's), or the same car through two offers of
+  its seller. Each was refused as two proposals in a row. The clearing
+  now totals what a loop's fills and new holds take of an option's
+  underlying, refuses two options on one underlying in one loop, and
+  applies the per-item rule across the loop's own legs
+  (`BookClearing.shared_fault`); the fold's re-check asks the same of a
+  loop in a clearing book.
+
 - **An operator's give is weighed against what is left of it** (the
   2026-11 review's R2-16). A composed leg takes an operator's give whole
   (the courier's run that moves the box), and `check_composition` skipped

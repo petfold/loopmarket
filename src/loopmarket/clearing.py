@@ -344,10 +344,14 @@ class BookClearing:
                 return reject(reason)
 
         #    and across legs: an inspector is no party to the item it
-        #    inspects anywhere in the loop (E2)
+        #    inspects anywhere in the loop (E2), and the legs together take
+        #    no capacity twice
         faults = independence_faults(loop.legs, self.ontology)
         if faults:
             return reject(faults[0])
+        reason = self.shared_fault(loop, now=now)
+        if reason:
+            return reject(reason)
 
         # 3. the arithmetic: potentials exist (a simple cycle: product > 1)
         #    with the required uniform gain, and the indivisible gate
@@ -362,6 +366,48 @@ class BookClearing:
                                   extra=self.hold_records(loop, lid, now))
         root = self.registry.commit()
         return Receipt(True, lid, book_root=root)
+
+    def shared_fault(self, loop, *, now: int) -> str | None:
+        """Why the legs of one loop cannot all hold together though each
+        holds alone, or None. Every leg is weighed against the book as it
+        stood before the proposal, and "an offer used twice" is asked of
+        offer ids; capacity that two different offers draw on was asked of
+        nobody (the 2026-11 review's R2-04). An option's hold draws on its
+        underlying: one loop sold a flat and an option on it, or two
+        options on it whose holds share the one key `option/<underlying>/
+        <loop>`, so one holder's hold replaced the other's. And two offers
+        of one maker can name one item: one loop sold the same car twice.
+        Each was refused as two proposals in a row. Asked by `submit` and
+        by the fold's re-check."""
+        takes: dict[str, Fraction] = {}         # per plain give: what fills and new holds take of it
+        option_on: dict[str, str] = {}          # underlying -> the option in this loop that holds it
+        filler: dict[str, str] = {}             # plain give -> the wanter its fill serves
+        claimed: dict[tuple[str, str], str] = {}  # (item, maker) -> the offer it is claimed through
+        for leg in loop.legs:
+            for i, g in enumerate(leg.gives):
+                if g.v >= 6 and g.underlying:
+                    if option_on.setdefault(g.underlying, g.offer_id) != g.offer_id:
+                        return (f"two options on {g.underlying[:12]} in one loop: their holds would be one "
+                                f"record, and one holder's would replace the other's")
+                    try:
+                        subject = self.registry.get(g.underlying)
+                    except KeyError:
+                        return f"unknown offer: {g.underlying[:12]} (an option's underlying)"
+                else:
+                    subject = g
+                    filler[g.offer_id] = leg.want.maker
+                takes[subject.offer_id] = takes.get(subject.offer_id, Fraction(0)) + leg.taken(i)
+                for h in items.ids(subject.thing.concepts):
+                    if claimed.setdefault((h, g.maker), subject.offer_id) != subject.offer_id:
+                        return f"{g.maker} gives item {h[:12]} through two offers in one loop (one claim per item)"
+        for oid in sorted(option_on):           # only an underlying is drawn on by two offers
+            left = self.available([oid], now)[oid]
+            if oid in filler:                   # a holder's own hold is its to take (C2)
+                left += self.registry.held_by(oid, filler[oid], now)
+            if takes[oid] > left:
+                return (f"the loop's fills and holds take {rat(takes[oid])} of {oid[:12]}, "
+                        f"and {rat(left)} is left")
+        return None
 
     def balance_fault(self, loop) -> str | None:
         """Step 3: node potentials exist with the required gain (a simple
@@ -442,7 +488,7 @@ class BookClearing:
         faults = independence_faults(loop.legs, self.ontology)
         if faults:
             return faults[0]
-        reason = self.balance_fault(loop)
+        reason = self.shared_fault(loop, now=now) or self.balance_fault(loop)
         if reason:
             return reason
         if written is not None:
