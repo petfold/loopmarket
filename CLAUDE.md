@@ -445,11 +445,14 @@ once, a register whose records do not read fails its statement, an
 empty offer id names no offer, a reused price and a long decimal stay
 exact (U9), and an item id followed by a newline is no whole id. Open:
 
-- **Questions 54 to 62** for Peter (the review's §3): a clearing book
-  dated into the past, a bound on a book's size, the per-node check on
-  divisible loops, an offer's catalogue pin, a place named with a
-  catalogue word, which side `bond` is for, `export`/`import`, a batch's
-  exit code, `?pyodide=`.
+- **Questions 55 to 62** for Peter (the review's §3): a bound on a
+  book's size, the per-node check on divisible loops, an offer's
+  catalogue pin, a place named with a catalogue word, which side `bond`
+  is for, `export`/`import`, a batch's exit code, `?pyodide=`.
+- **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
+  loop's date is its clearing book's word (THREATS T21); with `beat`
+  only a finalized beat fills an offer, so a backdated book fills
+  nothing.
 - **The findings not fixed** (§4), most of them plain defects: admit no
   wrong-typed record first.
 - **The contracts' findings are not in the repository** (it is public

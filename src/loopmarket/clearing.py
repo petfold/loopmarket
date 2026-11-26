@@ -393,7 +393,10 @@ class BookClearing:
         a fact about the loop: the catalogue pin (the legs are re-derived
         under this catalogue instead), the fills of other loops (the fold
         checks the book whole, U11), a withdrawal after clearing, the chain,
-        and the oracle types one clearing can verify."""
+        and the oracle types one clearing can verify. The date is the
+        record's own word, so a book can date a loop to before a withdrawal:
+        only a chain orders the two (`chain_fills`), and without one that
+        stands (question 54, THREATS T21)."""
         from .beat import legs_from_record
         try:
             leg_records = LegRecord.of_loop(record)

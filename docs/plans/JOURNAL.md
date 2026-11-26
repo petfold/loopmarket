@@ -539,3 +539,20 @@ the shipped artifacts on an interpreter of its own (no eth-tester on
 this laptop), so they need confirming before any is acted on.
 
 Nothing was released, deployed or spent. `docs/plans/REVIEW_2026-11.md`.
+
+## 2026-11-27: the review's questions, one by one
+
+With Peter, who could not find the review's session (it was started in
+`/home/test/projects`, the folder above, so `claude --resume` here does
+not list it; its id begins `8065051d`).
+
+**Question 54: decided, 1 (left as it is).** Before the question was
+put, the check the review asked for: the reviewer's
+`t03_backdated_loop.py` run with and without a chain. Without one the
+backdated book fills 6 of 6 withdrawn offers; with `chain=True` and the
+chain's fills as the authority it is admitted the same and fills 0 of
+6. So the finalized beats already are the anchor the review's option 2
+would have built. Recorded as THREATS T21, a paragraph in the guide's
+§11.1 and a test of both readings in `tests/test_federation.py`. Seen
+on the way: `beat` is unset by default, so a new installation reads the
+chainless way; T21's residual says so.

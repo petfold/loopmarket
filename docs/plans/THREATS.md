@@ -1,4 +1,4 @@
-# loopmarket — threat register (T1–T19)
+# loopmarket — threat register (T1–T21)
 
 Status: design, 2026-08-07; dated edit 2026-08-21 (T10–T13 imported from
 the factbond mirror per the content-sync rule; T14 added at owner
@@ -10,7 +10,8 @@ changeable only by dated edit. Open here: threshold calibration, the
 announcement-layer spam floor, k-cohort sybil costing, off-chain solver
 side payments, off-protocol subsidies, semantic drift. T15–T19 added by
 dated entry since 2026-09-25 (the latest, T19, biometric linkage at the
-door, 2026-09-29).
+door, 2026-09-29); T20 the same day; T21, a clearing book's own date,
+2026-11-27.
 
 This is the cross-system register both repos gate on. Each entry records
 the attack, its economics with researched numbers, the by-construction
@@ -51,7 +52,7 @@ live, an instrumented tripwire.** P2 blocks specifically on T1/T3
 (the phase↔document map on the repo front page, `../../README.md`).
 
 **Content-sync rule.** Every entry names a primary owner: T1–T3, T7, T8,
-T14–T16 and T18 here; T4–T6, T9–T13 and T17 in
+T14–T16, T18 and T21 here; T4–T6, T9–T13 and T17 in
 `factbond/docs/plans/THREATS.md`. *(Revised 2026-09-28, to stop keeping two
 full copies:)* an entry whose primary is factbond appears here as a short
 stub — the attack in a sentence, loopmarket's own part of the defense,
@@ -620,6 +621,56 @@ no `setAdjudicator` (one contract per adjudicator: what a maker accepted is
 what rules; replacing an adjudicator is a new contract that new
 reservations name). (3) waits for a stake scaled to the claim, when claims
 outgrow a constant one.
+
+## T21 — A clearing book's own date (added 2026-11-27)
+
+**Attack.** A loop record carries its own `found_at`, and nothing outside
+the clearing book that holds it says when the loop was cleared. The fold
+re-checks each loop of a clearing book at that date
+(`BookClearing.recheck`), so that every reader reaches the same answer
+whenever it folds, and it does not ask whether an offer was withdrawn
+since. So anyone can clear a loop on a private copy of the maker books'
+old roots, date it to when the offers stood, and announce the book
+today. Three makers publish a triangle, nothing clears, and all three
+withdraw; Mallory announces a clearing book holding the triangle, dated
+to the day before. Every fold admits it with no rejection, and the six
+withdrawn offers read as filled. The same works for offers whose validity
+ran out unfilled (the 2026-11 review, R3-2 and R2-05).
+
+**Economics.** One announcement. What it buys without a chain: a maker's
+`mine` and `watch` report a fill that no clearing made at the time, and a
+maker who believes it delivers, or seals a handoff, to a counterparty who
+no longer expects it. The counterparties are the loop's own makers, not
+the announcer, so the gain is mischief unless the announcer is one of
+them.
+
+**Defense (by construction, where a chain is configured).** With `beat`
+set, a book's `fill/` records are not the authority on what is filled: an
+offer is filled only once a finalized beat recorded it
+(`OfferRegistry(chain_fills=)`, review item 9), and `watch` seals a
+handoff only then. The backdated book changes nothing there
+(`tests/test_federation.py`,
+`test_a_clearing_books_date_is_its_own_word_without_a_chain`). The order
+of a clearing against a withdrawal is what a chain gives, and nothing
+else does: a reader that remembers what it saw first no longer computes
+the same fold as another reader, and a re-check that refuses a withdrawn
+offer lets a maker undo a real clearing by withdrawing afterwards.
+
+**Residual (decided, Peter 2026-11-27, question 54: left as it is).**
+Without `beat`, a loop's date is the clearing book's word, as its fills
+are. `beat` is unset by default, so an installation that has not set it
+reads this way. On chain, a beat over a withdrawn offer is not something
+the contract can see either; it is the arbitrator's (P3,
+`beat.py`).
+
+**Tripwire.** A loop first seen in a fold whose `found_at` is older than
+a `withdraw/` record of one of its offers that an earlier fold already
+held: `watch` on a machine that stays on has both and can say so. Not
+built.
+
+**Work package.** `P1-federated-book.md` §3 (what a fold believes of a
+clearing book); `docs/USER-GUIDE.md` §11.1 says what a book without
+`beat` trusts.
 
 ## The ten fee/bond rules (by construction)
 

@@ -464,6 +464,37 @@ def test_under_a_chain_a_rival_never_hides_a_broken_book():
     assert not list(prov.items("rival/"))
 
 
+@pytest.mark.parametrize("chain", [False, True])
+def test_a_clearing_books_date_is_its_own_word_without_a_chain(chain):
+    """Question 54 (decided by Peter 2026-11-27: left as it is, THREATS
+    T21). Three makers withdraw a triangle nobody cleared; a clearing book
+    that clears it on the books' old roots, dated to when the offers stood,
+    is admitted by every fold, since a loop is judged at its own date.
+    Without a chain the six withdrawn offers then read as filled. Where a
+    chain decides what is filled the same book fills nothing: only a chain
+    orders a clearing against a withdrawal."""
+    blobs = MemoryBytesStore()
+    books = _maker_books(blobs)
+    stood = {owner: RecordStore.at(book.store.root, blobs) for owner, book in books.items()}
+    for book in books.values():
+        for offer in list(book.offers(include_filled=True)):
+            book.withdraw(offer.offer_id)
+        book.commit()
+    then = Aggregator(lambda: RecordStore(blobs), ontology=ONT)
+    for owner, store in stood.items():
+        then.announce(owner, store)
+    backdated = _cleared(blobs, then.fold().book_root, "mallory")
+    agg = _aggregator(blobs, "agg", books, ["amara", "bruno", "chen"], chain=chain)
+    agg.announce("mallory", backdated.store, role=CLEARING)
+    m = agg.fold()
+    assert not m.provenance_root or not list(RecordStore.at(m.provenance_root, blobs).items("reject/"))
+    folded = OfferRegistry(RecordStore.at(m.book_root, blobs), chain_fills=(lambda offer_id: 0) if chain else None)
+    offers = list(folded.offers(include_filled=True))
+    assert len(offers) == 6 and all(folded.is_withdrawn(o.offer_id) for o in offers)
+    assert len(list(folded.store.keys("loop/"))) == 1
+    assert sum(folded.is_filled(o.offer_id) for o in offers) == (0 if chain else 6)
+
+
 # --------------------------------------------------------------------------- #
 # Review item 9 (decided by Peter 2026-10-10): every reader's fold re-checks
 # each loop of a clearing book against the maker books, as clearing checks it

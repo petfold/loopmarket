@@ -1532,6 +1532,13 @@ and it checks a leg's statements against the register roots the beat pins
 `BeatClearing` (`LegVerifier`, `StatementVerifier`). A contract names its
 predecessors, so offers filled under an earlier one stay filled, and a
 retired one takes no new beat.
+
+Without `beat` (it is unset until you set it), a fill is the word of the
+clearing book that holds it, and so is the loop's date. A clearing book
+can date a loop to before an offer was withdrawn or ran out, and your
+fold then shows that offer filled though nothing cleared it at the time
+(THREATS T21). Only a chain orders a clearing against a withdrawal; set
+`beat` before a fill is worth acting on.
 `docs/plans/proof-fabric.md`, `P2-batch-auction.md` and
 `P3-release-and-reclearing.md` §5a–§5e are the design records.
 
