@@ -558,6 +558,18 @@ class BookClearing:
         reason = self.shared_fault(loop, now=now) or self.balance_fault(loop)
         if reason:
             return reason
+        if any(leg.taken for leg in leg_records):
+            # What the record says beyond its legs is what the legs give:
+            # the id hashes the legs alone, so the key `loop/<id>` is
+            # anyone's to write, and a copy of a cleared loop passed with
+            # any surplus, rates and potentials and displaced the record in
+            # every fold where its book sorted first (the 2026-11 review's
+            # R2-13). A record of the 2026-08 shape names no quantities and
+            # carries none of these.
+            derived = LoopProposal(loop, "", "", "", 0, pinned).to_record()
+            for key in ("v", "surplus", "nodes", "legs", "potentials"):
+                if record.get(key) != derived[key]:
+                    return f"its {key} is not what its legs give"
         if written is not None:
             if all(not leg.taken for leg in leg_records):
                 # a loop of the 2026-08 shape: its offers filled whole, by name

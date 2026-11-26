@@ -107,6 +107,15 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **A copy of a cleared loop cannot restate what its legs give** (the
+  2026-11 review's R2-13). A loop's id hashes its legs alone, so anyone
+  can write `loop/<id>`: a second clearing book that copied a cleared
+  loop's legs and fills passed the fold's re-check whatever its record
+  said of surplus, rates and potentials, and displaced the honest record
+  in every fold where its owner sorted first. The re-check now holds a
+  record's `surplus`, `nodes`, `legs` and `potentials` to what the legs
+  give and rejects one that differs.
+
 - **A loop is cleared only if it holds at the time it names** (the
   2026-11 review's R2-05). `BookClearing.submit` judges a proposal at
   its own clock and wrote the proposal's `found_at` into the record

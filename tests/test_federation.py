@@ -632,6 +632,42 @@ def test_a_loop_over_offers_pinned_to_another_catalogue_is_refused_and_rejected(
     assert not list(fresh.store.keys("fill/"))
 
 
+@pytest.mark.parametrize("copier", ["0-mallory", "zz-mallory"])
+def test_a_copy_of_a_cleared_loop_cannot_restate_what_its_legs_give(copier):
+    """The 2026-11 review's R2-13. A loop's id hashes its legs alone, so
+    `loop/<id>` is anyone's to write: a second clearing book copying a
+    cleared loop's legs and fills passed the re-check whatever else its
+    record said, and where its owner sorted first, every fold kept its
+    record: a surplus of 999, rates and potentials from nowhere, which the
+    prompt prints. The re-check now holds the record's surplus, nodes,
+    legs and potentials to what its legs give, and the copy is rejected
+    wherever its owner sorts. (A copy that changes only the solver's name
+    or the time is still a valid record of the same loop: question 69.)"""
+    blobs = MemoryBytesStore()
+    books = _maker_books(blobs)
+    makers = ["amara", "bruno", "chen"]
+    honest = _cleared(blobs, _aggregator(blobs, "agg", books, makers).fold().book_root, "honest-solver")
+    (key,) = honest.store.keys("loop/")
+    record = honest.store.get(key)
+    forged = {**record, "solver": "mallory", "surplus": "999",
+              "potentials": {maker: "7" for maker in record["potentials"]},
+              "legs": [{**leg, "rate": "123456789"} for leg in record["legs"]]}
+    for change, field in (({"surplus": "999"}, "surplus"), ({"nodes": list(reversed(record["nodes"]))}, "nodes"),
+                          ({"potentials": forged["potentials"]}, "potentials"), ({"legs": forged["legs"]}, "legs"),
+                          ({"v": 2}, "v"), (forged, "surplus")):
+        copy = OfferRegistry(RecordStore(blobs))
+        for fill, value in honest.store.items("fill/"):
+            copy.store.put(fill, value)
+        copy.store.put(key, {**record, **change})
+        copy.store.commit()
+        agg = _aggregator(blobs, "agg", books, makers)
+        agg.announce("clearing-0", honest.store, role=CLEARING)
+        agg.announce(copier, copy.store, role=CLEARING)
+        m = agg.fold()
+        assert _rejections(m, blobs) == {f"{copier}/{key}": f"its {field} is not what its legs give"}
+        assert _open(m, blobs).store.get(key) == record
+
+
 # --------------------------------------------------------------------------- #
 # Review item 9 (decided by Peter 2026-10-10): every reader's fold re-checks
 # each loop of a clearing book against the maker books, as clearing checks it
