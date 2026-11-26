@@ -107,6 +107,23 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **Three `loop setup` defects** (the 2026-11 review's R5b-10, R5b-11
+  and R5b-13).
+  - Setting up again with another choice of ontology filled the
+    catalogue into the store already there: "core" after "core with
+    physics" still held physics, under a root nobody else pins, and
+    setup said "done". The catalogue is now built afresh beside an
+    existing store, which is kept under a dated name when it differs.
+  - "A key of loop's own … separate from the node" kept the configured
+    key when an earlier run had chosen the node's key; a new key is made
+    in that case.
+  - The dated copy of Bee's `config.yaml` that setup keeps before adding
+    an address to the withdrawal whitelist was created with the umask's
+    mode, though the file holds the node's keystore password. It is
+    0600. An address already listed is not added again, a trailing
+    comment and a block list's own indentation are kept, and a list
+    written over several lines is refused with what to add.
+
 - **`watch` reads every loop of an offer, and under a chain only what a
   beat recorded** (the 2026-11 review's R5b-6, R5b-7 and the second half
   of R5b-2). `watch` read a filled offer by the first of its loops:

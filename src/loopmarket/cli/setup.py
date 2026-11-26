@@ -191,27 +191,43 @@ def whitelist_address(path: str, address: str) -> str:
     with open(path, encoding="utf-8") as fh:
         lines = fh.read().splitlines()
     key = "withdrawal-addresses-whitelist:"
-    copy = f"{path}.before-loop-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}"
-    with open(copy, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(lines) + "\n")
-    for i, line in enumerate(lines):
-        if line.startswith(key):
-            value = line[len(key):].strip()
-            if value in ("", "[]", "null", "~"):
-                if value == "" and i + 1 < len(lines) and lines[i + 1].lstrip().startswith("- "):
-                    lines.insert(i + 1, f"  - {address}")     # a block list follows
-                else:
-                    lines[i] = f"{key} [{address}]"
-            elif value.startswith("[") and value.endswith("]"):
-                inner = value[1:-1].strip()
-                lines[i] = f"{key} [{inner + ', ' if inner else ''}{address}]"
-            else:
-                lines[i] = f"{key} [{value}, {address}]"
-            break
+    at = next((i for i, line in enumerate(lines) if line.startswith(key)), None)
+    after = list(lines)
+    if at is None:
+        after.append(f"{key} [{address}]")
     else:
-        lines.append(f"{key} [{address}]")
-    with open(path, "w", encoding="utf-8") as fh:
+        value, hash_, comment = lines[at][len(key):].partition(" #")
+        value, comment = value.strip(), (hash_ + comment if hash_ else "")
+        block = []                                    # the items of a block list under the key
+        for line in lines[at + 1:]:
+            if not line.lstrip().startswith("- "):
+                break
+            block.append(line)
+        listed = [item.strip().strip("'\"") for item in value.strip("[]").split(",")] if value.startswith("[") \
+            else [line.lstrip()[2:].split(" #")[0].strip().strip("'\"") for line in block]
+        if address.lower() in (item.lower() for item in listed):
+            return ""                                 # listed already: nothing to add, nothing to copy
+        if value == "" and block:
+            indent = block[0][:len(block[0]) - len(block[0].lstrip())]
+            after.insert(at + 1, f"{indent}- {address}")    # as the list's own items are indented
+        elif value in ("", "[]", "null", "~"):
+            after[at] = f"{key} [{address}]{comment}"
+        elif value.startswith("[") and value.endswith("]"):
+            inner = value[1:-1].strip()
+            after[at] = f"{key} [{inner + ', ' if inner else ''}{address}]{comment}"
+        elif value.startswith("["):
+            raise ValueError(f"{path}: the list under `{key}` runs over several lines, a form loop does not "
+                             f"edit; add `{address}` to it yourself")
+        else:
+            after[at] = f"{key} [{value}, {address}]{comment}"
+    # The copy is the node's whole config, its keystore password among it:
+    # made with the mode the umask gave, any local user could read what
+    # the file itself (0600) keeps from them (the 2026-11 review's R5b-13).
+    copy = f"{path}.before-loop-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}"
+    with os.fdopen(os.open(copy, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(after) + "\n")
     return copy
 
 
@@ -264,14 +280,35 @@ def build_catalogue(spec: str, packs=DEFAULT_PACKS) -> str:
     The same on every machine, so the root is too; returns it. Operators,
     options and item heads are left out: their names (`transport`,
     `storage`, `option`, `item`) are everyday words in `core`."""
+    import shutil
+
     import ontodag
 
     from ..ontology import Ontology
 
-    store = ontodag.open(spec)
-    fill_catalogue(store.dag, packs)
-    store.save()
-    return Ontology(store.dag).root
+    def built(at: str) -> str:
+        store = ontodag.open(at)
+        fill_catalogue(store.dag, packs)
+        store.save()
+        return Ontology(store.dag).root
+
+    path = os.path.abspath(os.path.expanduser(spec[3:])) if spec.startswith("rs:") else None
+    if path is None or not os.path.exists(path):
+        return built(spec)
+    # A store is already there. Filled again in place it kept what an
+    # earlier choice had put into it: "core" after "core with physics"
+    # still held physics, under a root no default user pins, and setup said
+    # "done" (the 2026-11 review's R5b-10). Built afresh beside it instead;
+    # the old one is kept when it differs, and stays when it is the same.
+    fresh = f"{path}.building"
+    shutil.rmtree(fresh, ignore_errors=True)
+    root = built(f"rs:{fresh}")
+    if Ontology(ontodag.open(spec).dag).root == root:
+        shutil.rmtree(fresh)
+        return root
+    os.replace(path, f"{path}.before-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}")
+    os.replace(fresh, path)
+    return root
 
 
 def fill_catalogue(dag, packs=DEFAULT_PACKS):
@@ -355,11 +392,16 @@ def run_setup(out, *, defaults: bool = False, read=None) -> dict:
                                     f"already funded; loop then holds the node's key"))
         identity = d.choose("2. Your identity: the key your offers are signed with and "
                             "your book is owned by.", options, default_id)
+        from ..sigs import maker_address
         if identity == "node":
             key = node_key(bee_config(), node["address"])
         else:
-            key = cfg.get("bee_signer") or "0x" + secrets.token_hex(32)
-        from ..sigs import maker_address
+            # a key of loop's own: the one already configured, unless that
+            # is the node's (chosen in an earlier run), which "separate from
+            # the node" is not
+            key = cfg.get("bee_signer") or ""
+            if not key or maker_address(key).lower() == str(node["address"]).lower():
+                key = "0x" + secrets.token_hex(32)
         address = maker_address(key)
         cfg["bee_signer"] = key
         cfg.pop("maker", None)
@@ -473,9 +515,16 @@ def _fund(d: Dialog, node: dict, address: str, chosen: dict) -> None:
                 if not path or not d.yes(f"   Add {address} to the list in {path}? "
                                          f"(a copy of the file is kept)", False):
                     break
-                copy = whitelist_address(path, address)
-                d.say(f"   added (the old file is {copy}). Restart your node now (in "
-                      f"Swarm Desktop: quit and open it again).")
+                try:
+                    copy = whitelist_address(path, address)
+                except ValueError as exc:
+                    d.say(f"   {exc}")
+                    break
+                if not copy:
+                    d.say("   it is listed there already; the node may not have been restarted since")
+                else:
+                    d.say(f"   added (the old file is {copy}).")
+                d.say("   Restart your node now (in Swarm Desktop: quit and open it again).")
                 d.ask("   Press Enter when it is running again", "")
                 if node_status(node["api"]) is None:
                     d.say("   the node does not answer yet")

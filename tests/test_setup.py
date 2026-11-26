@@ -161,3 +161,97 @@ def test_the_nodes_key_is_read_from_its_key_file_with_its_password(tmp_path):
     assert setup.node_key(str(config), acct.address) == "0x" + bytes(acct.key).hex()
     with pytest.raises(ValueError, match="not the key of"):
         setup.node_key(str(config), "0x" + "00" * 20)
+
+
+def test_building_the_catalogue_again_gives_the_catalogue_asked_for(tmp_path):
+    """The 2026-11 review's R5b-10. `loop setup` filled the catalogue into
+    the store that was there: after a first run with a domain pack, a
+    second run asking for plain core left the pack in, under a root no
+    default user pins, and said "done". The catalogue is built afresh
+    beside the old store, which is kept when it differs."""
+    import ontodag
+    spec = f"rs:{tmp_path / 'catalogue'}"
+    plain = setup.build_catalogue(spec, ())                      # prelude and loop's markers only: fast
+    store = ontodag.open(spec)
+    store.dag.put("left-by-an-earlier-choice", [])               # what another pack would have added
+    store.save()
+    from loopmarket import Ontology
+    assert Ontology(ontodag.open(spec).dag).root != plain
+    assert setup.build_catalogue(spec, ()) == plain
+    assert Ontology(ontodag.open(spec).dag).root == plain
+    kept = [p for p in tmp_path.iterdir() if p.name.startswith("catalogue.before-")]
+    assert len(kept) == 1 and "left-by-an-earlier-choice" in ontodag.open(f"rs:{kept[0]}").dag.nodes
+    assert setup.build_catalogue(spec, ()) == plain              # the same again: nothing moved aside
+    assert sorted(p.name for p in tmp_path.iterdir() if p.name.startswith("catalogue")) == \
+        ["catalogue", kept[0].name]
+
+
+def test_a_key_of_loops_own_is_never_the_nodes_key(fresh, monkeypatch, tmp_path):
+    """The 2026-11 review's R5b-11. A first setup chose the node's key as
+    the identity. A second chose "a key of loop's own … separate from the
+    node", and setup kept the configured key, which was the node's, and
+    showed the node's address as "your address"."""
+    pytest.importorskip("coincurve", reason="a key needs the sig extra")
+    import secrets
+    from loopmarket.sigs import maker_address
+    node_key = "0x" + secrets.token_hex(32)
+    node = fake_node(address=maker_address(node_key), batches=[])
+    monkeypatch.setenv("LOOP_REGISTRY", "memory:setup-own-key")
+    monkeypatch.setattr(setup, "node_status", lambda api: node)
+    monkeypatch.setattr(setup, "xdai_balance", lambda address, rpc=None: 0)
+    monkeypatch.setattr(setup, "bee_config", lambda: str(tmp_path / "bee.yaml"))
+    monkeypatch.setattr(setup, "node_key", lambda path, address: node_key)
+    monkeypatch.setattr(setup, "DEFAULT_PACKS", ())
+    for step in ("_postage", "_fund", "_announce"):               # the identity step is what is asked here
+        monkeypatch.setattr(setup, step, lambda *a, **k: None)
+
+    def run(identity):
+        given = iter(["1", identity])
+        return setup.run_setup(io.StringIO(), read=lambda prompt: next(given, ""))
+
+    first = run("2")
+    assert first["identity"] == "node" and first["address"] == node["address"]
+    second = run("1")
+    assert second["identity"] == "own" and second["address"] != node["address"]
+    third = run("1")                                             # and loop's own key, once made, is kept
+    assert third["address"] == second["address"]
+
+
+def test_the_copy_of_bees_config_is_private_and_the_list_is_edited_as_it_is_written(tmp_path):
+    """The 2026-11 review's R5b-13. Bee's config is 0600 and holds the
+    password of the node's key file. The dated copy setup keeps was made
+    with the umask's mode, so any local user could read that password. It
+    is 0600 now. And the smaller things beside it: an address already
+    listed is not listed twice, a trailing comment stays a comment, a
+    block list keeps its own indentation, and a list loop cannot edit is
+    refused with what to add."""
+    def config(text):
+        path = tmp_path / "config.yaml"
+        path.write_text(text)
+        os.chmod(path, 0o600)
+        for old in tmp_path.glob("config.yaml.before-loop-*"):
+            old.unlink()
+        return path
+
+    previous = os.umask(0o022)
+    try:
+        path = config("password: s3cret\nwithdrawal-addresses-whitelist: [0xB]\n")
+        copy = setup.whitelist_address(str(path), "0xA")
+    finally:
+        os.umask(previous)
+    assert oct(os.stat(copy).st_mode & 0o777) == "0o600" and "s3cret" in open(copy).read()
+    assert oct(os.stat(path).st_mode & 0o777) == "0o600"
+    for text in ("withdrawal-addresses-whitelist: [0xB, 0xA]\n", "withdrawal-addresses-whitelist:\n  - 0xa\n"):
+        path = config(text)
+        assert setup.whitelist_address(str(path), "0xA") == "" and path.read_text() == text
+        assert not list(tmp_path.glob("config.yaml.before-loop-*"))
+    path = config("withdrawal-addresses-whitelist: [] # none yet\n")
+    setup.whitelist_address(str(path), "0xA")
+    assert path.read_text() == "withdrawal-addresses-whitelist: [0xA] # none yet\n"
+    path = config("withdrawal-addresses-whitelist:\n- 0xB\npassword: x\n")
+    setup.whitelist_address(str(path), "0xA")
+    assert path.read_text().splitlines() == ["withdrawal-addresses-whitelist:", "- 0xA", "- 0xB", "password: x"]
+    path = config("withdrawal-addresses-whitelist: [0xB,\n  0xC]\n")
+    with pytest.raises(ValueError, match="add `0xA` to it yourself"):
+        setup.whitelist_address(str(path), "0xA")
+    assert path.read_text() == "withdrawal-addresses-whitelist: [0xB,\n  0xC]\n"
