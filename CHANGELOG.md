@@ -107,6 +107,14 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **A second `loop commit` in a beat leaves the first one's salt** (the
+  2026-11 review's R5b-8). `commit` keeps the sealed bundle and its
+  salt, then sends the commitment. A second `commit` in the same beat
+  was refused by the sealed beat only after it had overwritten the kept
+  salt, so `reveal` failed and the solver was out of the beat it had
+  committed to. The second commit is now refused first, and a
+  commitment the beat refuses keeps no file.
+
 - **No listing and no error line prints a key or an RPC URL** (the
   2026-11 review's R5b-14). An RPC URL can carry a provider's key
   (`https://host/v2/KEY`). `loop set` and `loop status` printed

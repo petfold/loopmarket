@@ -99,10 +99,24 @@ def cmd_commit(args, session, out):
                  for loop in loops]
     data = bundle_bytes(proposals)
     commitment, salt = seal(data)
-    os.makedirs(os.path.dirname(_sealed_path(beat)), exist_ok=True)
-    _write_json(_sealed_path(beat), {"beat": beat, "root": root, "proposal": data.hex(),
-                                     "salt": salt.hex(), "loops": [p.circulation.loop_id for p in proposals]})
-    sealed.commit(commitment)
+    path = _sealed_path(beat)
+    if os.path.exists(path):
+        # One commitment per solver per beat. The bundle and its salt are
+        # kept before the commitment is sent (so a crash between the two
+        # loses nothing), and a second `commit` in the beat wrote a fresh
+        # salt over the kept one before the beat refused it: the accepted
+        # commitment could no longer be revealed (the 2026-11 review's
+        # R5b-8).
+        raise ValueError(f"this home has already sealed a bundle for beat {beat}: `loop reveal` opens it "
+                         f"once the reveal phase begins")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    _write_json(path, {"beat": beat, "root": root, "proposal": data.hex(),
+                       "salt": salt.hex(), "loops": [p.circulation.loop_id for p in proposals]})
+    try:
+        sealed.commit(commitment)
+    except Exception:
+        os.remove(path)                 # nothing was committed, so nothing is kept: `commit` may be tried again
+        raise
     for loop in loops:
         _print_loop(loop, fold, out)
     print(f"committed beat {beat}: {len(loops)} loop(s) on root {root[:16]}…, "

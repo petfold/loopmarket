@@ -1631,6 +1631,41 @@ def test_an_offer_filled_in_another_book_is_filled_for_its_maker_too(env, tmp_pa
     assert amara.session.book.is_withdrawn(spare)
 
 
+def test_a_second_commit_in_a_beat_leaves_the_first_ones_salt(env, monkeypatch):
+    """The 2026-11 review's R5b-8. `loop commit` keeps the sealed bundle
+    and its salt, then sends the commitment. A second `commit` in the same
+    beat was refused by the sealed beat, after it had written a fresh salt
+    over the kept one: `reveal` then failed with "not the committed
+    proposal", and the solver was out of the beat. The second commit is
+    refused before anything is written; one that the beat itself refuses
+    keeps nothing and may be tried again."""
+    import json
+    monkeypatch.setenv("LOOP_CATALOGUE", TRIANGLE_OD)
+    monkeypatch.setenv("LOOP_AUCTION", "memory:")
+    monkeypatch.setattr(cli.clients, "_MEMORY_SEALED", None)
+    run = Runner()
+    for maker, lines in (("amara", (("give", "piano-lesson", "100"), ("want", "produce", "local", "weekly", "104"))),
+                         ("bruno", (("give", "vegetable-box", "50"), ("want", "bicycle-repair", "52"))),
+                         ("chen", (("give", "bicycle-repair", "80"), ("want", "music-lesson", "83")))):
+        monkeypatch.setenv("LOOP_MAKER", maker)
+        for line in lines:
+            run.ok(*line)
+    kept = os.path.join(os.environ["LOOP_HOME"], "sealed", "0.json")
+    sealed = cli.clients._sealed_client(run.session)
+    real_commit = sealed.commit
+    monkeypatch.setattr(sealed, "commit", lambda commitment: (_ for _ in ()).throw(ValueError("the node is down")))
+    code, _out, err = run("commit")
+    assert code == 1 and "the node is down" in err and not os.path.exists(kept)       # refused: nothing kept
+    monkeypatch.setattr(sealed, "commit", real_commit)
+    assert "committed beat 0" in run.ok("commit")
+    salt = json.load(open(kept, encoding="utf-8"))["salt"]
+    code, _out, err = run("commit")
+    assert code == 1 and "already sealed a bundle for beat 0" in err
+    assert json.load(open(kept, encoding="utf-8"))["salt"] == salt
+    sealed.mine(5)                                                    # the reveal phase
+    assert "revealed beat 0: 1 loop(s)" in run.ok("reveal")
+
+
 def test_two_makers_under_one_swarm_topic_see_each_other(env, tmp_path, monkeypatch):
     """A book is mine when the announcement is mine: its owner is my
     identity and its book my spec. Another maker's book under the same
