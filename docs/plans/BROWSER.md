@@ -24,9 +24,9 @@ This document records what is loopmarket's own.
 
 ## 1. What runs as it is
 
-- **The core should install.** Its base dependencies are ontodag and
-  recordstore, both pure Python, so loopmarket should install under Pyodide
-  with micropip. Not tried yet.
+- **The core installs.** Its base dependencies are ontodag and
+  recordstore, both pure Python; the page loads the three wheels
+  `build.py` makes (`py.loadPackage`), with no extra.
 - **The computation is plain Python:** matching, loops, clearing and the
   solver. Expect it to run slower than natively.
 - **So is the command dispatcher,** so a console page like ontodag's
@@ -227,15 +227,17 @@ Peter asked for writing from the page, "similarly" to ontodag's Publish
 
 In the page:
 - **Prepare** makes the offer from a line with loop's own code
-  (`MakerBook.prepare`, `cli.entry.offer_from_line`, the book standing in
-  for loop's session) and shows loop's approval block.
+  (`MakerBook.prepare`, `cli.entry.offer_and_notes`, the book standing in
+  for loop's session) and shows loop's approval block with its notes
+  under it, among them that a price was reused from an earlier offer.
 - **The catalogue pin:** matching refuses mixed and different pins, so
   the page builds the default catalogue (`fill_catalogue`) committed over
   a memory store. Its root then equals the one `loop setup`'s `rs:`
-  catalogue has, `55b9805e…` with prelude 5 and core v13 (equal
-  knowledge, equal root; measured natively, 3.7 s against 4.6 s for the
-  `rs:` store). A test has an offer made by the page meet one made with
-  loop's API under that pin.
+  catalogue has: `ea5f06c5…` with core v14 under ontodag 0.35
+  (`55b9805e…` with core v13 under 0.34, which the published page still
+  builds). Equal knowledge, equal root; measured natively, 3.7 s against
+  4.6 s for the `rs:` store. A test has an offer made by the page meet
+  one made with loop's API under that pin.
 - **Publish** signs the offer id with the key (`Key.signHash` in
   `publish.js`: r, s and v as 0 or 1, byte for byte what loop's signer
   writes, pinned by ontodag's test vector).
@@ -247,8 +249,15 @@ In the page:
     install under Pyodide.
   - **The page** then uploads the staged blobs, waits until all are
     retrievable, writes the feed update and reads it back.
+  - **Only then** does Python take the change as the maker's book
+    (`MakerBook.confirm(root)`). An upload or a feed write that fails
+    leaves the prepared offer to publish again, and the next line's nonce
+    and price memory read the book the feed holds.
 - **Withdraw** goes the same way. Your open offers are listed from the
   book, and **Read my book** brings in what another device published.
+- **One change at a time:** the key and its topic are read once when a
+  change starts, and a key cannot be made or opened, nor the book read,
+  until it has reached the feed or failed.
 
 Checked:
 - **`tests/test_browser.py`:**
@@ -256,6 +265,13 @@ Checked:
   - the errors;
   - a signature refused by the recovery;
   - the catalogue pin and a match under it.
+- **`browser/check.py --publish`,** on Freedom's path (2026-11-27): the
+  stand-in takes the page's writes as Freedom would and keeps them in
+  memory, so nothing is uploaded. One feed update is declined: the page
+  says so, its Python holds no offer, and the second press publishes;
+  the book is read back natively from what the stand-in holds; a line
+  with no price shows the reused price's note; withdrawn. In both
+  bridges.
 - **`browser/check.py --url … --publish`,** through Swarm Desktop's node
   under a throwaway key (2026-10-14):
   - published in 17 s (feed update 0), read back natively with the right
@@ -306,7 +322,8 @@ asks the person to confirm each chunk unless they let the site always
 publish. The book is the same `swarm:loop-<address>` as through a node,
 so a maker is one maker in both. Announcing was never the node's: it is a
 transaction from the key. Checked in ontodag (`test_freedom.mjs`, against
-a stand-in written from Freedom's source, and bee-js); not yet in a real
+a stand-in written from Freedom's source, and bee-js) and here in
+Chromium against `check.py`'s stand-in; not yet in a real
 Freedom, which needs its nightly of 2026-11-12 or the release after
 0.8.8 and a Freedom node with postage. The page behind `loopmarket.gwei`
 gets it with its next feed update.

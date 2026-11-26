@@ -1,4 +1,4 @@
-"""loopmarket in a browser: what the read-only page asks (docs/plans/BROWSER.md).
+"""loopmarket in a browser: what the page asks (docs/plans/BROWSER.md).
 
 The page (`browser/` in this repository) runs under Pyodide. Its JavaScript
 finds the books announced on the registry on Gnosis and each book's newest
@@ -7,7 +7,8 @@ and hands them here; this module folds them with loopmarket's own
 `Aggregator`, as `loop fold` does, and answers as JSON text, so nothing but
 strings crosses into JavaScript. Blobs are read through ontodag's
 `JsBytesStore`, so a chunk the page could not fetch, or one that did not
-match its address, is an error and never an empty book.
+match its address, is an error and never an empty book: the fold leaves
+that book out and says why, and fails when no book at all could be read.
 
 Read-only: clearing books are not folded here, since re-checking their
 loops needs the catalogue the page does not load; the page says which.
@@ -179,12 +180,27 @@ class SavedSearches:
 
     @classmethod
     def from_text(cls, text: str, name: str = "searches.json"):
-        data = json.loads(text)
+        """The searches a file holds. Any file a person may pick: one that
+        is not this format, or holds a search that does not read, is a
+        `ValueError` saying so, which the page shows."""
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = None
         if not isinstance(data, dict) or data.get("format") != cls.FORMAT:
             raise ValueError(f"{name} is not a file of saved searches")
-        searches = [{"name": str(s["name"]), "categories": str(s["categories"]),
-                     "seen": [str(i) for i in s.get("seen", [])]}
-                    for s in data.get("searches", [])]
+        listed = data.get("searches", [])
+        if not isinstance(listed, list):
+            raise ValueError(f"{name}: its searches are not a list")
+        searches = []
+        for n, s in enumerate(listed, 1):
+            seen = s.get("seen", []) if isinstance(s, dict) else None
+            if not (isinstance(s, dict) and isinstance(s.get("name"), str)
+                    and isinstance(s.get("categories"), str)
+                    and isinstance(seen, list) and all(isinstance(i, str) for i in seen)):
+                raise ValueError(f"{name}: search {n} does not read (a name and categories as text, "
+                                 f"and the offers seen as a list of ids)")
+            searches.append({"name": s["name"], "categories": s["categories"], "seen": list(seen)})
         return cls(searches, name)
 
     def text(self) -> str:
@@ -264,6 +280,11 @@ class MakerBook:
     before it moves the feed. `withdraw` goes the same way. Nothing is
     queued: an offer means something only from when it is published.
 
+    Neither changes what this object takes the maker's book to be: the
+    upload or the feed may still fail, and then the book is what it was
+    and the prepared offer is still prepared. `confirm(root)`, called once
+    the feed reads back the new root, takes the change.
+
     The book is the one `loop setup` names for this key,
     `swarm:loop-<the address's first 8 hex digits>` (`topic`). Every answer
     is JSON text. `recover(offer_id, signature)`, the address a signature
@@ -281,6 +302,7 @@ class MakerBook:
         self._recover = recover
         self.book = OfferRegistry(RecordStore(MemoryBytesStore()))
         self._pending = {}
+        self._staged = None                 # (root, book, the offer it publishes): waiting for its feed
 
     @property
     def now(self) -> int:
@@ -309,17 +331,20 @@ class MakerBook:
 
     def prepare(self, line: str) -> str:
         """The offer a line makes, not yet published: its id (what the page
-        signs) and the approval block `loop` prints."""
-        from .cli.entry import offer_from_line
+        signs) and the approval block `loop` prints, with its notes under it
+        (`notes` lists them): a price taken from an earlier offer is a
+        number the person did not type, and approves only by seeing it."""
+        from .cli.entry import note_line, offer_and_notes
         from .cli.render import render_offer
         try:
-            offer = offer_from_line(line, self)
+            offer, notes = offer_and_notes(line, self)
         except ValueError as e:
             return json.dumps({"error": str(e)})
         if offer.maker != self.maker:
             return json.dumps({"error": f"the offer's maker is {offer.maker}, not {self.maker}"})
         self._pending[offer.offer_id] = offer
-        return json.dumps({"id": offer.offer_id, "kind": offer.kind, "block": render_offer(offer)})
+        block = "\n".join([render_offer(offer)] + [note_line(n) for n in notes])
+        return json.dumps({"id": offer.offer_id, "kind": offer.kind, "block": block, "notes": notes})
 
     def publish(self, offer_id: str, signature: str, feed_root: str | None, blobs) -> str:
         """Publish a prepared offer with the maker's signature over its id:
@@ -335,8 +360,7 @@ class MakerBook:
         except ValueError as e:
             return json.dumps({"error": f"not published: {e}"})
         root = book.commit()
-        self.book = book
-        self._pending.pop(offer_id, None)
+        self._staged = (root, book, offer_id)
         return json.dumps({"root": root, "id": oid, "mine": self._mine(book, self.now)})
 
     def withdraw(self, offer_id: str, feed_root: str | None, blobs) -> str:
@@ -355,8 +379,23 @@ class MakerBook:
             return json.dumps({"error": f"{offer_id[:12]} is already withdrawn"})
         book.withdraw(offer_id)
         root = book.commit()
-        self.book = book
+        self._staged = (root, book, None)
         return json.dumps({"root": root, "withdrawn": offer_id, "mine": self._mine(book, self.now)})
+
+    def confirm(self, root: str) -> str:
+        """The feed reads back `root`: the change `publish` or `withdraw`
+        staged under it is the maker's book from now, and the offer it
+        published is no longer waiting. Until then nothing is taken, so a
+        failed upload leaves the prepared offer to publish again and the
+        next line's nonce and price memory reading the book the feed holds."""
+        staged = self._staged
+        if staged is None or staged[0] != root:
+            return json.dumps({"error": f"no change is waiting under the root {str(root)[:12]}"})
+        _root, book, published = staged
+        self.book = book
+        self._staged = None
+        self._pending.pop(published, None)
+        return json.dumps({"root": root, "mine": self._mine(book, self.now)})
 
     def fetch(self, feed_root: str | None, blobs) -> str:
         """The book as its feed holds it: the maker's open offers, and what

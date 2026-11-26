@@ -1,4 +1,4 @@
-"""Assemble loopmarket's read-only page into browser/dist/, and publish it.
+"""Assemble loopmarket's page into browser/dist/, and publish it.
 
     python3 browser/build.py                       # dist/ only
     python3 browser/build.py --publish --batch ID  # and upload it to Swarm

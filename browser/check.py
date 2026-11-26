@@ -1,20 +1,30 @@
-"""End-to-end check of loopmarket's read-only page, outside the suite:
-Playwright's Chromium runs the page from browser/dist/ through a stand-in
-for Freedom Browser's window.swarm answered from a real Bee node, and reads
-the registry on Gnosis from the public RPC, as the page does outside
-Freedom. Its offers are compared with the same fold computed natively:
-the standing announcements through web3, each book's root through
-recordstore's SwarmFeedPointer, the books through BeeBytesStore.
+"""End-to-end check of loopmarket's page, outside the suite: Playwright's
+Chromium runs the page from browser/dist/ through a stand-in for Freedom
+Browser's window.swarm answered from a real Bee node, and reads the
+registry on Gnosis from the public RPC, as the page does outside Freedom.
+Its offers are compared with the same fold computed natively: the standing
+announcements through web3, each book's root through recordstore's
+SwarmFeedPointer, the books through BeeBytesStore.
 
     python3 browser/build.py && python3 browser/check.py
+    python3 browser/check.py --publish                              # and make an offer, written nowhere
     python3 browser/check.py --url http://localhost:1633/bzz/REF/   # served by the node
-    python3 browser/check.py --url ... --publish --batch ID         # and make an offer
+    python3 browser/check.py --url ... --publish                    # and make an offer on Swarm
 
-`--publish` (through the node only) makes an offer in the page under a
-throwaway key, as `loop give` would, publishes it into the key's book, reads
-the book back natively (SwarmFeedPointer, BeeBytesStore) and checks the
-offer, its signature and its catalogue pin, then withdraws it in the page
-and checks that too. The key is never printed.
+`--publish` makes an offer in the page under a throwaway key, as `loop
+give` would, publishes it into the key's book, reads the book back natively
+and checks the offer, its signature and its catalogue pin, then withdraws
+it in the page and checks that too. The key is never printed.
+
+- On Freedom's path (no `--url`) the stand-in takes the page's writes as
+  Freedom would (`swarm_publishChunk`, `swarm_publishSingleOwnerChunk`) and
+  keeps them in memory: nothing is uploaded, no postage is used, and the
+  book is read back from what the stand-in holds. It also declines one
+  write halfway through the first publish, and checks that the page then
+  holds no offer nobody can see and publishes on the second press.
+- With `--url` the page writes through the node, paid from the batch the
+  page chooses (its first), and the book is read back from Swarm
+  (SwarmFeedPointer, BeeBytesStore).
 
 Needs a Bee node (BEE_API, default localhost:1633) that can reach the
 announced books, the `chain` extra (web3) for the native side, and
@@ -43,7 +53,14 @@ FREEDOM_STANDIN = """
 window.swarm = {
   isFreedomBrowser: true,
   async request({ method, params }) {
-    const r = await window.__standin(method, params || {});
+    params = { ...(params || {}) };
+    if (params.data instanceof Uint8Array) {             // bytes cross to the stand-in as base64
+      let text = "";
+      for (const b of params.data) text += String.fromCharCode(b);
+      params.data = btoa(text);
+    }
+    if (typeof params.span === "bigint") params.span = params.span.toString();
+    const r = await window.__standin(method, params);
     if (r.error) { const e = new Error(r.error.message); e.code = r.error.code; e.data = r.error.data; throw e; }
     return r.result;
   },
@@ -75,15 +92,58 @@ def _span(raw):
     return value if value <= 2**53 - 1 else str(value)
 
 
+#: What the page published through the stand-in, by address: a chunk's wire
+#: form (span and payload; for a single-owner chunk its identifier and
+#: signature before them). Kept here and never sent to the node, so the
+#: Freedom write path is checked with no postage and nothing left on Swarm.
+#: Reads look here first.
+WRITTEN = {}
+
+#: Writes to decline, by method, counted down: a prompt the person answers
+#: no, halfway through a publish.
+DECLINE = {}
+
+
+def _chunk(address):
+    """A chunk's wire form (status, bytes): what the page published here, or the node's."""
+    if address in WRITTEN:
+        return 200, WRITTEN[address]
+    status, wire, _ = bee(f"/chunks/{address}")
+    return status, wire
+
+
 def standin(calls, method, params):
     """Freedom's provider answered from the node, with Freedom's result
-    shapes and error reasons (swarm-provider-ipc.js, chunk-service.js)."""
-    from swarmfs.bmt import keccak256
+    shapes and error reasons (swarm-provider-ipc.js, chunk-service.js).
+    What the page publishes is taken as Freedom's node takes it, each
+    address computed here, and kept in `WRITTEN`."""
+    from swarmfs.bmt import chunk_address, keccak256
+    from swarmfs.feeds import verify_soc
     calls[method] = calls.get(method, 0) + 1
     if method == "swarm_requestAccess":
         return {"result": {"connected": True}}
+    if method == "swarm_getCapabilities":
+        return {"result": {"extensions": {"pageSignedSingleOwnerChunks": True}}}
+    if method in ("swarm_publishChunk", "swarm_publishSingleOwnerChunk"):
+        if DECLINE.get(method):
+            DECLINE[method] -= 1
+            return {"error": {"code": 4001, "message": "User rejected the request"}}
+        cac = int(params["span"]).to_bytes(8, "little") + base64.b64decode(params["data"])
+        if method == "swarm_publishChunk":
+            address, wire = chunk_address(cac), cac
+        else:
+            owner = bytes.fromhex(params["owner"].removeprefix("0x"))
+            identifier = bytes.fromhex(params["identifier"].removeprefix("0x"))
+            wire = identifier + bytes.fromhex(params["signature"].removeprefix("0x")) + cac
+            address = keccak256(identifier + owner)
+            try:
+                verify_soc(wire, owner, address)          # as a node checks an upload
+            except OSError as exc:
+                return {"error": {"code": -32602, "message": str(exc), "data": {"reason": "invalid_signature"}}}
+        WRITTEN[address.hex()] = wire
+        return {"result": {"reference": address.hex()}}
     if method == "swarm_readChunk":
-        status, wire, _ = bee(f"/chunks/{params['reference']}")
+        status, wire = _chunk(params["reference"])
         if status == 404:
             return not_found("chunk_not_found")
         return {"result": {"data": base64.b64encode(wire[8:]).decode(), "encoding": "base64",
@@ -91,7 +151,7 @@ def standin(calls, method, params):
     if method == "swarm_readSingleOwnerChunk":
         owner = params["owner"].removeprefix("0x").lower()
         address = keccak256(bytes.fromhex(params["identifier"]) + bytes.fromhex(owner)).hex()
-        status, wire, _ = bee(f"/chunks/{address}")
+        status, wire = _chunk(address)
         if status == 404:
             return not_found("chunk_not_found")
         return {"result": {"data": base64.b64encode(wire[105:]).decode(), "encoding": "base64",
@@ -223,9 +283,48 @@ def _book_natively(address, topic):
     return root, (OfferRegistry(RecordStore.at(root, BeeBytesStore(API))) if root else None)
 
 
-async def check_maker(page):
+class _WrittenBlobs:
+    """The blobs the stand-in holds as chunks, joined natively."""
+
+    def get(self, ref):
+        status, wire = _chunk(ref)
+        if status != 200:
+            raise KeyError(ref)
+        span, payload = int.from_bytes(wire[:8], "little"), wire[8:]
+        if span <= 4096:
+            return payload[:span]
+        return b"".join(self.get(payload[i:i + 32].hex()) for i in range(0, len(payload), 32))
+
+
+def _book_written(address, topic):
+    """The key's book as the feed the stand-in holds has it: (root, registry)."""
+    from recordstore import RecordStore
+    from swarmfs.feeds import feed_identifier, owner_bytes, soc_address, topic_bytes
+
+    from loopmarket.registry import OfferRegistry
+    newest, index = None, 0
+    while True:
+        update = WRITTEN.get(soc_address(feed_identifier(topic_bytes(topic), index), owner_bytes(address)).hex())
+        if update is None:
+            break
+        newest, index = update, index + 1
+    if newest is None:
+        return None, None
+    root = newest[32 + 65 + 8 + 8:][:32].hex()          # identifier, signature, span, time, then the root
+    return root, OfferRegistry(RecordStore.at(root, _WrittenBlobs()))
+
+
+async def _said(page, pattern):
+    await page.wait_for_function(f"/{pattern}/.test(document.getElementById('makerresult').textContent)", timeout=600_000)
+    return await page.inner_text("#makerresult")
+
+
+async def check_maker(page, natively=_book_natively, declining=False):
     """An offer made, published and withdrawn in the page under a throwaway
-    key, each step read back natively; the problems found."""
+    key, each step read back natively; the problems found. `declining`: the
+    first publish has one write declined, as a person answering no to
+    Freedom's prompt; the page must then hold no offer of its own making
+    and publish on the second press."""
     import secrets
     import tempfile
 
@@ -255,15 +354,28 @@ async def check_maker(page):
         block = await page.inner_text("#block")
         if "piano-lesson" not in block or owner not in block:
             problems.append(f"the approval block: {block[:200]!r}")
+        if declining:
+            DECLINE["swarm_publishSingleOwnerChunk"] = 1          # the blobs go up, the feed update is declined
+            await page.click("#publishoffer")
+            said = await _said(page, "^(Published|Not published)")
+            print(f"  a publish with its feed update declined: {said[:110]}")
+            held = await page.evaluate("window.loopPage.call('maker_full_id', '')")
+            _root, book = await asyncio.to_thread(natively, owner, topic)
+            if not said.startswith("Not published") or "declined" not in said:
+                problems.append(f"a declined write: {said}")
+            if "names 0 offers" not in held.get("error", ""):
+                problems.append(f"after a failed publish the page's Python holds an offer nobody can see: {held}")
+            if book is not None:
+                problems.append("a declined feed update moved the feed")
+            if not await page.is_visible("#approval"):
+                problems.append("after a failed publish the offer is no longer there to publish again")
         t = time.time()
         await page.click("#publishoffer")
-        await page.wait_for_function("/^(Published|Not published)/.test(document.getElementById('makerresult').textContent)",
-                                     timeout=600_000)
-        said = await page.inner_text("#makerresult")
+        said = await _said(page, "^(Published|Not published)")
         print(f"  publish: {said[:100]} ({time.time() - t:.0f} s)")
         if not said.startswith("Published"):
             return problems + [f"publishing failed: {said}"]
-        root, book = await asyncio.to_thread(_book_natively, owner, topic)
+        root, book = await asyncio.to_thread(natively, owner, topic)
         offers = [o for o in book.offers(include_filled=True)] if book else []
         if len(offers) != 1:
             return problems + [f"the book, read natively, holds {len(offers)} offers"]
@@ -275,6 +387,15 @@ async def check_maker(page):
             problems.append("the offer's signature does not recover to its maker natively")
         if offer.ontology_root != catalogue_root.get("root"):
             problems.append(f"the offer pins {offer.ontology_root[:12]}, not the page's catalogue")
+        # A price the person did not type is marked in the block they approve.
+        await page.fill("#offerline", "give piano-lesson")
+        await page.click("#prepare")
+        await page.wait_for_function("document.getElementById('block').textContent.includes('piano-lesson') && "
+                                     "!document.getElementById('approval').classList.contains('hidden')")
+        block = await page.inner_text("#block")
+        if "note" not in block or "reused" not in block:
+            problems.append(f"a reused price is not marked in the block: {block[-200:]!r}")
+        await page.click("#cancelprepare")
         # Announcing with no xDAI: the page asks Gnosis what it would cost,
         # sees the balance, and sends nothing (nothing is announced or spent).
         await page.click("#announce")
@@ -290,11 +411,11 @@ async def check_maker(page):
                                      timeout=600_000)
         said = await page.inner_text("#makerresult")
         print(f"  withdraw: {said[:100]} ({time.time() - t:.0f} s)")
-        _root, book = await asyncio.to_thread(_book_natively, owner, topic)
+        _root, book = await asyncio.to_thread(natively, owner, topic)
         if not book or not book.is_withdrawn(offer.offer_id):
             problems.append(f"the withdrawal did not reach the book: {said}")
-    print(f"  your offers: key file, prepare, publish, read natively (maker, signature, catalogue pin), withdraw: "
-          f"{'ok' if not problems else problems}")
+    print(f"  your offers: key file, prepare, {'a declined write, ' if declining else ''}publish, read natively "
+          f"(maker, signature, catalogue pin), a reused price marked, withdraw: {'ok' if not problems else problems}")
     return problems
 
 
@@ -326,7 +447,7 @@ async def check_page(url, freedom, searched=(), mode=None, iphone=False, publish
         print(f"  blobs and chunks fetched {stats['reads']} ({stats['bytes'] // 1024} KB); window.swarm calls {calls}")
         problems = await check_searches(page, searched) if rows is not None else []
         if publish and rows is not None:
-            problems += await check_maker(page)
+            problems += await (check_maker(page, natively=_book_written, declining=True) if freedom else check_maker(page))
         await browser.close()
     return result, rows, problems
 
@@ -338,7 +459,8 @@ def main():
                     help="how Python waits for Swarm (default: the page decides); "
                          "retry is what Pyodide on iOS needs")
     ap.add_argument("--publish", action="store_true",
-                    help="with --url: make, publish and withdraw an offer through the node")
+                    help="make, publish and withdraw an offer: with --url through the node, on Swarm; "
+                         "without, through the stand-in, which keeps what the page writes and uploads nothing")
     ap.add_argument("--iphone", action="store_true",
                     help="report an iPhone's platform, as Freedom on iOS does (Pyodide then takes its "
                          "JavaScript trampoline, and the page must read by retrying)")
@@ -354,7 +476,8 @@ def main():
         server = serve(os.path.join(HERE, "dist"))
         url = f"http://127.0.0.1:{server.server_port}/index.html"
         print(f"Freedom's path (stand-in window.swarm over {API}): {url}")
-        result, rows, problems = asyncio.run(check_page(url, freedom=True, searched=searched, mode=args.bridge, iphone=args.iphone))
+        result, rows, problems = asyncio.run(check_page(url, freedom=True, searched=searched, mode=args.bridge,
+                                                        iphone=args.iphone, publish=args.publish))
         server.shutdown()
     if rows is None:
         print(f"the page failed: {result}")
@@ -364,7 +487,7 @@ def main():
         print("  ", "  ".join(r))
     print("the page's offers match the native fold" if same else "MISMATCH between the page and the native fold")
     if problems:
-        print(f"saved searches: {len(problems)} problems")
+        print(f"{len(problems)} problems: {problems}")
     sys.exit(0 if same and not problems else 1)
 
 

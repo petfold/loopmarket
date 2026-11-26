@@ -163,6 +163,11 @@ def _publish_offer(session: Session, offer: Offer, notes: list[str],
     return _publish_offers(session, [(offer, notes)], reused, out, addresses)
 
 
+def note_line(note: str) -> str:
+    """A note as the approval block prints it, under the offer."""
+    return f"  note     {note}"
+
+
 def _door_notes(offer: Offer) -> list[str]:
     """What a photo at the door gives away, said in the block that approves
     it (THREATS T19, 2026-09-29): possession is the default because it
@@ -210,7 +215,7 @@ def _publish_offers(session: Session, items, reused: bool, out, addresses=()) ->
             print("and", file=out)
         print(render_offer(offer), file=out)
         for note in notes + _door_notes(offer) + _arbitrator_notes(offer):
-            print(f"  note     {note}", file=out)
+            print(note_line(note), file=out)
     for address in addresses:
         print(f"  note     handoff {address} — sealed to the counterparty "
               f"at clearing", file=out)
@@ -273,10 +278,11 @@ def cmd_offer(args, session, out):
 # and both end at the same approval block.
 # --------------------------------------------------------------------------- #
 
-def offer_from_line(line: str, session: "Session | None" = None) -> Offer:
-    """`"want 10kg apple home 100"` → the resolved `Offer`, under the
-    session's settings (maker, defaults, catalogue), not published; a
-    composed line (`+` between parts) is one v4 want."""
+def offer_and_notes(line: str, session: "Session | None" = None) -> tuple[Offer, list[str]]:
+    """`offer_from_line`, and the notes `loop give` and `loop want` print
+    under the approval block: a price reused from an earlier offer, what a
+    photo at the door gives away, who would rule a claim. Whoever shows the
+    block for approval shows these with it (the market page does)."""
     session = session or Session()
     toks = shlex.split(line)
     if not toks or toks[0] not in _VERBS:
@@ -285,9 +291,17 @@ def offer_from_line(line: str, session: "Session | None" = None) -> Offer:
     parsed = parse_want_line(toks) if side == WANT else parse_offer_tokens(toks)
     if isinstance(parsed, Composed):
         parts = [_resolve_part(session, p, session.catalogue) for p in parsed.parts]
-        return _composed_offer(session, parts, parsed.price, parsed.valid)[0]
-    offer, _notes, _reused = _resolve_offer(session, side, parsed, session.catalogue)
-    return offer
+        offer, notes = _composed_offer(session, parts, parsed.price, parsed.valid)
+    else:
+        offer, notes, _reused = _resolve_offer(session, side, parsed, session.catalogue)
+    return offer, notes + _door_notes(offer) + _arbitrator_notes(offer)
+
+
+def offer_from_line(line: str, session: "Session | None" = None) -> Offer:
+    """`"want 10kg apple home 100"` → the resolved `Offer`, under the
+    session's settings (maker, defaults, catalogue), not published; a
+    composed line (`+` between parts) is one v4 want."""
+    return offer_and_notes(line, session)[0]
 
 
 def line_for(offer: Offer) -> str:

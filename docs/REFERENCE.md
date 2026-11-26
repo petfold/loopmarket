@@ -1206,21 +1206,24 @@ Runs under Pyodide in the page `browser/` (docs/plans/BROWSER.md §5a,
 | member | does |
 |---|---|
 | `MarketPage(js_store, bridge=None)` | over the page's blob store (`download`, `downloadMany`, read through ontodag's `JsBytesStore`); `bridge` defaults to Pyodide's `run_sync` (JSPI); with ontodag's `RETRY` it reads only fetched blobs (`cached`) and a fold that needs more raises `NeedBlobs`, for the page to fetch and fold again (Pyodide on iOS) |
-| `MarketPage.fold(books_json)` | `books_json` lists `{owner, book, role, root}`; each maker book is read as its announced owner's and folded by `Aggregator`; clearing books and books without a root are listed with why they were left out; the answer adds `folded`, `offers` per book, `book_root` and the fold's `rejections` |
+| `MarketPage.fold(books_json)` | `books_json` lists `{owner, book, role, root}`; each maker book is read as its announced owner's and folded by `Aggregator`; clearing books and books without a root are listed with why they were left out, and so is a book that does not read (blobs that cannot be fetched, a record the schema refuses, one trie node at two places), as `loop fold` leaves it out; the answer adds `folded`, `offers` (the records under `offer/`) per book, `book_root` and the fold's `rejections` |
 | `MarketPage.offers(text="", now=None)` | the fold's open offers as `loop offers` lists them (`columns`, `rows`), those mentioning `text` |
 | `MarketPage.catalogue()` | the default catalogue (ontodag's prelude, core and loop's markers: `cli.setup.fill_catalogue`), built in memory once |
 | `MarketPage.search(categories, now=None)` | the fold's open offers with a part that satisfies every category, as `loop offers CATEGORIES` lists them; a category the catalogue does not know is an `error` (U7); relative times are read with the clock |
-| `SavedSearches(searches=None, name="searches.json")` | the person's saved searches, a local JSON file (`format: "loopmarket saved searches"`), never on Swarm; `from_text(text, name)` (refuses another file), `text()`, `saved(name)`, `summary()` |
+| `SavedSearches(searches=None, name="searches.json")` | the person's saved searches, a local JSON file (`format: "loopmarket saved searches"`), never on Swarm; `from_text(text, name)` (a `ValueError` for another file, or one holding a search that does not read), `text()`, `saved(name)`, `summary()` |
 | `SavedSearches.add(name, categories)` / `remove(name)` | add or change a search (a change forgets what it had seen) / remove one |
 | `SavedSearches.run(market, now=None)` | every search against the fold: its `rows`, and which are `new` (not yet seen), or its `error` |
 | `SavedSearches.mark_seen(name, ids_json)` | count these offer ids as seen by that search |
 | `MakerBook(maker, catalogue, now=None, recover=None)` | your book as a maker, the one `loop setup` names for the key (`topic`: `swarm:loop-` and the address's first 8 hex digits); `recover(offer_id, signature)`, the address a signature recovers to, checks each signature before it is stored (loop's own by default, the page's JavaScript secp256k1 in the page) |
-| `MakerBook.prepare(line)` | the offer a line makes, as `loop give` and `loop want` make it (`cli.entry.offer_from_line`), not yet published: its `id` (what the page signs) and the approval `block` `loop` prints |
-| `MakerBook.publish(offer_id, signature, feed_root, blobs)` | a prepared offer with the maker's signature over its id, into the book the feed holds (read first, so what another device published stays), committed onto `blobs` (ontodag's `StagedBlobs`): the `root` to point the feed at, and the maker's open offers (`mine`) |
-| `MakerBook.withdraw(offer_id, feed_root, blobs)` / `fetch(feed_root, blobs)` | withdraw one of the maker's open offers the same way (refused for a filled one) / the book as its feed holds it |
+| `MakerBook.prepare(line)` | the offer a line makes, as `loop give` and `loop want` make it (`cli.entry.offer_and_notes`), not yet published: its `id` (what the page signs), the approval `block` `loop` prints with its notes under it, and the `notes` alone (a price reused from an earlier offer is one) |
+| `MakerBook.publish(offer_id, signature, feed_root, blobs)` | a prepared offer with the maker's signature over its id, into the book the feed holds (read first, so what another device published stays), committed onto `blobs` (ontodag's `StagedBlobs`): the `root` to point the feed at, and the maker's open offers as they will be (`mine`). Staged only: the book this object holds, and the prepared offer, stay as they were until `confirm` |
+| `MakerBook.withdraw(offer_id, feed_root, blobs)` / `fetch(feed_root, blobs)` | withdraw one of the maker's open offers the same way (refused for a filled one; staged until `confirm`) / the book as its feed holds it |
+| `MakerBook.confirm(root)` | the feed reads back `root`: the change `publish` or `withdraw` staged under it is the maker's book from now. The page calls it after the upload and the feed's read-back; an `error` when no change waits under that root |
 
-An unreachable blob, or one whose chunks did not match their addresses,
-raises; a fold never answers with an empty book in its place.
+A book whose blobs cannot be fetched, or whose chunks did not match their
+addresses, is left out of the fold and listed with why; when no announced
+book at all can be read the fold raises, so a node that is down is never
+an empty market.
 
 ## 17. `loopmarket.cli` — the `loop` command line
 

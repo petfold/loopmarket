@@ -1,9 +1,10 @@
-"""loopmarket.browser, the read-only page's Python, driven through a fake of
-the page's JavaScript blob store (docs/plans/BROWSER.md). The real page runs
+"""loopmarket.browser, the page's Python, driven through a fake of the
+page's JavaScript blob store (docs/plans/BROWSER.md). The real page runs
 it under Pyodide; browser/check.py runs that against a Bee node."""
 
 import json
 
+import pytest
 from recordstore import MemoryBytesStore, RecordStore
 
 from loopmarket import OfferRegistry, Thing, TimeWindow, give, want
@@ -11,6 +12,16 @@ from loopmarket.browser import MarketPage
 
 NOW = 1_700_000_000
 W = dict(valid=TimeWindow(NOW - 1, NOW + 30 * 86_400))
+
+
+@pytest.fixture(autouse=True)
+def nobodys_home(tmp_path, monkeypatch):
+    """The page has no configuration of its own. `MakerBook.prepare` makes
+    an offer with loop's own code, which reads the settings: read from the
+    developer's `~/.loopmarket/config`, a default bond or validity there
+    decided whether these tests pass."""
+    monkeypatch.setenv("LOOP_HOME", str(tmp_path / "loop-home"))
+    monkeypatch.setenv("ONTODAG_HOME", str(tmp_path / "odag-home"))
 
 
 class Promise:
@@ -239,6 +250,25 @@ class RetryBlobs:
             self.held[r] = self.blobs[r]
 
 
+def test_a_file_that_is_no_list_of_saved_searches_says_so():
+    # Any file a person picks: each of these raised KeyError or TypeError
+    # past the page's `except ValueError`, so Open did nothing and said
+    # nothing (the review's BR-12).
+    from loopmarket.browser import SavedSearches
+    fmt = SavedSearches.FORMAT
+    for searches in ([{}], "abc", [5], [{"name": "a"}], [{"name": 1, "categories": "x"}],
+                     [{"name": "a", "categories": "x", "seen": 5}],
+                     [{"name": "a", "categories": "x", "seen": [1]}]):
+        with pytest.raises(ValueError):
+            SavedSearches.from_text(json.dumps({"format": fmt, "searches": searches}), "mine.json")
+    for text in ("", "{", "[]", "5", json.dumps({"format": "another"})):
+        with pytest.raises(ValueError, match="mine.json is not a file of saved searches"):
+            SavedSearches.from_text(text, "mine.json")
+    kept = SavedSearches.from_text(json.dumps({"format": fmt, "searches": [
+        {"name": "a", "categories": "lesson"}, {"name": "b", "categories": "apple", "seen": ["ab12"]}]}))
+    assert [(s["name"], s["seen"]) for s in kept.searches] == [("a", []), ("b", ["ab12"])]
+
+
 def test_a_fold_by_retrying_equals_the_waiting_fold():
     from ontodag.browser import RETRY, NeedBlobs
     waiting, books = market()
@@ -279,7 +309,6 @@ _MAKER_KEY = "11" * 32
 
 
 def maker_book(catalogue=None):
-    import pytest
     pytest.importorskip("coincurve")
     from loopmarket.browser import MakerBook
     from loopmarket.ontology import Ontology
@@ -290,11 +319,14 @@ def maker_book(catalogue=None):
 
 
 def signed_publish(book, line, feed_root, blobs):
+    """Prepare, sign, publish, and the feed reads the new root back."""
     from loopmarket.sigs import sign_offer
     prepared = json.loads(book.prepare(line))
     assert "error" not in prepared, prepared
     offer = book._pending[prepared["id"]]
-    return prepared, json.loads(book.publish(prepared["id"], sign_offer(offer, _MAKER_KEY), feed_root, blobs))
+    answer = json.loads(book.publish(prepared["id"], sign_offer(offer, _MAKER_KEY), feed_root, blobs))
+    assert "error" not in json.loads(book.confirm(answer["root"]))
+    return prepared, answer
 
 
 def test_an_offer_is_made_signed_and_published_into_the_book():
@@ -327,6 +359,49 @@ def test_withdrawing_is_a_published_record_and_once():
     assert gone["withdrawn"] == prepared["id"] and gone["mine"]["rows"] == []
     assert OfferRegistry(RecordStore.at(gone["root"], blobs)).is_withdrawn(prepared["id"])
     assert "already withdrawn" in json.loads(book.withdraw(prepared["id"], gone["root"], blobs))["error"]
+
+
+def test_a_change_is_the_makers_book_only_once_its_feed_reads_back():
+    # The page uploads what `publish` staged and then moves the feed, and
+    # either can fail (blobs not retrievable yet, a prompt declined). Until
+    # the feed reads back the root nothing is taken: the prepared offer can
+    # be published again, and the next line's price memory reads the book
+    # the feed holds, not an offer nobody can see (the review's BR-6).
+    from loopmarket.sigs import sign_offer
+    book, blobs = maker_book(), MemoryBytesStore()
+    prepared = json.loads(book.prepare("give piano-lesson 30"))
+    signature = sign_offer(book._pending[prepared["id"]], _MAKER_KEY)
+    first = json.loads(book.publish(prepared["id"], signature, None, blobs))
+    # ... and the upload fails: the feed is where it was
+    assert list(book.book.offers(include_filled=True)) == []
+    assert "error" in json.loads(book.prepare("give piano-lesson"))       # no price of its own to reuse
+    again = json.loads(book.publish(prepared["id"], signature, None, blobs))
+    assert again["root"] == first["root"] and again["id"] == prepared["id"]
+    assert "no change is waiting" in json.loads(book.confirm("ab" * 32))["error"]
+    taken = json.loads(book.confirm(again["root"]))
+    assert [r[0] for r in taken["mine"]["rows"]] == [prepared["id"][:12]]
+    assert book.book.get(prepared["id"]).maker == book.maker
+    assert "not prepared" in json.loads(book.publish(prepared["id"], signature, again["root"], blobs))["error"]
+    assert "no change is waiting" in json.loads(book.confirm(again["root"]))["error"]     # once
+    assert "error" not in json.loads(book.prepare("give piano-lesson"))   # the published price, now
+    # a withdrawal the same way
+    gone = json.loads(book.withdraw(prepared["id"], again["root"], blobs))
+    assert not book.book.is_withdrawn(prepared["id"])
+    assert "error" not in json.loads(book.confirm(gone["root"]))
+    assert book.book.is_withdrawn(prepared["id"])
+
+
+def test_the_block_to_approve_carries_the_notes_loop_prints():
+    # `loop give` prints a reused price as a note and refuses it in a batch
+    # nobody watches; the page showed the block without it, so a person
+    # approved a price they never typed, unmarked (the review's BR-11).
+    book, blobs = maker_book(), MemoryBytesStore()
+    first, answer = signed_publish(book, "give piano-lesson 30", None, blobs)
+    assert first["notes"] == [] and "note" not in first["block"]
+    again = json.loads(book.prepare("give piano-lesson"))
+    assert len(again["notes"]) == 1 and "price 30 reused" in again["notes"][0], again
+    assert again["block"].splitlines()[-1] == f"  note     {again['notes'][0]}"
+    assert answer["id"][:12] in again["notes"][0]
 
 
 def test_a_signature_is_checked_by_whoever_recovers_it():

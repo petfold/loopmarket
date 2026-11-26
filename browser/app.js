@@ -1,5 +1,6 @@
-// loopmarket's read-only page: the books announced on Gnosis, folded with
-// loopmarket's own code under Pyodide, their open offers listed. Swarm comes
+// loopmarket's page: the books announced on Gnosis, folded with loopmarket's
+// own code under Pyodide, their open offers listed, saved searches, and a
+// maker's own offers (made, signed, published, withdrawn, announced). Swarm comes
 // through swarm.js (ontodag's, copied in by build.py): Freedom Browser's
 // window.swarm, or a node over HTTP. Python's synchronous store calls wait on
 // those reads through JSPI, so every call into Python is a callPromising.
@@ -51,6 +52,7 @@ let py, reader, folded = null;
 let searchFile = null, searches = false, searchChanged = false;
 const SEARCH_TYPES = [{ description: "loopmarket saved searches", accept: { "application/json": [".json"] } }];
 let busy = false;
+let changing = false;        // a change to the maker's book is between its staging and its feed
 
 function status(text, warn = false) {
   $("status").textContent = text;
@@ -136,10 +138,11 @@ async function refresh() {
   const started = performance.now();
   try {
     status("Reading the registry on Gnosis…");
-    const { announcements, via, logs } = await standing(REGISTRY);
+    const { announcements, via, logs, skipped } = await standing(REGISTRY);
     announced = announcements.map((a) => ({ owner: a.owner, book: a.book }));
     if (key) showKey();
-    $("via").textContent = `${announcements.length} standing announcement${announcements.length === 1 ? "" : "s"} from ${logs} registry events, read through ${via}.`;
+    $("via").textContent = `${announcements.length} standing announcement${announcements.length === 1 ? "" : "s"} from ${logs} registry events, read through ${via}.` +
+      (skipped ? ` ${skipped} of them ${skipped === 1 ? "was" : "were"} not the registry's and ${skipped === 1 ? "was" : "were"} left out.` : "");
     status(`Finding the newest state of ${announcements.length} book${announcements.length === 1 ? "" : "s"}…`);
     await Promise.all(announcements.map(async (a) => {
       if (!a.book.startsWith("swarm:")) { a.root = null; a.why = "not a book on Swarm"; return; }
@@ -252,7 +255,12 @@ async function searchOpen() {
   if (searchChanged && !confirm("Your saved searches have unsaved changes. Open another file anyway?")) return;
   const file = await searchFile.open();
   if (!file) return;
-  const summary = await call("searches_open", await file.text(), file.name);
+  let summary;
+  try {
+    summary = await call("searches_open", await file.text(), file.name);
+  } catch (e) {
+    summary = { error: `${file.name}: ${e.message || e}` };
+  }
   if (summary.error) { status(summary.error, true); return; }
   showSearchState(summary);
   await runSearches();
@@ -333,6 +341,7 @@ async function useKey(k, note) {
 }
 
 function keyNew() {
+  if (changingBook()) return;
   if (key && !confirm("Make a new key? Your book and offers stay under the key you have; keep its file.")) return;
   const k = Key.generate();
   const file = `loop-key-${k.address.slice(0, 6)}.txt`;
@@ -341,11 +350,12 @@ function keyNew() {
 }
 
 function keyOpen() {
+  if (changingBook()) return;
   const input = $("keyfile");
   input.value = "";
   input.onchange = async () => {
     const file = input.files[0];
-    if (!file) return;
+    if (!file || changingBook()) return;
     try {
       await useKey(Key.fromText(await file.text()), `From ${file.name}.`);
     } catch (e) {
@@ -409,27 +419,46 @@ async function prepareOffer() {
 }
 
 // Upload what a change to the book staged, then move its feed and read it
-// back: the same steps as ontodag's Publish.
+// back: the same steps as ontodag's Publish. Python takes the change as the
+// maker's book only after that (maker_confirm): an upload that fails leaves
+// the prepared offer to publish again, and the book what the feed holds.
 async function commitBook(what, change) {
-  const batch = writer.choosesBatch ? null : $("makerbatch").value;
-  if (writer.connect) {
-    makerResult("Asking Freedom to connect this site…");
-    await writer.connect();
-    connected();
+  // The key, its topic and the writer, read once: a key file opened while
+  // this waits would otherwise have its feed signed for another key's book.
+  const who = key, topic = topicOf(makerTopic), node = writer;
+  const batch = node.choosesBatch ? null : $("makerbatch").value;
+  changing = true;
+  try {
+    if (node.connect) {
+      makerResult("Asking Freedom to connect this site…");
+      await node.connect();
+      connected();
+    }
+    makerResult("Reading your book's feed…");
+    const feed = await node.feedRoot(who.address, topic);
+    const answer = await change(feed ? feed.root : "");
+    if (answer.error) throw new Error(answer.error);
+    await uploadStaged(stage, node, batch, { progress: (t) => makerResult(`${what}: ${t}…`) });
+    const index = feed ? feed.index + 1 : 0;
+    makerResult(`${what}: pointing your book's feed at the new root…`);
+    const update = feedUpdate(who, topic, index, answer.root, Math.floor(Date.now() / 1000));
+    await node.writeFeed(update, batch);
+    const now = await node.feedRoot(who.address, topic);
+    if (!now || now.root !== answer.root) throw new Error("the feed did not read back the new root; try again");
+    const taken = await call("maker_confirm", answer.root);
+    if (taken.error) throw new Error(taken.error);
+    answer.index = index;
+    return answer;
+  } finally {
+    changing = false;
   }
-  makerResult("Reading your book's feed…");
-  const feed = await bookNow();
-  const answer = await change(feed ? feed.root : "");
-  if (answer.error) throw new Error(answer.error);
-  await uploadStaged(stage, writer, batch, { progress: (t) => makerResult(`${what}: ${t}…`) });
-  const index = feed ? feed.index + 1 : 0;
-  makerResult(`${what}: pointing your book's feed at the new root…`);
-  const update = feedUpdate(key, topicOf(makerTopic), index, answer.root, Math.floor(Date.now() / 1000));
-  await writer.writeFeed(update, batch);
-  const now = await writer.feedRoot(key.address, topicOf(makerTopic));
-  if (!now || now.root !== answer.root) throw new Error("the feed did not read back the new root; try again");
-  answer.index = index;
-  return answer;
+}
+
+// While a change to the book is on its way to the feed, the key and the
+// book Python holds stay what they are.
+function changingBook() {
+  if (changing) makerResult("Wait: a change to your book is on its way to its feed.", true);
+  return changing;
 }
 
 async function publishOffer() {
@@ -453,11 +482,11 @@ async function publishOffer() {
 
 async function withdrawOffer(shortId) {
   if (!key || !writer || busy) return;
-  const full = await call("maker_full_id", shortId);
-  if (full.error) return makerResult(full.error, true);
-  if (!confirm(`Withdraw ${shortId}? Whoever folds your book sees it withdrawn.`)) return;
-  busy = true;
+  busy = true;                 // before the first wait: two clicks are one withdrawal
   try {
+    const full = await call("maker_full_id", shortId);
+    if (full.error) return makerResult(full.error, true);
+    if (!confirm(`Withdraw ${shortId}? Whoever folds your book sees it withdrawn.`)) return;
     const answer = await commitBook("Withdrawing", (root) => call("maker_withdraw", full.id, root));
     showMine(answer.mine);
     makerResult(`Withdrew ${shortId}: root ${answer.root.slice(0, 12)}…, feed update ${answer.index}.`);
@@ -677,6 +706,9 @@ def maker_withdraw(offer_id, root):
     from ontodag.browser import needing
     return needing(maker.withdraw, offer_id, root or None, _staged())
 
+def maker_confirm(root):
+    return maker.confirm(root)
+
 def maker_fetch(root):
     from ontodag.browser import needing
     return needing(maker.fetch, root or None, _staged())
@@ -708,13 +740,16 @@ def maker_full_id(short):
   $("offerline").onkeydown = (e) => { if (e.key === "Enter") prepareOffer(); };
   $("publishoffer").onclick = publishOffer;
   $("cancelprepare").onclick = () => { prepared = null; $("approval").classList.add("hidden"); makerResult(""); };
-  $("readmine").onclick = readMine;
+  $("readmine").onclick = () => { if (!changingBook()) readMine(); };
   $("announce").onclick = announceBook;
   $("makerbatch").onchange = () => showKey();
   if (calls.mode === "retry") showRetrying();
   $("refresh").disabled = false;
   $("filter").disabled = false;
-  $("refresh").onclick = refresh;
+  $("refresh").onclick = () => {
+    if (busy) status("Something is still under way (a prompt left unanswered?); refresh once it is done.", true);
+    else refresh();
+  };
   let typing;
   $("filter").oninput = () => { clearTimeout(typing); typing = setTimeout(() => folded && showOffers(), 200); };
   return refresh();

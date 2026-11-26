@@ -23,6 +23,17 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Changed
 
+- **`browser/check.py --publish` runs on Freedom's path, and uploads
+  nothing there** (the 2026-11 review's BR-14). The check's stand-in for
+  Freedom's provider answers `swarm_getCapabilities`, `swarm_publishChunk`
+  and `swarm_publishSingleOwnerChunk` as Freedom's node would, each
+  address computed and each feed update's signature checked, and keeps
+  what the page writes in memory. The maker check then publishes and
+  withdraws an offer under a throwaway key with no postage used, reads
+  the book back from what the stand-in holds, and declines one write
+  halfway to see that the page holds no offer nobody can see.
+  `tests/test_browser.py` no longer reads the developer's own
+  `~/.loopmarket/config` (BR-13).
 - **An offer is matched and cleared only under the catalogue root it
   pins** (the 2026-11 review's R1-7 and R5b-5; question 57, decided by
   Peter 2026-11-27). Matching compared a give's catalogue pin with the
@@ -108,6 +119,37 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   at all could be read (a node that is down is an error, not an empty
   market). Checked by the Python tests; the page itself was not run in a
   browser after this change.
+- **A change to your book in the page is yours only once its feed reads
+  back** (the 2026-11 review's BR-6 and BR-9). The page asked its Python
+  to publish, and uploaded afterwards; by then `MakerBook` had dropped
+  the prepared offer and taken the new book as the maker's. When the
+  upload or the feed write failed, Publish again answered "that offer was
+  not prepared here", and the next line with no price took its price
+  from an offer nobody could see. `publish` and `withdraw` now only stage
+  the change, and `MakerBook.confirm(root)`, which the page calls after
+  the feed has read back, takes it. The page also reads the key, its
+  topic and the writer once per change (a key file opened in the seconds
+  of a publish had its feed signed for the other key's book root), lets
+  no key be made or opened and no book be read until the change is
+  through, and takes a second click on Withdraw as the first.
+- **The page's approval block carries the notes `loop` prints** (the
+  2026-11 review's BR-11). `loop give` marks a price reused from an
+  earlier offer with a note and refuses it in a batch nobody watches;
+  the page showed the block without it. `MakerBook.prepare` answers the
+  block with its notes under it, and the notes alone as `notes`
+  (`cli.entry.offer_and_notes`).
+- **The page takes only the registry's own events** (the 2026-11
+  review's BR-10). `registry.js` applied every log the RPC answered
+  with: a `Retract` from another contract removed a maker's
+  announcement, and a log with one topic, or a block number that is no
+  number, stopped the page. Only this contract's `Announce` and `Retract`
+  in the shape the contract emits are taken now; the rest are counted,
+  said in the page's registry line, and left out.
+- **A saved-searches file that does not read says so** (the 2026-11
+  review's BR-12). A file of the right format holding a search with no
+  name, or a list where text belongs, raised past the page's handler, and
+  Open did nothing. `SavedSearches.from_text` raises `ValueError` for
+  every such file, naming the search, and the page shows it.
 - **`loop deposit` no longer sends the coin for a bond in another asset**
   (the 2026-11 review's R5b-4). `deposit` funds a give's bond in the
   chain's native coin, and it sent the bond's quantity as that coin
