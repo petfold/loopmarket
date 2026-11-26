@@ -174,3 +174,123 @@ def test_every_lifter_of_an_aggregated_leg_hears_of_its_share(env, tmp_path, mon
             assert code == 0 and f"handoff  from {M}" in out and "the yard gate" in out
         else:
             assert code == 1 and "handoff" not in out                  # no gate code for the others
+
+
+def test_every_taker_of_a_divisible_give_is_told_sealed_to_and_read(env, tmp_path, monkeypatch):
+    """The 2026-11 review's R5b-6. Ana gives 10 kg of apples from a farm
+    with an address; one loop takes 4 kg for Ben and another 6 kg for Cai.
+    `watch` read a filled offer by the first of its loops alone: Ana heard
+    of one fill, sealed the farm's address to one of the two, and opened
+    one of the two handoffs sealed to her; the other taker never received
+    the pick-up address. Each loop is told, sealed for and read now."""
+    town = Town(tmp_path, monkeypatch, [("apple", []), ("piano-lesson", []), ("bicycle-repair", [])],
+                ("ana", "ben", "cai"))
+    wide = "geo(41..42,1.5..2.8)"
+    run = town.as_("ana")
+    run.ok("place", "farm", "41.3874,2.1686±20m", "Farm", "Road", "1,", "gate", "code", "4711")
+    apples = run.ok("give", "10kg", "apple", "farm", "100").strip().splitlines()[-1]
+    run.ok("want", "piano-lesson", wide, "45")
+    run.ok("want", "bicycle-repair", wide, "66")
+    run = town.as_("ben")
+    ben_want = run.ok("want", "4kg", "apple", wide, "50").strip().splitlines()[-1]
+    run.ok("handoff", ben_want[:12], "Ben", "here:", "call", "555-BEN")
+    run.ok("give", "piano-lesson", wide, "40")
+    run = town.as_("cai")
+    cai_want = run.ok("want", "6kg", "apple", wide, "70").strip().splitlines()[-1]
+    run.ok("handoff", cai_want[:12], "Cai", "here:", "call", "555-CAI")
+    run.ok("give", "bicycle-repair", wide, "50")
+    assert run.ok("clearing").count("cleared ") == 2
+    assert len(town.book().loops_of(apples)) == 2
+    for name in ("ben", "cai"):                                  # each seals its text to Ana
+        assert "sealed to " + town.who["ana"] in town.as_(name).ok("watch", "--once")
+    out = town.as_("ana").ok("watch", "--once")
+    told = [line for line in out.splitlines() if line.startswith(f"filled   {apples[:12]}")]
+    assert len(told) == 2 and {town.who["ben"] in line for line in told} == {True, False}
+    assert out.count(f"handoff  {apples[:12]} sealed to ") == 2
+    assert "call 555-BEN" in out and "call 555-CAI" in out
+    for name in ("ben", "cai"):                                  # and each reads the gate code
+        assert "gate code 4711" in town.as_(name).ok("watch", "--once")
+    assert town.as_("ana")("watch", "--once")[1] == ""           # told once
+
+
+def test_under_a_chain_the_handoff_follows_the_loop_the_chain_recorded(env, tmp_path, monkeypatch):
+    """Question 25 through `watch` (the 2026-11 review's R5b-2, second
+    part). Two announced clearing books hold rival loops over Bruno's
+    offers, and the chain finalizes the one the fold's `fill/` record does
+    not name. `watch` found that loop and was then refused the handoff
+    ("an offer this loop did not fill": the fill's loop was asked), so
+    every pass ended in an error and nothing after it ran. The fill is
+    told for the loop the chain recorded, the address is sealed to that
+    loop's counterparty, and what that counterparty sealed is opened."""
+    from fractions import Fraction
+    _od_with_prelude(tmp_path / "town.od", [("piano-lesson", []), ("vegetable-box", []), ("bicycle-repair", [])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(tmp_path / "town.od"))
+    monkeypatch.delenv("LOOP_MAKER")
+    names = ("amara", "bruno", "chen", "dana", "house1", "house2")
+    key = {n: "0x" + secrets.token_hex(32) for n in names}
+    who = {n: maker_address(k) for n, k in key.items()}
+    registry = f"file:{tmp_path / 'registry'}"
+
+    def as_(name, **environ):
+        settings = dict(BEE_SIGNER=key[name], LOOP_BOOK=f"rs:{tmp_path / 'books' / name}",
+                        LOOP_HOME=str(tmp_path / "homes" / name / "loop"),
+                        ONTODAG_HOME=str(tmp_path / "homes" / name / "odag"),
+                        LOOP_REGISTRY=registry, LOOP_PEERS="", LOOP_BEAT="")
+        settings.update(environ)
+        for var, value in settings.items():
+            monkeypatch.setenv(var, value)
+        return Runner()
+
+    ids = {}
+    for name, gives, price, wants, bid in (("amara", "piano-lesson", "100", "vegetable-box", "104"),
+                                           ("bruno", "vegetable-box", "50", "bicycle-repair", "52"),
+                                           ("chen", "bicycle-repair", "80", "piano-lesson", "83"),
+                                           ("dana", "bicycle-repair", "40", "vegetable-box", "60")):
+        run = as_(name)
+        ids[name, "give"] = run.ok("give", gives, price).strip().splitlines()[-1]
+        ids[name, "want"] = run.ok("want", wants, bid).strip().splitlines()[-1]
+        run.ok("handoff", ids[name, "give"][:12], f"{name}'s", "gate", "code")
+        run.ok("handoff", ids[name, "want"][:12], "deliver", "to", f"{name}'s", "door")
+        run.ok("announce")
+    loops = {}
+    for house, makers in (("house1", ("amara", "bruno", "chen")), ("house2", ("bruno", "dana"))):
+        run = as_(house, LOOP_REGISTRY="none", LOOP_PEERS=",".join(f"rs:{tmp_path / 'books' / m}" for m in makers))
+        assert "cleared" in run.ok("clearing")
+        (lid,) = [k[len("loop/"):] for k in run.session.book.store.keys("loop/")]
+        loops[house] = (lid, run.session.book.store.get(f"loop/{lid}"))
+        as_(house).ok("announce", "--role", "clearing")
+
+    class Chain:
+        finalized: list = []
+
+        def filled(self, offer_id):
+            return sum((f.get(offer_id, Fraction(0)) for _root, f in self.finalized), Fraction(0))
+
+        def beats(self):
+            return [{"beat": n, "finalized": True, "book_root": root} for n, (root, _f) in enumerate(self.finalized, 1)]
+
+        def pending_fills(self, beat):
+            return [(oid, taken, Fraction(0)) for oid, taken in self.finalized[beat - 1][1].items()]
+
+    chain = Chain()
+    monkeypatch.setattr(cli.clients, "_beat_client", lambda session: chain)
+    beat = {"LOOP_BEAT": "chain:test@0x" + "be" * 20}
+    run = as_("bruno", **beat)
+    named = run.session.fold().loop_of(ids["bruno", "give"])
+    code, out, err = run("watch", "--once")
+    assert code in (0, 1) and "filled   " not in out and "sealed to" not in out
+    # the chain records the rival of the loop the fold's fill names
+    house = next(h for h, (lid, _rec) in loops.items() if lid != named)
+    lid, record = loops[house]
+    offers = {o for leg in record["legs"] for o in (leg["want"], *leg.get("gives", [leg.get("give")]))}
+    chain.finalized.append((record["book_root"], {oid: Fraction(1) for oid in offers}))
+    taker = "dana" if house == "house2" else "amara"                 # who receives Bruno's box in that loop
+    out = as_("bruno", **beat).ok("watch", "--once")
+    assert f"filled   {ids['bruno', 'give'][:12]} in loop {lid[:16]}" in out
+    assert f"handoff  {ids['bruno', 'give'][:12]} sealed to {who[taker]} for loop {lid[:16]}" in out
+    assert named[:16] not in out.replace("pending", "")              # nothing sealed for the loop the chain passed over
+    assert as_("bruno", **beat)("watch", "--once")[0] in (0, 1)      # and the next pass is no error
+    out = as_(taker, **beat).ok("watch", "--once")
+    assert "bruno's gate code" in out
+    out = as_("bruno", **beat).ok("watch", "--once")
+    assert f"deliver to {taker}'s door" in out

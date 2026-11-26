@@ -32,19 +32,38 @@ def _seen_path() -> str:
     return os.path.join(_home_dir(), "seen")
 
 
+def _legs_of(fold: OfferRegistry, offer_id: str, rivals=()) -> list:
+    """(loop_id, leg, my side) for every loop that took from an offer, in
+    loop order; the leg a `LegRecord`. A composed or aggregated leg has
+    several gives, any of them the give side. Every loop, not the first: a
+    divisible give is filled by as many loops as take a part of it, each
+    with a counterparty of its own, and read by its first loop alone the
+    others were never told of the fill, never sent the handoff, and never
+    read (the 2026-11 review's R5b-6). `rivals`: the fold's `rival/`
+    records under a chain, whose loops over this offer are read too, since
+    the chain may record one of them in the place of the loop the book's
+    fill names (question 25)."""
+    loops = list(fold.loops_of(offer_id))
+    for rec in rivals:
+        if rec.get("loop") in loops and offer_id in rec.get("offers", ()) and rec.get("rival") not in loops:
+            loops.append(rec["rival"])
+    out = []
+    for loop_id in loops:
+        key = f"loop/{loop_id}"
+        if not fold.store.contains(key):
+            continue
+        for leg in LegRecord.of_loop(fold.store.get(key)):
+            if offer_id in leg.gives:
+                out.append((loop_id, leg, "give"))
+            elif offer_id == leg.want:
+                out.append((loop_id, leg, "want"))
+    return out
+
+
 def _leg_of(fold: OfferRegistry, offer_id: str):
-    """(loop_id, leg, my side) for a filled offer, else None; the leg a
-    `LegRecord`. A composed or aggregated leg has several gives, any of them
-    the give side."""
-    loop_id = fold.loop_of(offer_id)
-    if not loop_id:
-        return None
-    for leg in LegRecord.of_loop(fold.store.get(f"loop/{loop_id}")):
-        if offer_id in leg.gives:
-            return loop_id, leg, "give"
-        if offer_id == leg.want:
-            return loop_id, leg, "want"
-    return None
+    """The first of `_legs_of`, or None: for an offer one loop filled."""
+    legs = _legs_of(fold, offer_id)
+    return legs[0] if legs else None
 
 
 def _gives_of(leg: dict) -> list:
@@ -118,33 +137,32 @@ def _seal_pending(session: Session, fold: OfferRegistry, out, *, only=None) -> b
     for oid, text in sorted(pending.items()):
         if only is not None and oid not in only:
             continue
-        found = _leg_of(fold, oid)
-        if found is None:
-            continue
-        if fold.chain_fills is not None:
+        legs = _legs_of(fold, oid)
+        if fold.chain_fills is not None and legs:
             if beats is None:
                 beats = _finalized_beats(session)
-            found = _finalized_leg(session, fold, oid, found, beats)
-            if found is None:
+            finalized = [leg for leg in (_finalized_leg(session, fold, oid, found, beats) for found in legs)
+                         if leg is not None]
+            if not finalized:
                 print(f"handoff  {oid[:12]} waits for a finalized beat to record its loop", file=_err())
+            legs = list({found[0]: found for found in finalized}.values())
+        for loop_id, leg, side in legs:              # each loop's counterparty its own sealed copy
+            if session.book.handoff(loop_id, oid) is not None \
+                    or fold.handoff(loop_id, oid) is not None:
                 continue
-        loop_id, leg, side = found
-        if session.book.handoff(loop_id, oid) is not None \
-                or fold.handoff(loop_id, oid) is not None:
-            continue
-        other = fold.get(leg.want if side == "give" else leg.gives[0])
-        sig = fold.signature(other.offer_id)
-        if sig is None:
-            print(f"handoff  {oid[:12]} waits: no public key for {other.maker} "
-                  f"(their offer carries no signature)", file=_err())
-            continue
-        record = dict(seal(text, recover_public_key(other.offer_id, sig)),
-                      **{"from": me, "to": other.maker})
-        session.book.attach_handoff(loop_id, oid, record, fold=fold)
-        session.book.commit()
-        print(f"handoff  {oid[:12]} sealed to {other.maker} for loop "
-              f"{loop_id[:16]}…", file=out)
-        sealed = True
+            other = fold.get(leg.want if side == "give" else leg.gives[0])
+            sig = fold.signature(other.offer_id)
+            if sig is None:
+                print(f"handoff  {oid[:12]} waits: no public key for {other.maker} "
+                      f"(their offer carries no signature)", file=_err())
+                continue
+            record = dict(seal(text, recover_public_key(other.offer_id, sig)),
+                          **{"from": me, "to": other.maker})
+            session.book.attach_handoff(loop_id, oid, record, fold=fold)
+            session.book.commit()
+            print(f"handoff  {oid[:12]} sealed to {other.maker} for loop "
+                  f"{loop_id[:16]}…", file=out)
+            sealed = True
     return sealed
 
 
@@ -155,14 +173,11 @@ def _incoming(session: Session, fold: OfferRegistry):
     for offer in fold.offers(include_filled=True):
         if offer.maker != me:
             continue
-        found = _leg_of(fold, offer.offer_id)
-        if found is None:
-            continue
-        loop_id, leg, side = found
-        other_id = leg.want if side == "give" else leg.gives[0]
-        record = fold.handoff(loop_id, other_id)
-        if record is not None and record.get("to") == me:
-            yield f"{loop_id}/{other_id}", loop_id, fold.get(other_id).maker, record
+        for loop_id, leg, side in _legs_of(fold, offer.offer_id, session.rivals):
+            other_id = leg.want if side == "give" else leg.gives[0]
+            record = fold.handoff(loop_id, other_id)
+            if record is not None and record.get("to") == me:
+                yield f"{loop_id}/{other_id}", loop_id, fold.get(other_id).maker, record
 
 
 def _open_incoming(session: Session, fold: OfferRegistry, out, seen) -> bool:
@@ -204,26 +219,49 @@ def _watch_pass(session: Session, out) -> bool:
         print(f"loop: {_seen_path()} does not read: reporting every fill and handoff again", file=_err())
         seen = {"fills": [], "handoffs": []}
     news = False
+    beats = None
+    pending = seen.setdefault("pending", [])
     for offer in fold.offers(include_filled=True):
         oid = offer.offer_id
-        if offer.maker != me or oid in seen["fills"]:
+        if offer.maker != me:
             continue
-        found = _leg_of(fold, oid)
-        if found is None:
-            continue
-        loop_id, leg, side = found
-        other = fold.get(leg.want if side == "give" else leg.gives[0])
-        concepts = tuple(c for p in (offer if side == "give" else other).parts for c in p.concepts)
-        # the bare categories, as the price memory keys them; an operator's give
-        # (a courier's transport(...) and its ends) has none, and is named by its terms
-        thing = " ".join(_bare_key(concepts) or concepts)
-        verb = f"gives {thing} to" if side == "give" else f"receives {thing} from"
-        counterparties = other.maker if side == "give" else ", ".join(
-            sorted({fold.get(g).maker for g in leg.gives}))
-        print(f"filled   {oid[:12]} in loop {loop_id[:16]}…: {me} {verb} "
-              f"{counterparties}", file=out)
-        seen["fills"].append(oid)
-        news = True
+        for found in _legs_of(fold, oid):
+            # a fill is told once per loop; a `seen` file from before
+            # 2026-11-27 names the offer alone, which was its first loop
+            if f"{oid}/{found[0]}" in seen["fills"] or (oid in seen["fills"] and found[0] == fold.loop_of(oid)):
+                continue
+            if fold.chain_fills is not None:
+                # Where a chain decides what is filled, a fill in a book is
+                # a pending beat's or a rival's: `mine` shows the offer
+                # open, and this said "filled", once, whatever the chain
+                # then recorded (the 2026-11 review's R5b-7). Told as
+                # pending until a finalized beat has recorded the loop.
+                if beats is None:
+                    beats = _finalized_beats(session)
+                recorded = _finalized_leg(session, fold, oid, found, beats)
+                if recorded is None:
+                    if f"{oid}/{found[0]}" not in pending:
+                        print(f"pending  {oid[:12]} in loop {found[0][:16]}…: cleared in a book; "
+                              f"no finalized beat has recorded it", file=out)
+                        pending.append(f"{oid}/{found[0]}")
+                        news = True
+                    continue
+                found = recorded
+                if f"{oid}/{found[0]}" in seen["fills"]:
+                    continue
+            loop_id, leg, side = found
+            other = fold.get(leg.want if side == "give" else leg.gives[0])
+            concepts = tuple(c for p in (offer if side == "give" else other).parts for c in p.concepts)
+            # the bare categories, as the price memory keys them; an operator's give
+            # (a courier's transport(...) and its ends) has none, and is named by its terms
+            thing = " ".join(_bare_key(concepts) or concepts)
+            verb = f"gives {thing} to" if side == "give" else f"receives {thing} from"
+            counterparties = other.maker if side == "give" else ", ".join(
+                sorted({fold.get(g).maker for g in leg.gives}))
+            print(f"filled   {oid[:12]} in loop {loop_id[:16]}…: {me} {verb} "
+                  f"{counterparties}", file=out)
+            seen["fills"].append(f"{oid}/{loop_id}")
+            news = True
     # the demand signal (2026-09-29): someone would pay to hold what I give
     seen.setdefault("demand", [])
     now = session.now

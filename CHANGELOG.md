@@ -107,6 +107,25 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **`watch` reads every loop of an offer, and under a chain only what a
+  beat recorded** (the 2026-11 review's R5b-6, R5b-7 and the second half
+  of R5b-2). `watch` read a filled offer by the first of its loops:
+  - A divisible give filled by two loops was reported once, its handoff
+    sealed to one taker, and one of the two handoffs sealed to its maker
+    opened; the other taker never got the pick-up address. Every loop
+    is now told, sealed for and read.
+  - Under a chain it printed "filled" from a fill in a book, which is a
+    pending beat's or a rival's, while `mine` showed the offer open, and
+    never spoke of it again. It now prints `pending` until a finalized
+    beat has recorded the loop, then `filled`.
+  - When the chain recorded the rival of the loop the fold's fill
+    names, the handoff was refused and every pass ended in an error.
+    The handoff now goes to the counterparty of the loop the chain
+    recorded, and theirs is opened.
+
+  A `seen` file from before this change names an offer where it now
+  names an offer and a loop; it is read as that offer's first loop.
+
 - **`loop clearing` says what it clears over, and `propose` asks for its
   contract first** (the 2026-11 review's R5b-15). With a registry set
   and no peers, `loop loops` found a loop over the announced books and

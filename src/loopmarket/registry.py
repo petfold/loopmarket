@@ -475,7 +475,14 @@ class OfferRegistry:
         clearing book, which a maker's own book need not contain), else
         against this book. Fail closed: no fill, no handoff."""
         book = fold if fold is not None else self
-        if book.loop_of(offer_id) != loop_id:
+        # the loop's own record names the offer: asked of the offer's first
+        # loop, the second taker of a divisible give could not be sent the
+        # address, nor a rival loop the chain recorded in the first's place
+        try:
+            took = any(offer_id in leg.offer_ids for leg in book.loop_legs(loop_id))
+        except KeyError:
+            took = False
+        if not took:
             raise ValueError("handoff for an offer this loop did not fill")
         if not isinstance(record, dict) or "ct" not in record:
             raise ValueError("a handoff record is a sealed payload")

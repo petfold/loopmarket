@@ -224,7 +224,17 @@ def test_under_a_chain_watch_seals_a_handoff_only_after_a_finalized_beat(env, tm
     code, out, err = run("watch", "--once")
     assert "sealed to" not in out and "waits for a finalized beat" in err
     assert not list(book.handoffs())
+    # and the fill itself is told as pending, once, never as filled: `mine`
+    # shows the offers open, and the chain may yet record a rival's loop in
+    # this one's place (the 2026-11 review's R5b-7: it said "filled" from the
+    # book's fill, and marked the offer seen)
+    assert out.count("pending  ") == 2 and "filled   " not in out and "no finalized beat has recorded it" in out
+    assert {row.split("\t")[6] for row in run.ok("mine", "--raw").splitlines()} == {"open"}
+    code, out, err = run("watch", "--once")
+    assert "pending  " not in out and "filled   " not in out
     offers = {o for leg in record["legs"] for o in (leg["want"], *leg.get("gives", [leg.get("give")]))}
     chain.finalized.append((record["book_root"], {oid: Fraction(1) for oid in offers}))
     out = run.ok("watch", "--once")
     assert out.count(f"sealed to {B}") == 2               # her want and her give, both at home
+    assert out.count("filled   ") == 2 and "pending  " not in out
+    assert "filled   " not in run("watch", "--once")[1]   # told once
