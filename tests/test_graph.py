@@ -75,3 +75,42 @@ def test_two_cycle():
     loop = g.find_profitable_loop()
     assert loop is not None and len(loop.matches) == 2
     assert abs(loop.surplus - (1.1 * 1.1 - 1)) < 1e-9
+
+
+def test_the_cycle_enumeration_is_cut_by_its_work_not_only_by_what_it_finds():
+    """The 2026-11 review's R2-07. `limit` counts the cycles admitted, so a
+    book in which many makers trade one category and no cycle qualifies
+    (each gives an apple at 100 and wants one at 99: posting it costs
+    nothing) made the walk follow every simple path of up to five legs:
+    6 s for twenty makers, a minute for thirty, hours for a hundred, in
+    every `loop loops`. The walk now has a budget of edges; out of it, the
+    enumeration says it was cut, the same on every replica, and the solver
+    falls back to what Bellman-Ford certifies."""
+    import time
+
+    from loopmarket import OfferRegistry, SolverAgent
+    from loopmarket.graph import enumerate_cycles
+    from recordstore import MemoryBytesStore, RecordStore
+    ont = Ontology().load({"apple": [], "pear": []})
+
+    def crowd(n):
+        return [o for i in range(n) for o in (give(f"m{i:03d}", Thing(("apple",)), 100, nonce=1, **W),
+                                              want(f"m{i:03d}", Thing(("apple",)), 99, nonce=2, **W))]
+    matches = list(candidate_matches(crowd(20), ont, now=NOW))
+    started = time.perf_counter()
+    found, complete = enumerate_cycles(matches)
+    assert time.perf_counter() - started < 2
+    assert found == [] and complete is False
+    assert enumerate_cycles(list(reversed(matches))) == ([], False)          # the same cut, whatever the order given
+    assert enumerate_cycles(list(candidate_matches(crowd(8), ont, now=NOW))) == ([], True)   # a small book: walked whole
+    assert enumerate_cycles(matches, budget=10)[1] is False
+    # the solver's pass over the crowd ends, and still finds the one loop beside it
+    pair = [give("zoe", Thing(("pear",)), 50, nonce=1, **W), want("zoe", Thing(("apple",)), 110, nonce=2, **W),
+            give("yan", Thing(("apple",)), 90, nonce=3, **W), want("yan", Thing(("pear",)), 60, nonce=4, **W)]
+    book = OfferRegistry(RecordStore(MemoryBytesStore()))
+    book.publish_many(crowd(20) + pair)
+    book.commit()
+    started = time.perf_counter()
+    _root, loops = SolverAgent(book, ont, clearing=None, min_surplus=0.0).find_loops(now=NOW)
+    assert time.perf_counter() - started < 5
+    assert loops and any({"yan", "zoe"} <= set(loop.nodes) for loop in loops)

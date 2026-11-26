@@ -88,6 +88,9 @@ class SolverAgent:
     #: beyond; `failure_prior` is §4's uninformative prior (0: log surplus).
     max_legs: int = 5
     cycle_limit: int = 2000
+    #: and the edges that enumeration may follow before it is cut: about a
+    #: third of a second, where a dense book with no cycle took minutes
+    cycle_budget: int = 300_000
     exact_up_to: int = 24
     pack_budget: int = 200_000
     failure_prior: object = 0
@@ -163,8 +166,8 @@ class SolverAgent:
         # inside a want's cones instead of trying every give (review item 2)
         index = DimensionIndex(self.ontology)
         matches = list(candidate_matches(offers, self.ontology, now=now, reads=reads, index=index))
-        cycles, complete = enumerate_cycles(matches, max_legs=self.max_legs,
-                                            limit=self.cycle_limit, min_surplus=self.min_surplus)
+        cycles, complete = enumerate_cycles(matches, max_legs=self.max_legs, limit=self.cycle_limit,
+                                            min_surplus=self.min_surplus, budget=self.cycle_budget)
         candidates: dict[str, Loop | Circulation] = {c.loop_id: c for c in cycles}
         if not complete:
             # the enumeration was cut: what Bellman-Ford certifies is added

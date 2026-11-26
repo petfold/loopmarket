@@ -556,11 +556,12 @@ Raises `ValueError` unless ≥ 2 legs chaining into a cycle
 | `.find_profitable_loop(*, min_surplus=0.0)` | Bellman–Ford over −log(rate); deterministic (sorted iteration, U6); one `Loop` or `None` |
 | `.find_profitable_loops(*, min_surplus=0.0, limit=10)` | greedy disjoint extraction (each offer used once) |
 
-### `enumerate_cycles(matches, *, max_legs=5, limit=2000, min_surplus=0) -> (list[Loop], complete)`
+### `enumerate_cycles(matches, *, max_legs=5, limit=2000, min_surplus=0, budget=300_000) -> (list[Loop], complete)`
 Every simple cycle over the whole match multigraph (not the best-rate
 reduction) up to `max_legs` legs, each judged on its own surplus and
 per-node feasibility, in canonical order; `complete` is `False` when
-`limit` cut the enumeration (the agent then tops up with Bellman–Ford).
+`limit` (cycles found) or `budget` (edges followed) cut the enumeration
+(the agent then tops up with Bellman–Ford).
 The candidates `selection.pack` chooses among (§8d) — the 2026-09-18 fix
 of the recall gap above.
 

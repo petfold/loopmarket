@@ -107,6 +107,15 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **The cycle enumeration is bounded by its work** (the 2026-11 review's
+  R2-07). `enumerate_cycles` stopped after `limit` cycles found, and a
+  cycle below the minimum surplus counts for nothing: twenty makers each
+  giving an apple at 100 and wanting one at 99 cost every `loop loops`
+  six seconds, thirty a minute, a hundred hours. The walk now follows at
+  most `budget` edges (300,000, about a third of a second;
+  `SolverAgent.cycle_budget`), then reports the cut as it reports
+  `limit`'s, and the solver adds what Bellman-Ford certifies.
+
 - **The aggregation search ends** (the 2026-11 review's R1-4). For a
   want that no six gives add up to, the baseline solver tried every
   subset of up to six of the gives that serve it: one want for 1000 kg

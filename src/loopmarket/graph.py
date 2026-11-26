@@ -223,7 +223,7 @@ class ExchangeGraph:
 # --------------------------------------------------------------------------- #
 
 def enumerate_cycles(matches: Iterable[Match], *, max_legs: int = 5, limit: int = 2000,
-                     min_surplus=0) -> tuple[list[Loop], bool]:
+                     min_surplus=0, budget: int = 300_000) -> tuple[list[Loop], bool]:
     """Every simple cycle of makers through `matches` up to `max_legs`
     legs, as `Loop`s, in a canonical order — the candidates a packer
     chooses among (`selection.py`). Returns (loops, complete): `complete`
@@ -246,7 +246,13 @@ def enumerate_cycles(matches: Iterable[Match], *, max_legs: int = 5, limit: int 
     maker, walking only larger makers; edges out of a maker are visited in
     sorted order (receiver, give id, want id), so the same book yields the
     same list on every replica (U6). Exponential in the worst case and
-    bounded by `max_legs` and `limit`, like `find_circulations`."""
+    bounded by `max_legs`, by `limit` and by `budget`, the number of edges
+    the walk may follow, like `find_circulations`: `limit` counts the
+    cycles admitted, and a book where many makers trade one category and
+    no cycle qualifies made the walk follow every simple path, a minute
+    for thirty makers and hours for a hundred (the 2026-11 review's R2-07).
+    Out of budget, the enumeration is cut and says so (`complete` False),
+    after the same edges on every replica."""
     out: dict[str, list[Match]] = {}
     for m in matches:
         if m.giver == m.receiver:
@@ -257,6 +263,7 @@ def enumerate_cycles(matches: Iterable[Match], *, max_legs: int = 5, limit: int 
     makers = sorted(out)
     found: list[Loop] = []
     complete = True
+    left = [budget]
 
     def admit(path: list[Match]) -> None:
         loop = Loop(tuple(path))
@@ -269,7 +276,8 @@ def enumerate_cycles(matches: Iterable[Match], *, max_legs: int = 5, limit: int 
 
     def dfs(start: str, at: str, path: list[Match], seen: set[str]) -> bool:
         for m in out.get(at, []):
-            if len(found) >= limit:
+            left[0] -= 1
+            if len(found) >= limit or left[0] < 0:
                 return False
             if m.receiver == start:
                 admit(path + [m])
