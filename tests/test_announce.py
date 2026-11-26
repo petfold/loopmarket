@@ -14,7 +14,7 @@ from recordstore import MemoryBytesStore, RecordStore, verify_proof
 
 from loopmarket import OfferRegistry, Thing, TimeWindow, give, want
 from loopmarket.announce import (
-    ABI, CLEARING, MAKER, ChainAnnouncements, MemoryAnnouncements,
+    ANNOUNCE_TOPIC, CLEARING, MAKER, RETRACT_TOPIC, ChainAnnouncements, MemoryAnnouncements,
     open_announcements,
 )
 from loopmarket.federation import Aggregator, audit_manifest
@@ -104,55 +104,69 @@ def test_a_never_folded_book_is_an_omission_with_a_proof():
     assert audit_manifest(honest.fold(), blobs, expected=channel.announced()) == []
 
 
-class _FakeLog(dict):
-    pass
+def _word(n: int) -> bytes:
+    return n.to_bytes(32, "big")
 
 
-class _FakeEvent:
-    def __init__(self, logs):
-        self._logs = logs
+def _announce_log(owner: bytes, book: bytes, role: int, block: int, index: int, *, hexed=False) -> dict:
+    """An Announce log as a node returns it: the event's topic, the owner
+    in the second topic, and `(string book, uint8 role)` ABI-encoded as the
+    data. `book` is bytes because the contract emits whatever it is given.
+    `hexed`: as a plain JSON-RPC client hands it over, in `0x` strings."""
+    data = _word(64) + _word(role) + _word(len(book)) + book + b"\x00" * (-len(book) % 32)
+    topics = [bytes.fromhex(ANNOUNCE_TOPIC), bytes(12) + owner]
+    if hexed:
+        return {"topics": ["0x" + t.hex() for t in topics], "data": "0x" + data.hex(),
+                "blockNumber": hex(block), "logIndex": hex(index)}
+    return {"topics": topics, "data": data, "blockNumber": block, "logIndex": index}
 
-    def get_logs(self, from_block=0):
-        return [l for l in self._logs if l["blockNumber"] >= from_block]
 
-
-class _FakeContract:
-    def __init__(self, announces, retracts):
-        class Events:
-            Announce = _FakeEvent(announces)
-            Retract = _FakeEvent(retracts)
-        self.events = Events()
+def _retract_log(owner: bytes, block: int, index: int) -> dict:
+    return {"topics": [bytes.fromhex(RETRACT_TOPIC), bytes(12) + owner], "data": b"",
+            "blockNumber": block, "logIndex": index}
 
 
 class _FakeEth:
-    def __init__(self, contract):
-        self._contract = contract
+    def __init__(self, logs):
+        self._logs = logs
 
-    def contract(self, address, abi):
-        assert abi is ABI and address == "0xC0"
-        return self._contract
+    def get_logs(self, query):
+        assert query["address"] == "0xC0"
+        assert query["topics"] == [["0x" + ANNOUNCE_TOPIC, "0x" + RETRACT_TOPIC]]
+        number = lambda v: int(v, 16) if isinstance(v, str) else v  # noqa: E731
+        return [l for l in self._logs if number(l["blockNumber"]) >= query["fromBlock"]]
 
 
 class _FakeWeb3:
-    def __init__(self, contract):
-        self.eth = _FakeEth(contract)
+    """web3's face as far as reading goes: raw logs, and an address in the
+    one spelling the rest of the code compares (here, as given)."""
+
+    def __init__(self, logs):
+        self.eth = _FakeEth(logs)
+
+    @staticmethod
+    def to_checksum_address(text):
+        return text
+
+
+A, B, C = (bytes([n]) * 20 for n in (0xAA, 0xBB, 0xCC))
+OWNER = {key: "0x" + key.hex() for key in (A, B, C)}
 
 
 def test_chain_logs_decode_to_the_standing_set():
     """The chain backend against a client with web3's face: block number and
     log index order the events, `msg.sender` is the owner, role 1 is a
-    clearing book, a retraction ends an announcement."""
-    announces = [
-        {"blockNumber": 10, "logIndex": 0, "args": {"owner": "0xA", "book": "swarm:a1", "role": 0}},
-        {"blockNumber": 10, "logIndex": 1, "args": {"owner": "0xB", "book": "swarm:b", "role": 1}},
-        {"blockNumber": 12, "logIndex": 0, "args": {"owner": "0xA", "book": "swarm:a2", "role": 0}},
-    ]
-    retracts = [{"blockNumber": 11, "logIndex": 0, "args": {"owner": "0xA"}}]
-    chain = ChainAnnouncements("http://rpc", "0xC0", client=_FakeWeb3(_FakeContract(announces, retracts)))
+    clearing book, a retraction ends an announcement. Logs in `0x` strings,
+    as a bare JSON-RPC client returns them, read the same."""
+    logs = [_announce_log(A, b"swarm:a1", 0, 10, 0), _announce_log(B, b"swarm:b", 1, 10, 1),
+            _announce_log(A, b"swarm:a2", 0, 12, 0, hexed=True), _retract_log(A, 11, 0)]
+    chain = ChainAnnouncements("http://rpc", "0xC0", client=_FakeWeb3(logs))
     standing = chain.announced()
     assert [(a.owner, a.book, a.role) for a in standing] == \
-        [("0xA", "swarm:a2", MAKER), ("0xB", "swarm:b", CLEARING)]
-    assert standing[0].spec() == "swarm:a2@0xA"
+        [(OWNER[A], "swarm:a2", MAKER), (OWNER[B], "swarm:b", CLEARING)]
+    assert standing[0].spec() == f"swarm:a2@{OWNER[A]}"
+    assert [a.owner for a in ChainAnnouncements("http://rpc", "0xC0", from_block=11,
+                                                client=_FakeWeb3(logs)).announced()] == [OWNER[A]]
     with pytest.raises(ValueError):
         chain.announce("swarm:x")                          # no key
     # without web3 installed the real client fails closed with the pip hint
@@ -165,6 +179,60 @@ def test_chain_logs_decode_to_the_standing_set():
     spec = open_announcements("chain:http://rpc:8545@0xC0")
     assert isinstance(spec, ChainAnnouncements) and spec.rpc_url == "http://rpc:8545" \
         and spec.contract_address == "0xC0"
+
+
+def test_an_announcement_that_is_no_text_stops_no_reader():
+    """The 2026-11 review's BR-5. `announce(string, uint8)` emits whatever
+    bytes it is given, and web3's decoder, strict about UTF-8, decoded
+    every log of the call at once: one announcement whose book was the two
+    bytes ff fe raised out of `announced()` for every reader of the
+    registry, and the event stays in the log. Decoded here, as the market
+    page decodes it: that owner's latest announcement is of a book nobody
+    can open, the others stand, and neither bytes that are no text, nor a
+    control character, nor data that is not the encoding at all reaches
+    the listing."""
+    logs = [_announce_log(A, b"swarm:loop-aaaaaaaa", 0, 100, 0), _announce_log(B, b"swarm:loop-bbbbbbbb", 0, 101, 0),
+            _announce_log(C, b"\xff\xfe", 0, 102, 0)]
+    standing = ChainAnnouncements("http://rpc", "0xC0", client=_FakeWeb3(logs)).announced()
+    assert [(a.owner, a.book) for a in standing] == [
+        (OWNER[A], "swarm:loop-aaaaaaaa"), (OWNER[B], "swarm:loop-bbbbbbbb"), (OWNER[C], "\ufffd\ufffd")]
+    # the same owner's later announcements: a line of its own for the listing, and no encoding at all
+    forged = b"swarm:x\n0xAAAA swarm:loop-aaaaaaaa maker\x1b[2K"
+    truncated = dict(_announce_log(B, b"swarm:b2", 0, 104, 0), data=_word(64) + _word(0) + _word(500) + b"swarm")
+    empty = dict(_announce_log(C, b"", 0, 105, 0), data=b"")
+    odd = {"topics": [bytes.fromhex(ANNOUNCE_TOPIC)], "data": b"", "blockNumber": 106, "logIndex": 0}
+    later = logs + [_announce_log(A, forged, 0, 103, 0), truncated, empty, odd]
+    standing = ChainAnnouncements("http://rpc", "0xC0", client=_FakeWeb3(later)).announced()
+    books = {a.owner: a.book for a in standing}
+    assert books[OWNER[A]] == "swarm:x\ufffd0xAAAA swarm:loop-aaaaaaaa maker\ufffd[2K"
+    assert books[OWNER[B]] == "\ufffd" and books[OWNER[C]] == "\ufffd"
+    assert all("\n" not in book and "\x1b" not in book for book in books.values())
+
+
+def test_the_event_topics_and_the_decoding_are_web3s():
+    """Where web3 is installed (the `chain` extra): the two topics are the
+    hashes of the event signatures, and a log encoded by eth_abi reads back
+    to what was announced, through a real `Web3` object asked for raw
+    logs."""
+    web3 = pytest.importorskip("web3")
+    eth_abi = pytest.importorskip("eth_abi")
+    from web3 import Web3
+    assert Web3.keccak(text="Announce(address,string,uint8)").hex().removeprefix("0x") == ANNOUNCE_TOPIC
+    assert Web3.keccak(text="Retract(address)").hex().removeprefix("0x") == RETRACT_TOPIC
+    contract = "0xD4379E494a488411D964BebDb210C0bf628d97af"
+    owner = bytes.fromhex("e2bfb7579ed1be00c2a471f35a39003c997fea8f")
+    w3 = Web3()                                            # no provider is ever asked
+
+    def get_logs(query):
+        assert query["address"] == contract
+        return [web3.datastructures.AttributeDict({
+            "topics": [Web3.to_bytes(hexstr=ANNOUNCE_TOPIC), bytes(12) + owner],
+            "data": eth_abi.encode(["string", "uint8"], ["swarm:loop-e2bfb757", 0]),
+            "blockNumber": 7, "logIndex": 3})]
+    w3.eth.get_logs = get_logs
+    (ann,) = ChainAnnouncements("", contract, client=w3).announced()
+    assert (ann.owner, ann.book, ann.role) == (Web3.to_checksum_address("0x" + owner.hex()), "swarm:loop-e2bfb757", MAKER)
+    assert ann.owner == "0xE2bFB7579ed1Be00c2A471f35a39003c997FeA8f"
 
 
 def test_several_channels_read_as_one_the_newer_listed_last():

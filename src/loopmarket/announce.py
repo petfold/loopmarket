@@ -177,6 +177,48 @@ ABI = [
 ]
 
 
+#: keccak256 of the two event signatures, `Announce(address,string,uint8)`
+#: and `Retract(address)`: the first topic of each log (checked against
+#: web3's own hash in `tests/test_announce.py` where web3 is installed).
+ANNOUNCE_TOPIC = "899fcf807242f752af720e4112cf7a62b8be842e78bd588dabef2bc932832d58"
+RETRACT_TOPIC = "c0392ea641d53ededb112fabe207edbaa320c43593559f179114094ae4b17799"
+
+#: Shown in place of bytes that are no text and of control characters.
+_UNREADABLE = "\ufffd"
+
+
+def _octets(value) -> bytes:
+    """A log's topic or data as bytes, from web3's `HexBytes` or an RPC's
+    `0x…` string."""
+    if isinstance(value, str):
+        return bytes.fromhex(value[2:] if value[:2] in ("0x", "0X") else value)
+    return bytes(value)
+
+
+def _number(value) -> int:
+    return int(value, 16) if isinstance(value, str) else int(value)
+
+
+def _announce_args(data: bytes) -> tuple[str, int]:
+    """`(book, role)` from an Announce log's data, the ABI encoding of
+    `(string, uint8)`. Whatever cannot be read as that is an announcement
+    of a book no reader can open, never an error: the log is anyone's to
+    write."""
+    try:
+        offset, role = int.from_bytes(data[0:32], "big"), int.from_bytes(data[32:64], "big")
+        if len(data) < 96 or offset > len(data) - 32:
+            return _UNREADABLE, 0
+        length = int.from_bytes(data[offset:offset + 32], "big")
+        raw = data[offset + 32:offset + 32 + length]
+        if len(raw) != length:
+            return _UNREADABLE, role
+    except (ValueError, OverflowError):
+        return _UNREADABLE, 0
+    book = raw.decode("utf-8", errors="replace")
+    return "".join(_UNREADABLE if (ord(c) < 32 or 127 <= ord(c) < 160 or c in "\u2028\u2029") else c
+                   for c in book), role
+
+
 class ChainAnnouncements:
     """`LoopBookRegistry` on an EVM chain: the announced set is the event
     log, `msg.sender` is the owner, a transaction is the speech act.
@@ -210,18 +252,35 @@ class ChainAnnouncements:
 
     @staticmethod
     def _seq(log) -> int:
-        return log["blockNumber"] * 1_000_000 + log["logIndex"]
+        return _number(log["blockNumber"]) * 1_000_000 + _number(log["logIndex"])
 
     def announced(self) -> list[Announcement]:
-        contract = self._contract()
+        """The standing set, from the contract's raw logs, decoded here.
+
+        Not through web3's event decoder: `announce(string, uint8)` emits
+        whatever bytes it is given, the decoder is strict about UTF-8, and
+        it decodes every log of the call at once, so one announcement whose
+        `book` was the two bytes ff fe ended every `loop` reader of the
+        registry for good (the event stays in the log; the 2026-11
+        review's BR-5). Read as the market page reads it: a book that is
+        not text is still that owner's latest announcement, of a book no
+        reader can open, shown with the replacement character where bytes
+        or control characters stood."""
+        w3 = self._web3()
         events = []
-        for log in contract.events.Announce.get_logs(from_block=self._from_block):
-            owner = log["args"]["owner"]
-            role = {1: CLEARING, 2: REGISTER}.get(log["args"]["role"], MAKER)
-            events.append((self._seq(log), owner,
-                           Announcement(owner, log["args"]["book"], role, self._seq(log))))
-        for log in contract.events.Retract.get_logs(from_block=self._from_block):
-            events.append((self._seq(log), log["args"]["owner"], None))
+        for log in w3.eth.get_logs({"address": self.contract_address, "fromBlock": self._from_block,
+                                    "topics": [["0x" + ANNOUNCE_TOPIC, "0x" + RETRACT_TOPIC]]}):
+            topics = [_octets(t) for t in log["topics"]]
+            if len(topics) != 2 or len(topics[1]) != 32:
+                continue                        # not an event of this contract's two
+            owner = w3.to_checksum_address("0x" + topics[1][12:].hex())
+            if topics[0].hex() == RETRACT_TOPIC:
+                events.append((self._seq(log), owner, None))
+            elif topics[0].hex() == ANNOUNCE_TOPIC:
+                book, role = _announce_args(_octets(log["data"]))
+                events.append((self._seq(log), owner,
+                               Announcement(owner, book, {1: CLEARING, 2: REGISTER}.get(role, MAKER),
+                                            self._seq(log))))
         return _latest(events)
 
     def _send(self, fn):
