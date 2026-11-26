@@ -52,8 +52,13 @@ def reading_for(t: Thing, kind: str) -> str:
     n = _num(t.qty)
     unit = "" if t.unit == "unit" else f" {t.unit}"
     step = q(t.step)
-    if kind == WANT and t.unit != "unit":
-        return f"{n}{unit} — the point"   # what is wanted; a give's step decides fills
+    if kind == WANT:
+        # what is wanted, filled whole; a give's step decides fills. A want
+        # made elsewhere may carry another step than the prompt writes, and
+        # it changes how the want clears, so it is said.
+        usual = q(t.qty) if t.unit == "unit" else 0
+        odd = "" if step == usual else f" (recorded with step {_num(step)}, where the prompt writes {_num(usual)})"
+        return (f"{n}{unit} — the point" if t.unit != "unit" else f"{n}{unit}, indivisible") + odd
     if step == q(t.qty):
         return f"{n}{unit}, indivisible"
     granularity = "divisible" if step == 0 else f"in steps of {_num(step)}{unit}"

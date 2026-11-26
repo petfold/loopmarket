@@ -452,8 +452,13 @@ def _resolve_part(session: Session, parsed: Parsed, ontology: Ontology,
             f"— a give says how much and, before `..`, the least one fill may "
             f"take (`50kg..100kg`, cli.md §6); a want names the point "
             f"(`{point}`), its floor being a partial-fill matter (P2)")
+    # any step but the one the bare spelling means (continuous with a unit,
+    # whole without): `10kg:10` and `5:0` passed as "0 or the quantity", made
+    # a want that clears otherwise than `10kg` and `5` do, and printed the
+    # same block (the 2026-11 review's R5a F10)
+    bare_step = None if parsed.qty is None else (q(parsed.qty) if parsed.unit == "unit" else 0)
     if side == WANT and (parsed.min or (parsed.step is not None and parsed.qty is not None
-                                        and q(parsed.step) not in (0, q(parsed.qty)))):
+                                        and q(parsed.step) != bare_step)):
         raise ValueError(
             "a floor or a step is the give's: a want names what it wants "
             "(the give's `step` and `min` decide the fill, cli.md §6)")

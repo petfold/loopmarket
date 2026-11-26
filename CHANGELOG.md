@@ -107,6 +107,14 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **A step on a want is refused, whatever it is** (the 2026-11 review's
+  R5a F10). The reference says a step or floor on a want is refused; the
+  check let a step of 0 and a step equal to the quantity through, so
+  `want 10kg:10 …` made an indivisible want where `want 10kg …` is
+  continuous. The two cleared differently and printed the same approval
+  block. A want now takes only the step its bare spelling means, and a
+  want made elsewhere with another one says so in its reading.
+
 - **`withdraw`, `option` and `mine` know a fill in another book** (the
   2026-11 review's R5a F5). The fill of a cleared offer is in the
   clearing's book or on the chain, never in its maker's. The three

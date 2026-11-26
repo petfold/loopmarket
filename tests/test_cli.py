@@ -839,6 +839,32 @@ def test_an_option_is_not_published_where_the_catalogue_has_no_option_head(env, 
     assert len(offers) == 2 and all(o.thing.concepts == ("apple",) for o in offers)
 
 
+def test_a_step_on_a_want_is_refused_whatever_it_is(loop):
+    """The 2026-11 review's R5a F10. "A step or floor on a want refuses",
+    says the reference; the check let step 0 and step = quantity through.
+    `want 10kg:10 …` made an indivisible want where `want 10kg …` is
+    continuous, the two cleared differently, and their approval blocks were
+    the same but for the id. Any step other than the one the bare spelling
+    means is refused; spelled as the bare one means, it is the same offer;
+    and a want made elsewhere with another step says so when shown."""
+    from loopmarket.cli.render import reading_for
+    run = loop
+    for line in (("want", "10kg:10", "vegetable-box", "45"), ("want", "5:0", "apple", "9"),
+                 ("want", "10kg:5", "vegetable-box", "45"), ("want", "2kg..10kg", "vegetable-box", "45")):
+        code, out, err = run(*line)
+        assert code == 1 and out == "" and "is the give's" in err, line
+    run.ok("want", "10kg", "vegetable-box", "45")
+    run.ok("want", "10kg:0", "vegetable-box", "45")                  # the bare spelling's own step: the same thing
+    run.ok("want", "5", "apple", "9")
+    run.ok("want", "5:5", "apple", "9")
+    things = [o.thing for o in run.session.book.offers()]
+    assert len(things) == 4 and len(set(things)) == 2
+    assert reading_for(Thing(("apple",), 10, "kg", step=0), "want") == "10 kg — the point"
+    assert reading_for(Thing(("apple",), 5), "want") == "5, indivisible"
+    assert "recorded with step 10" in reading_for(Thing(("apple",), 10, "kg", step=10), "want")
+    assert "recorded with step 0" in reading_for(Thing(("apple",), 5, step=0), "want")
+
+
 def test_a_longitude_range_typed_the_long_way_round_is_refused(loop):
     """The 2026-11 review's R5a F2. ontodag reads a longitude range as the
     arc east from its first bound, so `14.6..14.4` is 359.8 degrees wide:
