@@ -69,7 +69,10 @@ refuses an exponent beyond 4300 however it is grouped. `exact` reads a
 record's number: `n` or `n/d` in ASCII digits, the spelling `rat` writes,
 at most 4300 digits a side, and `ValueError` for anything else. A v4+
 record is read with `exact`, so a stranger's number costs its length to
-read.
+read. `sig(x, digits=4)` and `fixed(x, places=2)` print an exact number
+for a person as `%.4g` and `%.2f` would, reckoned in integers: a rate or
+a surplus may be far beyond what a float holds, and `float()` of one
+raises.
 
 ### `Thing(concepts, qty=1, unit="unit", divisible=None, step=None, min=0)`
 Frozen. A conjunction of catalogue category names plus quantity.

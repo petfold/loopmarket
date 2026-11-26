@@ -61,7 +61,7 @@ from loopmarket.matching import Leg, aggregate_legs, candidate_matches, composed
 from loopmarket.ontology import Ontology
 from loopmarket.reads import NO_READS, Reads, authorities
 from loopmarket.registry import OfferRegistry, taken_on_chain
-from loopmarket.schema import q
+from loopmarket.schema import fixed, q
 from loopmarket.selection import item_of, pack, weight
 
 log = logging.getLogger("loopmarket.solver")
@@ -229,8 +229,8 @@ class SolverAgent:
             )
             receipt = self.clearing.submit(proposal)
             log.info(
-                "loop %s surplus=%.2f%% -> %s%s",
-                loop.loop_id[:12], 100 * float(loop.surplus),
+                "loop %s surplus=%s%% -> %s%s",
+                loop.loop_id[:12], fixed(100 * loop.surplus),
                 "ACCEPTED" if receipt.accepted else "rejected",
                 "" if receipt.accepted else f" ({receipt.reason})",
             )

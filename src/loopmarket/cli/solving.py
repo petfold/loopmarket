@@ -10,7 +10,7 @@ import os
 from ..clearing import BookClearing
 from ..reads import Reads
 from ..registry import LegRecord
-from ..schema import q
+from ..schema import fixed, q
 from ..solver import SolverAgent, baseline_proposals
 from . import clients
 from .clients import _chain_fills, _clearing_reads, _escrow_free, _escrow_held, _gate_reads, _reads, _sealed_client
@@ -238,7 +238,7 @@ def cmd_clearing(args, session, out):
             cleared += 1
             rec = book.store.get(f"loop/{r.loop_id}")
             print(f"cleared {r.loop_id[:16]}… surplus "
-                  f"{100 * float(q(rec['surplus'])):.2f}%", file=out)
+                  f"{fixed(100 * q(rec['surplus']))}%", file=out)
             for leg in LegRecord.of_loop(rec):
                 gives = [book.get(g) for g in leg.gives]
                 print("  " + _leg_line(gives, book.get(leg.want)), file=out)

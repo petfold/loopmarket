@@ -108,6 +108,46 @@ def exact(text) -> Fraction:
         raise ValueError(f"zero denominator: {text!r}") from None
 
 
+def sig(x, digits: int = 4) -> str:
+    """`x` to `digits` significant digits, for a person to read: what
+    `%.4g` prints, reckoned in integers. A rate or a surplus is exact and
+    may be far beyond what a float holds (a price of 400 digits is a
+    record's to state), and `float()` of one raised `OverflowError` in the
+    solver's log line and in every listing that showed it (U9; the 2026-11
+    review's R2-10)."""
+    f = q(x)
+    if f == 0:
+        return "0"
+    sign, f = ("-" if f < 0 else ""), abs(f)
+    e = (f.numerator.bit_length() - f.denominator.bit_length()) * 30103 // 100000   # about log10
+    while f >= Fraction(10) ** (e + 1):
+        e += 1
+    while f < Fraction(10) ** e:
+        e -= 1
+    m = round(f / Fraction(10) ** (e - digits + 1))
+    if m >= 10 ** digits:                       # rounded up into the next decade
+        m, e = m // 10, e + 1
+    if -5 < e < digits:
+        places = digits - 1 - e
+        whole, part = divmod(m, 10 ** places)
+        text = f"{whole}.{part:0{places}d}".rstrip("0").rstrip(".") if places else str(m)
+    else:
+        mantissa = str(m)
+        text = (mantissa[0] + "." + mantissa[1:]).rstrip("0").rstrip(".") + f"e{'+' if e >= 0 else '-'}{abs(e):02d}"
+    return sign + text
+
+
+def fixed(x, places: int = 2) -> str:
+    """`x` rounded to `places` decimals, as `%.2f` prints it, in integers;
+    a number of sixteen digits or more as `sig` shows it."""
+    f = q(x)
+    if abs(f) >= 10 ** 15:
+        return sig(f, places + 4)
+    scaled = round(f * 10 ** places)
+    whole, part = divmod(abs(scaled), 10 ** places)
+    return f"{'-' if scaled < 0 else ''}{whole}" + (f".{part:0{places}d}" if places else "")
+
+
 # ------------------------------------------------------------------ field types
 
 #: What no name in a record holds: the C0 and C1 control characters (a tab

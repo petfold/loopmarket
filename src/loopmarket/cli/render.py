@@ -10,7 +10,7 @@ from ontodag import dimensions as _dims
 
 from ..graph import Circulation
 from ..registry import OfferRegistry
-from ..schema import GIVE, WANT, Offer, Thing, TimeWindow, q
+from ..schema import GIVE, WANT, Offer, Thing, TimeWindow, fixed, q, sig
 from .settings import _err, _want_limit, _want_render
 from .spellings import PART_SEP, _iso, _local
 
@@ -229,7 +229,7 @@ def _oracles_text(oracles) -> str:
 
 
 def _round_amount(x) -> Fraction:
-    return Fraction(round(float(x) * 100), 100)
+    return Fraction(round(q(x) * 100), 100)     # in integers: no float between (U9)
 
 
 def _duration_approx(seconds: int) -> str:
@@ -249,7 +249,7 @@ def _duration_approx(seconds: int) -> str:
 
 def _print_loop(loop, fold: OfferRegistry, out, *, prefix="") -> None:
     circ = loop if isinstance(loop, Circulation) else Circulation.from_loop(loop)
-    print(f"{prefix}loop {circ.loop_id[:16]}… surplus {100 * float(circ.surplus):.2f}%",
+    print(f"{prefix}loop {circ.loop_id[:16]}… surplus {fixed(100 * circ.surplus)}%",
           file=out)
     for leg in sorted(circ.legs, key=lambda leg: leg.key):
         print("  " + _leg_line(leg.gives, leg.want), file=out)
@@ -259,6 +259,6 @@ def _leg_line(gives, want) -> str:
     """`grocer gives vegetable-box shop + courier gives transport ... to buyer`
     — a composed leg names every give it consumes; a simple one its rate."""
     parts = " + ".join(f"{g.maker} gives {' '.join(g.thing.concepts)}" for g in gives)
-    tail = f"(rate {float(want.unit_price / gives[0].unit_price):.4g})" \
+    tail = f"(rate {sig(want.unit_price / gives[0].unit_price)})" \
         if len(gives) == 1 and not want.composed else "(composed)"
     return f"{parts} to {want.maker} {tail}"

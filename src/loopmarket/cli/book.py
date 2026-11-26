@@ -8,7 +8,7 @@ import json
 import sys
 
 from ..matching import candidate_matches, catalogue_fault
-from ..schema import Offer
+from ..schema import Offer, sig
 from .options import _option_demand, _options_on
 from .render import _concepts, _num, _print_table, _row, _state, render_offer
 from .settings import _book_spec, _configured, _err, _peer_specs
@@ -77,7 +77,7 @@ def _matches(session: Session):
 def cmd_matches(args, session, out):
     rows = [f"{m.giver} gives {' '.join(m.give.thing.concepts)} to "
             f"{m.receiver} (wants {' '.join(m.want.thing.concepts)}) "
-            f"rate {float(m.rate):.4g}  {m.give.offer_id[:12]}>{m.want.offer_id[:12]}"
+            f"rate {sig(m.rate)}  {m.give.offer_id[:12]}>{m.want.offer_id[:12]}"
             for m in _matches(session)]
     rows.sort()
     for r in rows:

@@ -114,3 +114,75 @@ def test_the_cycle_enumeration_is_cut_by_its_work_not_only_by_what_it_finds():
     _root, loops = SolverAgent(book, ont, clearing=None, min_surplus=0.0).find_loops(now=NOW)
     assert time.perf_counter() - started < 5
     assert loops and any({"yan", "zoe"} <= set(loop.nodes) for loop in loops)
+
+
+def test_a_surplus_exactly_at_the_minimum_is_at_the_minimum():
+    """The 2026-11 review's R2-08 (U9). The surplus gate compared an exact
+    surplus with a float's binary value: 0.005 is stored a hair above
+    1/200, so a loop whose surplus was exactly half a percent was refused
+    as "surplus 0.0050 below minimum", and the baseline, whose default
+    minimum is 0.005, dropped it. A minimum is the decimal typed."""
+    from fractions import Fraction
+
+    from loopmarket import BookClearing, OfferRegistry, SolverAgent
+    from loopmarket.clearing import LoopProposal
+    from loopmarket.graph import Loop, enumerate_cycles
+    from loopmarket.matching import Match
+    from recordstore import MemoryBytesStore, RecordStore
+    for minimum, (n, d) in ((0.005, (1, 200)), (0.1, (1, 10)), (0.07, (7, 100))):
+        a_give, b_want = give("a", Thing(("g1",)), d, nonce=1, **W), want("b", Thing(("g1",)), d + n, nonce=2, **W)
+        b_give, a_want = give("b", Thing(("g2",)), d, nonce=3, **W), want("a", Thing(("g2",)), d, nonce=4, **W)
+        book = OfferRegistry(RecordStore(MemoryBytesStore()))
+        book.publish_many([a_give, b_want, b_give, a_want])
+        book.commit()
+        loop = Loop((Match(a_give, b_want), Match(b_give, a_want)))
+        assert loop.surplus == Fraction(n, d)
+        matches = list(candidate_matches(list(book.offers()), ONT, now=NOW))
+        assert len(enumerate_cycles(matches, min_surplus=minimum)[0]) == 1
+        assert ExchangeGraph.from_matches(matches).find_profitable_loop(min_surplus=minimum) is not None
+        _root, found = SolverAgent(book, ONT, None, min_surplus=minimum).find_loops(now=NOW)
+        assert len(found) == 1
+        just_above = BookClearing(book, ONT, clock=lambda: NOW, min_surplus=Fraction(n, d) + Fraction(1, 10 ** 9))
+        receipt = just_above.rehearse(LoopProposal(loop, book.store.root, "", "s", NOW))
+        assert not receipt.accepted and "below the minimum" in receipt.reason
+        clearing = BookClearing(book, ONT, clock=lambda: NOW, min_surplus=minimum)
+        assert clearing.submit(LoopProposal(loop, book.store.root, "", "s", NOW)).accepted
+
+
+def test_a_price_no_float_can_hold_stops_neither_the_solver_nor_a_listing():
+    """The 2026-11 review's R2-10. A record's amount is an exact number of
+    up to 4300 digits, and `float()` of a rate or a surplus beyond 1.8e308
+    raises. Mallory wants a box for a price of 401 digits against Nina's
+    ordinary pair: the loop is feasible and ranks first, and the solver's
+    pass committed it and then raised in its own log line, losing the
+    receipts and never proposing the loops after it; the search's
+    `math.log(rate)` and every listing that shows a rate raised too."""
+    import io
+
+    from loopmarket import BookClearing, OfferRegistry, SolverAgent
+    from loopmarket.cli.render import _leg_line, _print_loop
+    from loopmarket.graph import enumerate_cycles
+    from loopmarket.schema import fixed, sig
+    from recordstore import MemoryBytesStore, RecordStore
+    huge = 10 ** 400
+    offers = [give("mallory", Thing(("g1",)), 1, nonce=1, **W), want("mallory", Thing(("g2",)), huge, nonce=2, **W),
+              give("nina", Thing(("g2",)), 5, nonce=3, **W), want("nina", Thing(("g1",)), 6, nonce=4, **W),
+              give("x", Thing(("g3",)), 10, nonce=5, **W), want("x", Thing(("g3",)), 11, nonce=6, **W),
+              give("y", Thing(("g3",)), 10, nonce=7, **W), want("y", Thing(("g3",)), 11, nonce=8, **W)]
+    book = OfferRegistry(RecordStore(MemoryBytesStore()))
+    book.publish_many(offers)
+    book.commit()
+    matches = list(candidate_matches(offers, ONT, now=NOW))
+    assert ExchangeGraph.from_matches(matches).find_profitable_loop() is not None
+    assert enumerate_cycles(matches)[0]
+    agent = SolverAgent(book, ONT, BookClearing(book, ONT, clock=lambda: NOW), min_surplus=0.0)
+    root, loops = agent.find_loops(now=NOW)
+    assert len(loops) == 2
+    out = io.StringIO()
+    for loop in loops:
+        _print_loop(loop, book, out)
+    assert "e+" in out.getvalue() and _leg_line((offers[2],), offers[1]).endswith("(rate 2e+399)")
+    receipts = agent.step(now=NOW)
+    assert [r.accepted for r in receipts] == [True, True] and agent.receipts == receipts
+    assert sig(huge) == "1e+400" and fixed(100 * huge) == "1e+402" and sig("52/25") == "2.08"
+    assert fixed("1/200", 4) == "0.0050" and fixed(49) == "49.00" and sig(123456789) == "1.235e+08"

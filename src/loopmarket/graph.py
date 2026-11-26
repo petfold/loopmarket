@@ -167,7 +167,9 @@ class ExchangeGraph:
         for i in range(len(nodes)):
             changed = False
             for (u, v), m in edge_list:
-                w = -math.log(m.rate)
+                # the log of an exact rate, without a float of it: a rate
+                # beyond 1.8e308 is a record's to state
+                w = math.log(m.rate.denominator) - math.log(m.rate.numerator)
                 if dist[u] + w < dist[v] - 1e-15:
                     dist[v] = dist[u] + w
                     pred[v] = (u, m)
@@ -195,7 +197,7 @@ class ExchangeGraph:
                 break
         cycle.reverse()
         loop = Loop(tuple(cycle))
-        if loop.surplus < min_surplus:
+        if loop.surplus < q(min_surplus):       # the decimal typed, not its binary neighbour (U9)
             return None
         return loop
 
@@ -264,6 +266,7 @@ def enumerate_cycles(matches: Iterable[Match], *, max_legs: int = 5, limit: int 
     found: list[Loop] = []
     complete = True
     left = [budget]
+    min_surplus = q(min_surplus)                # the decimal typed, not its binary neighbour (U9)
 
     def admit(path: list[Match]) -> None:
         loop = Loop(tuple(path))
@@ -461,6 +464,7 @@ def find_circulations(legs: Iterable[Leg], *, min_surplus: float = 0.0,
     composed leg in it. The recall benchmark for composing species, not
     the ceiling."""
     legs = sorted(legs, key=lambda leg: leg.key)
+    min_surplus = q(min_surplus)                # the decimal typed, not its binary neighbour (U9)
     found: list[Circulation] = []
     used: set[str] = set()
     while len(found) < limit:

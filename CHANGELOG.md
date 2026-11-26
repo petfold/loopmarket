@@ -107,6 +107,19 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   Another asset is refused when the give is named and left out of the
   sweep with a line saying why.
 
+- **Exact numbers where a float stood** (the 2026-11 review's R2-10 and
+  R2-08; U9). A record's amount may have 4300 digits, and `float()` of a
+  rate or a surplus beyond 1.8e308 raises: one want priced at 401 digits
+  against an ordinary pair made the solver commit the loop and then
+  fail in its own log line, losing the pass, and made `loop loops`,
+  `matches` and `clearing` end in a traceback for every reader. Rates and
+  surpluses are now printed by `schema.sig` and `schema.fixed`, which
+  give what `%.4g` and `%.2f` gave, reckoned in integers, and the
+  Bellman-Ford search takes the log of a rate's numerator and
+  denominator. And a minimum surplus is the decimal typed: compared as
+  a float, a loop whose surplus was exactly 0.005 was refused as "below
+  minimum" and dropped by the baseline solver.
+
 - **A copy of a cleared loop cannot restate what its legs give** (the
   2026-11 review's R2-13). A loop's id hashes its legs alone, so anyone
   can write `loop/<id>`: a second clearing book that copied a cleared

@@ -30,7 +30,7 @@ from typing import Protocol
 from .graph import Circulation, Loop
 from fractions import Fraction
 
-from .schema import q, rat
+from .schema import fixed, q, rat
 from .matching import (Leg, catalogue_fault, check_aggregate, check_composition, check_match, check_parts,
                        independence_faults, version_fault)
 from .ontology import Ontology
@@ -177,7 +177,9 @@ class BookClearing:
                  resolver_profile=None, reads: Reads | None = None, escrow_free=None):
         self.registry = registry
         self.ontology = ontology
-        self.min_surplus = min_surplus
+        #: exact, and the decimal a person typed: compared as a float, a loop
+        #: whose surplus was exactly the minimum was refused as below it (U9)
+        self.min_surplus = q(min_surplus)
         self.require_per_node = require_per_node
         self.clock = clock  # injectable for tests / deterministic replay
         self.verifiable_oracles = frozenset(verifiable_oracles)
@@ -488,7 +490,7 @@ class BookClearing:
         if not loop.feasible:
             return "no node potentials: the legs do not balance"
         if loop.surplus < self.min_surplus:
-            return f"surplus {float(loop.surplus):.4f} below minimum"
+            return f"surplus {fixed(loop.surplus, 4)} below the minimum {fixed(self.min_surplus, 4)}"
         if self.require_per_node and not loop.per_node_ok:
             return "no per-node surplus: a maker would give more than it gets on its own scale"
         return None
