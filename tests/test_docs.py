@@ -4,12 +4,13 @@
 def test_readme_states_the_current_test_count(request):
     """The README quotes a test count, and a quoted number goes stale in silence.
 
-    Enforced **only in CI**, because the collected count depends on which
-    optional dependencies are installed and CI is the one reproducible
-    environment (`pip install -e ".[test]"` on a clean runner). A developer
-    machine with extra packages present — or missing one — collects a
-    different number through no fault of the docs, so failing there would be
-    noise. Publication is gated on CI, which is where this needs to hold.
+    Enforced **only in CI**, where the environment is the same every time
+    (`tests.yml` installs `.[test,sig]`, `chain.yml` and `publish.yml`
+    `.[test,sig,evm]`; a test that lacks its extra is skipped, and a
+    skipped test is still collected, so all three collect one number). A
+    developer machine may collect another through no fault of the README,
+    and failing there would be noise. Publication is gated on CI, which is
+    where this needs to hold.
     """
     import os
     import re

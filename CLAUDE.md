@@ -64,7 +64,7 @@ loopmarket  →  ontodag (>=0.35.0,<0.36.0)  →  recordstore (>=0.26.0)  →  s
   signer=/owner=)`, which uses swarmfs). `registry.swarm_offer_book()` and
   `Ontology.persistent()` are the only places that name it.
 - **factbond** (`../factbond`): adjudication; its `Assertions` contract is
-  the escrow's resolver. Six chain tests compile its `Assertions.sol` from
+  the escrow's resolver. Seven chain tests compile its `Assertions.sol` from
   that checkout.
 
 ## Dependency boundaries (`tests/test_boundaries.py`, must always pass)
@@ -158,9 +158,14 @@ PYTHONPATH=src python3 examples/demo_triangle.py    # must find and clear 1 loop
 LOOP_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopmarket --catalogue examples/triangle.od < examples/triangle.loop
 ```
 
-- With every extra installed: about 420 tests in about 12 minutes, most of
+- With every extra installed: about 560 tests in about 7 minutes, most of
   it the chain tests on a local EVM (the `evm` extra). Without `evm` they
-  skip.
+  skip (about 70, the rest in a minute).
+- **The README's test count is checked in CI only** (`tests/test_docs.py`
+  skips elsewhere): a commit that adds or removes a test sets the number
+  in the README's "Try it" to what `python3 -m pytest --collect-only -q`
+  collects, or every push after it is red. Look at `gh run list` after a
+  push.
 - Extras: `[test]` for development; `[sig]` signatures and sealed
   handoffs; `[chain]` the on-chain clients; `[evm]` the local-EVM tests;
   `[swarm]` a Bee node. This Python is PEP 668 managed: use a venv or

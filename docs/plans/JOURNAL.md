@@ -736,3 +736,18 @@ The session ended on the weekly usage limit. Chain tests: 549 passed at
 `5eb54e0`; the last commit (the dispatcher's errors) was pushed on the
 suite without `evm` (490 passed) and is the nightly chain run's to
 confirm.
+
+## 2026-12-03: CI was red for a week, for the README's count
+
+Every push of the night of 2026-11-26/27 failed `tests.yml`, and every
+nightly `chain.yml` since: one guard, `tests/test_docs.py`, which
+compares the README's test count with what CI collects and skips
+everywhere else. The night added 67 tests and the README still said 493.
+Nothing else failed: the nightly chain run of 2026-12-03 had 554 passed
+at `f81e0f8`, which is also the first chain run of that commit (it was
+pushed on the suite without `evm`). The count is 560 now, CLAUDE.md
+carries the rule under "Running tests", and the lesson is to look at
+`gh run list` after a push, which that night nobody did.
+
+The laptop did not shut down on 2026-11-27: the session manager's call
+timed out.
