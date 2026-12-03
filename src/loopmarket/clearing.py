@@ -262,7 +262,7 @@ class BookClearing:
                 return None
         return CounterpartyGate.over(self.registry, registers, now=now, span=self.span, held=held,
                                      capacity=capacity, latest=self.register_latest,
-                                     profile=self.resolver_profile, free=free)
+                                     profile=self.resolver_profile, free=free, escrow=self.reads.escrow)
 
     def deposits(self, offer_ids) -> dict | None:
         """What the escrow holds behind each offer, or None when no escrow
@@ -696,7 +696,8 @@ class BookClearing:
         that cleared a leg is what convicts it."""
         reads = reads_of(reads, available=available, held=held, gate=gate)
         if reads.held is None:
-            reads = reads.replace(held=self.deposits(leg.offer_ids))
+            # this clearing's own reading, and so of its own escrow
+            reads = reads.replace(held=self.deposits(leg.offer_ids), escrow=self.reads.escrow)
         if reads.gate is None:
             reads = reads.replace(gate=self.gate(now=now))
         fresh_want = self.registry.get(leg.want.offer_id)
@@ -851,7 +852,7 @@ class ChainClearing(BookClearing):
             gate = self.gate(proposal.register_roots, now=now)
             gate = CounterpartyGate.over(snapshot, gate.registers, now=now, span=self.span,
                                          held=gate.held, capacity=gate.capacity, latest=gate.latest,
-                                         profile=gate.profile, free=gate.free)
+                                         profile=gate.profile, free=gate.free, escrow=gate.escrow)
             sub = submission(proposal, snapshot, records=records, gate=gate, ontology=self.ontology)
         except Exception as exc:  # noqa: BLE001 — the proposal's evidence cannot be built
             return Receipt(False, lid, f"beat: {exc}")

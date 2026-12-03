@@ -1019,3 +1019,11 @@ setting still takes a short `0x…` as a declaration nothing reads (a
 test sets `0xE`), and `mine` refuses such a one, since no deposit could
 be compared with it. The chain test's v5 book names a full address on
 both sides now; the contract reads only that an escrow is named.
+
+Question 68, its second piece built. Two places weigh a holding, `meets`
+and step 6 of the gate, and both have the bond at hand, so the rule is
+there and the address comes to them in `Reads.escrow` and the gate's
+`escrow`. `held_units` and `free_units` carry the client's address, so
+the command line and anyone using them need say nothing more. Tests
+that pass a plain mapping or lambda as the holdings still pass: with no
+address known the old reading stands.

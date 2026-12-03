@@ -541,22 +541,24 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     cost that does not grow with the register's history (the register
     keeps an index of its past roots). With the next contract change the
     pin carries the register key's signed feed update.
-  - *68, its second piece*: a holding counts only for a bond that names
-    the escrow that was read.
   - *69*: a `loop/` record's `solver` and `found_at` are its clearing
     book's claim. Under a chain the solver is the submitter of the beat
     that recorded the loop and "since the loop cleared" is that beat's
     time (`watch`, `countersign`); without one they stay the book's
     word, as question 54 left the date.
-- **Question 68, decided 2026-12-04, its first piece built that day:
-  `requires.escrows` names the escrows a maker accepts, by address.** A
-  deposit meets the list only if its `escrow` is one of them, case
-  apart (`matching.meets`); an entry that is no address (the word
-  `contract` in an old record, one of the golden corpus) names no
-  escrow and is met by nothing (U7), and `show` says so.
-  `set require_escrows` takes addresses and `mine`, the escrow the
-  `escrow` setting names. The contracts check only that a deposit names
-  an escrow: the verifier compares the address with its next change.
+- **Question 68, decided and built 2026-12-04: `requires.escrows`
+  names the escrows a maker accepts, by address.** A deposit meets the
+  list only if its `escrow` is one of them, case apart
+  (`matching.meets`); an entry that is no address (the word `contract`
+  in an old record, one of the golden corpus) names no escrow and is
+  met by nothing (U7), and `show` says so. `set require_escrows` takes
+  addresses and `mine`, the escrow the `escrow` setting names. Its
+  second piece: what an escrow holds counts only for a bond that names
+  it (`Reads.escrow`, carried by `escrow.held_units` and `free_units`;
+  `meets` and the gate's step 6), since the escrow keeps a balance
+  behind any offer id and reserves only for a bond that names it. The
+  contracts check only that a deposit names an escrow: the verifier
+  compares the address with its next change.
 - **Question 70, decided and built 2026-12-04: exact potentials.** A
   set clears, and states one surplus, in whatever unit a maker counts
   (`Circulation.potentials`: two rounds, then the limit by elimination

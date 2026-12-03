@@ -43,6 +43,24 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   change, so until then this is held by matching, the clearing and
   every reader's re-check, and a challenger cannot convict it.
 
+- **What an escrow holds counts only for a bond that names it** (the
+  second piece of question 68, decided by Peter 2026-12-04). A reader
+  with an escrow set asks it by offer id, and `LoopEscrow` keeps a
+  balance behind any id, whoever paid it in. So a give whose bond named
+  an escrow of the giver's own, with the amount paid into the escrow in
+  use behind its id, was matched and cleared, while `finalize` reserves
+  only for a bond that names its escrow: nothing was reserved for the
+  wanter, and the giver could take the amount back. Now `matching.meets`
+  and step 6 of the counterparty gate count what was read only for a
+  bond that names the escrow it was read from. The address travels with
+  the reading: `escrow.held_units` and `free_units` carry it as
+  `.escrow`, `Reads` has an `escrow` field, and a solver or a clearing
+  takes it from the readings it is given. A solver outside this package
+  that passes its own callable as `escrow_held` should set
+  `Reads(escrow=ADDRESS)` beside it; without an address the holdings
+  count for any bond that names an escrow, as before.
+  `CounterpartyGate` and `CounterpartyGate.over` take `escrow`.
+
 - **A loop clears, and states the same surplus, in whatever unit a maker
   counts** (the 2026-11 review's R2-15; question 70, decided by Peter
   2026-12-04). A maker's scale is its own unit of account, so multiplying

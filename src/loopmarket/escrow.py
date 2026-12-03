@@ -77,17 +77,34 @@ def floor_wei(qty, decimals: int = 18) -> int:
     return int(Fraction(qty) * 10 ** decimals)
 
 
+class _Asked:
+    """One reading of an escrow by offer id, with the escrow's address:
+    whoever weighs the answer counts it only for a deposit that names
+    that escrow (`Reads.holds_for`)."""
+
+    __slots__ = ("escrow", "_read", "_scale")
+
+    def __init__(self, client, read: str, decimals: int) -> None:
+        self.escrow = getattr(client, "address", None) or None
+        self._read, self._scale = getattr(client, read), 10 ** decimals
+
+    def __call__(self, offer_id: str) -> Fraction:
+        return Fraction(self._read(offer_id), self._scale)
+
+
 def held_units(client: "EscrowClient", decimals: int = 18):
     """offer id -> what the escrow holds, in the asset's unit (a Fraction):
-    the `escrow_held` the agent and the clearing take."""
-    return lambda offer_id: Fraction(client.held(offer_id), 10 ** decimals)
+    the `escrow_held` the agent and the clearing take. It carries the
+    escrow's address as `.escrow`."""
+    return _Asked(client, "held", decimals)
 
 
 def free_units(client: "EscrowClient", decimals: int = 18):
     """offer id -> what of its deposit no reservation holds, in the asset's
     unit: the `escrow_free` a statement's floor is counted against
-    (question 27), so a floor reserved for one leg is not counted again."""
-    return lambda offer_id: Fraction(client.free(offer_id), 10 ** decimals)
+    (question 27), so a floor reserved for one leg is not counted again.
+    It carries the escrow's address as `.escrow`."""
+    return _Asked(client, "free", decimals)
 
 
 def statement_slot(loop_id: str, requirer_id: str, statement_id: str) -> str:

@@ -738,6 +738,10 @@ deployed on Gnosis): `loop set escrow chain:RPC@CONTRACT` names it in the
 record, `loop deposit` funds every bonded give of yours in the chain's
 gas token, and from then on the hunt and the checklist count a bond only
 up to what the contract holds — a declared, unfunded bond matches nothing.
+They count it only for a bond that names the escrow you have set: a give
+whose bond names another escrow has nothing reserved in yours, whatever
+was paid in there behind its id, so with an escrow set you are shown no
+match that relies on it.
 When a beat is finalized, `loop finalize BEAT` reserves the share of each
 deposit its loop relies on (bond × taken / quantity) for that fill: the
 wanter's key, the handover window, a claim period (`escrow_claim`, 7 d),

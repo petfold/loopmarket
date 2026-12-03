@@ -24,11 +24,19 @@ loops all read the same few facts from outside the offers themselves:
   offer at a time (`escrow.held_units`); absent, no escrow is read.
 - `escrow_free`: offer id -> what of it is free, asked likewise
   (`escrow.free_units`); absent, only what is held is read.
+- `escrow`: the address of the escrow those two ask. A holding counts
+  only for a deposit that names it: the escrow keeps a balance behind
+  any offer id, whoever paid it in, and reserves only for a bond that
+  names it, so a bond naming another escrow has nothing a wanter could
+  claim here, whatever this one holds behind its id (question 68).
+  `held_units` and `free_units` carry the address, and a solver or a
+  clearing takes it from them; absent, as with a stand-in that carries
+  none, what is held counts for any deposit that names an escrow.
 
-The last three are the authorities a solver or a clearing is given. Each
+The three before it are the authorities a solver or a clearing is given. Each
 pass derives the first four from them and from the snapshot it reads
 (`SolverAgent.find_loops`, `BookClearing.submit`), and the exact checks
-read those three. `Reads` carries all five as one value, so the command
+read those three. `Reads` carries them all as one value, so the command
 line, the solver, the clearing and the checks pass one object instead of
 threading seven keyword parameters through some twenty signatures. The
 public functions still take the keywords each took before (the checks
@@ -60,10 +68,18 @@ class Reads:
     escrow_held: Callable[[str], object] | None = None
     free: Mapping[str, Fraction] | None = None
     escrow_free: Callable[[str], object] | None = None
+    escrow: str | None = None
 
     def replace(self, **changes) -> Reads:
         """These reads with some fields changed."""
         return _replace(self, **changes)
+
+    def holds_for(self, named: str) -> bool:
+        """Does what `held` and `free` say count for a deposit that names
+        the escrow `named`? Only when that is the escrow they were read
+        from (addresses compared without regard to case). With no address
+        known, they count for any deposit, as before question 68."""
+        return self.escrow is None or named.lower() == self.escrow.lower()
 
 
 #: No reads at all: the checks see the offers and the catalogue alone.
@@ -107,4 +123,10 @@ def authorities(reads: Reads | None = None, *, chain_fills=None, escrow_held=Non
     if derived:
         raise TypeError(f"{taker} derives {', '.join(derived)} from each snapshot it reads: "
                         f"give it chain_fills, escrow_held and escrow_free")
+    if reads.escrow is None:
+        # the address travels with the reader that asks the escrow
+        for asked in (reads.escrow_held, reads.escrow_free):
+            address = getattr(asked, "escrow", None)
+            if address:
+                return reads.replace(escrow=address)
     return reads

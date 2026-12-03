@@ -81,6 +81,29 @@ def test_step_six_counts_only_what_the_escrow_has_free():
     assert w.faults(held=held, free={w.dentist.offer_id: 70}) == []
 
 
+def test_step_six_counts_a_holding_only_in_the_escrow_that_was_read():
+    """Question 68's second piece (Peter, 2026-12-04). Kovač's deposit
+    names the escrow `0xE`. A reader whose escrow is another one asks it
+    by offer id all the same, and an escrow keeps a balance behind any id;
+    but it reserves no floor for a bond that names `0xE` (the last test
+    but one below), so what it holds backs no statement for this reader."""
+    w = World()
+    held = {w.dentist.offer_id: 500}
+    other = "0x" + "f0" * 20
+    assert w.faults(held=held, escrow="0xe") == []                   # the one the bond names, case apart
+    faults = w.faults(held=held, escrow=other)
+    assert len(faults) == 1 and f"6 the deposit {w.dentist.offer_id[:12]} is in 0xE, not in the escrow " \
+        "that was read" in faults[0]
+    assert w.faults(escrow=other) == []                              # nothing read: the declaration stands
+    full = lambda oid: 500                                           # noqa: E731
+    refused = w.clearing(reads=Reads(escrow_held=full, escrow_free=full, escrow=other)).rehearse(w.proposal())
+    assert not refused.accepted and "not in the escrow that was read" in refused.reason
+    assert w.clearing(reads=Reads(escrow_held=full, escrow_free=full, escrow="0xE")).rehearse(w.proposal()).accepted
+    blind = SolverAgent(w.book, _cat(), None, solver_id="t", registers=w.registers, span=SPANS.get,
+                        reads=Reads(escrow_held=full, escrow_free=full, escrow=other))
+    assert blind.find_loops(now=NOW)[1] == []
+
+
 def test_the_clearing_and_the_solver_read_the_escrows_free_share():
     w = World()
     full = lambda oid: 500                                           # noqa: E731

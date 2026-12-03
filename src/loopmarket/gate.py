@@ -80,10 +80,13 @@ class CounterpartyGate:
     # what of a deposit no reservation holds (question 27): held, less every
     # fill's share and every floor already reserved on it
     free: Mapping[str, Fraction] | None = None
+    # the address of the escrow `held` and `free` were read from (question
+    # 68): they count only for a deposit that names it; None: for any
+    escrow: str | None = None
 
     @classmethod
     def over(cls, book, registers: Mapping[str, object], *, now: int, span=None, held=None,
-             capacity=None, latest=None, profile=None, free=None) -> "CounterpartyGate":
+             capacity=None, latest=None, profile=None, free=None, escrow=None) -> "CounterpartyGate":
         """The gate over an offer book's presented statements, offers and
         holds; `capacity` (offer id -> what is left) defaults to the book's."""
         def statements(subject: str):
@@ -105,7 +108,7 @@ class CounterpartyGate:
         return cls(statements, registers, int(now), span, offer, held,
                    lambda oid, holder: book.held_by(oid, holder, now), capacity or left, book.is_withdrawn,
                    lambda h, maker, oid: book.item_claimed(h, maker, now, offer_id=oid), latest, profile,
-                   free)
+                   free, escrow)
 
     # -- items ---------------------------------------------------------------------
 
@@ -365,6 +368,10 @@ class CounterpartyGate:
         if backing.maker.lower() not in (s.subject.lower(), s.issuer.lower()):
             return [f"6 the deposit {oid[:12]} is {backing.maker}'s, not the statement's subject's or issuer's"]
         qty = q(bond.asset.qty)
+        read = self.held is not None or self.free is not None
+        if read and bond.escrow and self.escrow is not None and bond.escrow.lower() != self.escrow.lower():
+            # the escrow that was read is not the one holding this deposit
+            return [f"6 the deposit {oid[:12]} is in {bond.escrow}, not in the escrow that was read"]
         if self.held is not None and bond.escrow:
             qty = min(qty, q(self.held.get(oid, 0)))
         if self.free is not None and bond.escrow:

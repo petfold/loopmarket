@@ -294,3 +294,61 @@ def test_an_escrow_requirement_names_the_escrows_it_accepts():
     assert check_match(backed(""), asks(), cat, now=NOW) is not None
     assert meets(asks(house), backed(house), cat, taken=1, whole=1)
     assert not meets(asks(house), backed(own), cat, taken=1, whole=1)
+
+
+def test_a_holding_counts_only_for_a_bond_that_names_the_escrow_that_was_read():
+    """Question 68's second piece (Peter, 2026-12-04). A reader with an
+    escrow asks it by offer id, whatever address the bond names, and the
+    escrow keeps a balance behind any id. So a give whose bond named an
+    escrow of the giver's own, with the amount paid into the escrow in use
+    behind its id, was admitted; the clearing reserves only for a bond
+    that names its escrow, so nothing was reserved for the wanter, and the
+    giver took back what was free. What the escrow that was read holds
+    counts only for a bond that names it."""
+    from loopmarket import LoopProposal, Reads
+    from loopmarket.escrow import free_units, held_units, reservations_for
+    cat = _cat()
+    house, own = "0x" + "E5" * 20, "0x" + "b0" * 20
+    a, d1, d2 = ("0x" + c * 20 for c in ("a1", "d1", "d2"))               # keys: a reservation pays to one
+    amara = want(a, Thing(("transport",), 1, "run"), 50, **V, requires=Requires(point=50, accepts=(EUR,)))
+
+    def backed(maker, escrow):
+        return give(maker, Thing(("transport",), 1, "run"), 45, **V,
+                    bond=_deposit(("stablecoin-eur",), 60, "EUR", 45, escrow))
+    here, elsewhere = backed(d1, house.lower()), backed(d2, own)
+
+    class Client:                       # an escrow client's two reads, in the asset's smallest unit:
+        address = house                 # each give's 60 is paid in, behind its id
+
+        def held(self, offer_id):
+            return 60 * 10 ** 18
+
+        free = held
+    for giver, accepted in ((elsewhere, False), (here, True)):
+        book = OfferRegistry(RecordStore(MemoryBytesStore()))
+        book.publish_many([amara, giver, want(giver.maker, Thing(("apple",), 1), 46, **V),
+                           give(a, Thing(("apple",), 1), 28, **V)])
+        book.commit()
+        reads = Reads(escrow_held=held_units(Client()), escrow_free=free_units(Client()))
+        clearing = BookClearing(book, cat, clock=lambda: NOW, reads=reads)
+        aware = SolverAgent(registry=book, ontology=cat, clearing=clearing, solver_id="t", reads=reads)
+        assert bool(aware.find_loops(now=NOW)[1]) is accepted
+        assert clearing.reads.escrow == aware.reads.escrow == house       # taken from the readings
+        # a solver that asked no escrow proposes the loop either way; the clearing decides
+        root, loops = SolverAgent(registry=book, ontology=cat, clearing=None, solver_id="t").find_loops(now=NOW)
+        proposal = LoopProposal(loops[0], root, "", "t", NOW)
+        reserved = reservations_for(proposal, escrow=house.lower(), resolver="0x" + "77" * 20,
+                                    claim_seconds=86_400, now=NOW)
+        assert len(reserved) == (1 if accepted else 0)                    # nothing is reserved for d2's bond
+        receipt = clearing.submit(proposal)
+        assert receipt.accepted is accepted, receipt.reason
+    # the readings carry the address; given as plain mappings they need it said
+    asked = held_units(Client())
+    assert asked.escrow == house and asked("ab" * 32) == 60 and free_units(Client()).escrow == house
+    held = {here.offer_id: 60, elsewhere.offer_id: 60}
+    assert check_match(elsewhere, amara, cat, now=NOW, held=held) is not None      # no address known: as before
+    reads = Reads(held=held, escrow=house)
+    assert check_match(here, amara, cat, now=NOW, reads=reads) is not None         # case apart
+    assert check_match(elsewhere, amara, cat, now=NOW, reads=reads) is None
+    assert meets(amara, here, cat, taken=1, whole=1, reads=reads)
+    assert not meets(amara, elsewhere, cat, taken=1, whole=1, reads=reads)

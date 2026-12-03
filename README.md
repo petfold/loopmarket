@@ -79,7 +79,7 @@ install by hand.
 
 ```bash
 pip install -e ".[test]"              # (--break-system-packages or a venv)
-python3 -m pytest tests/ -v           # 610 tests (those that need the sig, chain or evm extra, or a live Bee node, are skipped without it)
+python3 -m pytest tests/ -v           # 613 tests (those that need the sig, chain or evm extra, or a live Bee node, are skipped without it)
 LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) loop --catalogue examples/triangle.od < examples/triangle.loop   # P0 as a script
 PYTHONPATH=src python3 examples/demo_triangle.py     # the same, through the API
 PYTHONPATH=src python3 examples/demo_federation.py   # P1: books, fold, forgery, follower
@@ -174,7 +174,8 @@ ladder and accepted assets on its own scale, a giver's deposit reserved
 per fill — gated in matching, checked on chain, and since 2026-09-19
 *held*: the crypto escrow (`LoopEscrow.sol`, deployed on Gnosis, a smart
 contract as a maker) holds the deposit, the gate counts a bond only up
-to what the contract holds, `loop finalize` reserves the share per fill,
+to what the contract holds and only if the bond names that contract,
+`loop finalize` reserves the share per fill,
 and every undisputed case settles by timeout or the parties' own acts —
 a contested claim is factbond's. Since 2026-09-28/29 (the v6 record,
 released in 0.13.0) a want can require **credentials** of the other side

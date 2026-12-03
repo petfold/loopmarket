@@ -85,9 +85,9 @@ class World:
     def registers(self):
         return {ATTESTER: self.attester, CHAMBER: self.chamber}
 
-    def gate(self, registers=None, held=None, free=None):
+    def gate(self, registers=None, held=None, free=None, escrow=None):
         return CounterpartyGate.over(self.book, self.registers if registers is None else registers, now=NOW,
-                                     span=SPANS.get, held=held, free=free)
+                                     span=SPANS.get, held=held, free=free, escrow=escrow)
 
     def faults(self, **kw):
         return self.gate(**kw).faults(self.patient, self.dentist, _cat(), window=WINDOW, taken=1, whole=10)

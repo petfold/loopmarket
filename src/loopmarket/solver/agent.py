@@ -227,7 +227,8 @@ class SolverAgent:
         """The counterparty gate over the snapshot: its presented statements,
         this solver's registers, the clock, the escrow's holdings."""
         return CounterpartyGate.over(book, self.registers, now=now, span=self.span, held=held,
-                                     latest=self.register_latest, profile=self.resolver_profile, free=free)
+                                     latest=self.register_latest, profile=self.resolver_profile, free=free,
+                                     escrow=self.reads.escrow)
 
     @property
     def register_roots(self) -> tuple:

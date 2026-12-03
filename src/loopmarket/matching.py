@@ -187,7 +187,9 @@ def meets(mine: Offer, other: Offer, ontology: Ontology, *, taken=None, whole=No
     `held` (offer id -> quantity the escrow contract holds, in the asset's
     unit; 2026-09-19) makes the chain the authority on a deposit that
     names an escrow: the declaration counts only up to what is held, so a
-    bond declared and never funded meets nothing.
+    bond declared and never funded meets nothing. And what is held counts
+    only for a bond that names the escrow that was read (`reads.escrow`):
+    one naming another escrow counts as nothing for this reader.
 
     v6 (2026-09-29): a `claim_period` is met by a give whose `claim_max`
     reaches it (plan A1's matched term; an undeclared maximum reaches
@@ -248,7 +250,11 @@ def meets(mine: Offer, other: Offer, ontology: Ontology, *, taken=None, whole=No
         return False
     qty = q(bond.asset.qty)
     if held is not None and bond.escrow:
-        qty = min(qty, q(held.get(other.offer_id, 0)))
+        # what the escrow that was read holds behind this id is the
+        # deposit's only if the bond names that escrow: it reserves for no
+        # other bond, so anything paid in there stays the giver's to take
+        # back (question 68)
+        qty = min(qty, q(held.get(other.offer_id, 0))) if reads.holds_for(bond.escrow) else Fraction(0)
     share = qty if taken is None or q(whole) <= 0 else qty * q(taken) / q(whole)
     # v7 (C5): a claim on the fill pays at most the share less the deductible's
     share -= bond.deductible if taken is None or q(whole) <= 0 else bond.deductible_share(taken, whole)

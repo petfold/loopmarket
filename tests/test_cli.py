@@ -3505,3 +3505,41 @@ def test_require_escrows_names_the_escrows_i_accept(loop, monkeypatch):
     assert "escrow contract" in shown and "is no address" in shown and "re-posted" in shown
     assert "to erin" not in reader.ok("matches")
     assert "is no address" not in reader.ok("show", asked.offer_id[:12])
+
+
+def test_a_reader_counts_what_its_escrow_holds_only_for_a_bond_that_names_it(loop, monkeypatch):
+    """Question 68's second piece at the prompt. Amara asks a deposit of 5
+    in any escrow. Bruno's bond names the escrow the reader has set,
+    Chen's one of Chen's own; the reader's escrow holds 5 behind each
+    offer id (it takes a deposit behind any). `matches` and `loops` listed
+    Chen's give too, though that escrow reserves nothing for a bond that
+    names another. Read with no escrow, both declarations stand."""
+    house, own = "0x" + "e5" * 20, "0x" + "b0" * 20
+    run = loop
+    run.ok("set", "default_asset", "xdai xDAI 1")
+    run.ok("set", "require_point", "5")
+    run.ok("want", "apple", "home", "11")
+    run.ok("set", "require_point", "")
+    for maker, escrow in (("bruno", house), ("chen", own)):
+        monkeypatch.setenv("LOOP_MAKER", maker)
+        monkeypatch.setenv("LOOP_ESCROW", escrow)                   # a declaration: nothing is read
+        giver = Runner()
+        giver.ok("set", "bond", "5")
+        giver.ok("give", "apple", "home", "10")
+        giver.ok("set", "bond", "")
+    monkeypatch.setenv("LOOP_MAKER", "dana")
+    monkeypatch.delenv("LOOP_ESCROW")
+    both = Runner().ok("matches")
+    assert "bruno gives apple" in both and "chen gives apple" in both
+
+    class Escrow:
+        address = "0x" + "E5" * 20                                  # as a client spells it: case apart
+
+        def held(self, offer_id):
+            return 5 * 10 ** 18
+
+        free = held
+    monkeypatch.setenv("LOOP_ESCROW", f"chain:test@{house}")
+    monkeypatch.setattr(cli.clients, "_escrow_client", lambda session: Escrow())
+    listed = Runner().ok("matches")
+    assert "bruno gives apple" in listed and "chen gives" not in listed

@@ -194,7 +194,8 @@ quantity, and a floor are v4 forms.
 `bond`, `oracle`, `arbitrator` are carried in identity from day one; since
 v5 a maker's *requirement* of them is enforced (`matching.meets`, the
 contract's verifier), and since 2026-09-19 a deposit naming an escrow
-counts only up to what the contract holds (`meets(held=)`).
+counts only up to what the contract holds (`meets(held=)`), and only in
+the escrow that was read (`Reads.escrow`, question 68).
 
 ### `give(maker, thing, amount, *, valid, **kw) -> Offer`
 ### `want(maker, thing, amount, *, valid, **kw) -> Offer`
@@ -432,8 +433,9 @@ the escrows `mine` names, the addresses compared without regard to case
 (a list with no address in it is met by nothing, U7); a neutral
 point covered by the share of `other`'s deposit reserved for this fill
 (`taken` of `whole`), its category under an accepted one through the
-catalogue, at the acceptance's price, counted up to `held` and less the
-fill's share of the deductible; each `counterparty` credential through
+catalogue, at the acceptance's price, counted up to `held` (and not at
+all when the bond names another escrow than `reads.escrow`, the one
+that was read) and less the fill's share of the deductible; each `counterparty` credential through
 `gate.faults`; an `Accept` of resolvers through `arbitrators.admits`; a
 deposit counts only behind a give, so a give that asks one of its taker
 is met by no want (the clearing reserves a give's deposit for its
@@ -527,10 +529,10 @@ catalogue has no `inspect`.
 
 | name | meaning |
 |---|---|
-| `Reads(available=None, held=None, gate=None, chain_fills=None, escrow_held=None, free=None, escrow_free=None)` | frozen; what fills have left of an offer (`OfferRegistry.availability`), what the escrow holds behind a deposit, the counterparty gate (§8f), the chain's fills (`BeatClient.filled`), the escrow's holdings asked one offer at a time (`escrow.held_units`), and what of a deposit no reservation holds, per pass (`free`) and asked one offer at a time (`escrow_free`, `escrow.free_units`): a statement's floor counts only that (question 27); an absent field asks nothing beyond the book. `.replace(**changes)` |
+| `Reads(available=None, held=None, gate=None, chain_fills=None, escrow_held=None, free=None, escrow_free=None, escrow=None)` | frozen; what fills have left of an offer (`OfferRegistry.availability`), what the escrow holds behind a deposit, the counterparty gate (§8f), the chain's fills (`BeatClient.filled`), the escrow's holdings asked one offer at a time (`escrow.held_units`), what of a deposit no reservation holds, per pass (`free`) and asked one offer at a time (`escrow_free`, `escrow.free_units`): a statement's floor counts only that (question 27); and `escrow`, the address of the escrow those were read from: a holding counts only for a deposit that names it (question 68), since an escrow keeps a balance behind any offer id and reserves only for a bond that names it. An absent field asks nothing beyond the book; with no `escrow`, what is held counts for any deposit that names one. `.replace(**changes)`; `.holds_for(named) -> bool`, whether the holdings count for a deposit naming the escrow `named` |
 | `NO_READS` | `Reads()`: the checks see the offers and the catalogue alone |
 | `reads_of(reads=None, *, available=None, held=None, gate=None, chain_fills=None, escrow_held=None, escrow_free=None) -> Reads` | `reads` with the reads passed as keywords folded in, the spelling every public check also takes; a read given both ways is a `TypeError` unless it is the same object |
-| `authorities(reads=None, *, chain_fills=None, escrow_held=None, taker, escrow_free=None) -> Reads` | the reads a solver or a clearing is constructed with: the chain's fills and the escrow's holdings and free shares, by either spelling; `available`, `held`, `free` and a gate, which each pass derives from its snapshot, are refused with a `TypeError` naming `taker` |
+| `authorities(reads=None, *, chain_fills=None, escrow_held=None, taker, escrow_free=None) -> Reads` | the reads a solver or a clearing is constructed with: the chain's fills and the escrow's holdings and free shares, by either spelling; `available`, `held`, `free` and a gate, which each pass derives from its snapshot, are refused with a `TypeError` naming `taker`. Where `escrow` is not given it is taken from the reader that asks the escrow (`escrow_held.escrow`, as `held_units` sets it) |
 
 ## 6. `loopmarket.dimensions` — the candidate engine
 
@@ -645,7 +647,8 @@ Called `MockClearing` until 2026-10; that name stays an alias of this class for 
 taken (`BeatClearing.filled`: the chain is the fill authority), and
 `escrow_held(offer_ids)` what the escrow holds behind each deposit
 (`escrow_free`, what of it no reservation holds, is what a statement's
-floor counts);
+floor counts), counted only for a bond that names the escrow asked
+(`reads.escrow`, which `held_units` carries);
 `register_at(register_id, root)` opens a pinned register, `register_latest`
 its newest root (R5), `span` reads a `time(...)` term's window and
 `resolver_profile(key)` a resolver's chain record — together the
@@ -743,8 +746,8 @@ defaults to the contract's `filled`. The receipt's reason names the beat
 |---|---|
 | `EscrowClient(rpc_url, address, *, key=None, client=None)` | `.deposit(offer_id, amount, token=None)`, `.reserve(offer_id, loop_id, wanter, resolver, amount, *, window, claim_seconds, ladder=(), claim_only=False, min_challenge=0, min_ruling=0, deductible=0)`, `.cancel`, `.countersign`, `.cover_of(offer_id, loop_id)` (what a cover covers, what a reservation paid its wanter), `.settle(offer_id, loop_id, to_wanter=None)` (no split: the quiet path after the claim period; a split: this party's signature, the second pays it out), `.assign(offer_id, loop_id, to)` (the wanter's), `.extend_claim(offer_id, loop_id, seconds)` (the giver's), `.hold`, `.resolve(offer_id, loop_id, to_wanter)`, `.collect(token=None)` (a refused payout credited to `owed`), `.notice`, `.withdraw`; reads `.held`, `.free`, `.reservation`, `.owed(to, token=None)`, `.subject(offer_id, loop_id)` (the reservation's key, factbond's subject), `.deposit_of`, `.events(name, from_block=0)` (the contract's `Reserved`, `Settled`, `Deposited`, … log, what `reputation.view` reads); web3 lazy (`chain` extra) |
 | `to_wei(qty, decimals=18)` / `floor_wei` | an exact quantity as the asset's smallest unit — refused when not representable (U9) / rounded down (the ladder) |
-| `held_units(client)` | offer id → what the escrow holds, in the asset's unit: the `escrow_held` the agent and the clearing take |
-| `free_units(client)` | offer id → what of it no reservation holds, in the asset's unit: the `escrow_free` a statement's floor is counted against |
+| `held_units(client)` | offer id → what the escrow holds, in the asset's unit: the `escrow_held` the agent and the clearing take. The callable carries the client's address as `.escrow`, and a solver or a clearing given it counts a holding only for a bond that names that escrow |
+| `free_units(client)` | offer id → what of it no reservation holds, in the asset's unit: the `escrow_free` a statement's floor is counted against; it carries `.escrow` likewise |
 | `statement_slot(loop_id, requirer_id, statement_id)` | the escrow key's second half for a statement's floor: one per loop, relying offer and statement (the escrow keeps one reservation per offer and loop), 64 hex digits |
 | `reservations_for(proposal, *, escrow, resolver, claim_seconds, now, span=None, decimals=18, claim_only=None, min_challenge=0, min_ruling=0, gate=None, ontology=None)` | pure: one reservation per give whose bond names `escrow` — the share in smallest units, the wanter's key, the give's `arbitrator` or `resolver` (never a party, and one the want's `resolvers` admit), the want's `time(...)` term as the window (through `span`), the claim period per leg (the want's `claim_period`, else `claim_seconds`, never past the give's `claim_max`), the ladder converted at the wanter's acceptance price; `claim_only` for cover (`cover_predicate`). And one per statement a leg relies on for an entry with a `min_bond`, when the deposit backing it is in `escrow` (D1, question 27): the floor in the deposit's asset, for the requirer, with the leg's resolver (never the deposit's maker), window and claim period, at (deposit, `statement_slot`), naming `statement` and `relied_in`; the gate chooses the statement, so without `gate` and `ontology` such a leg raises |
 | `cover_predicate(ontology, head="insure")` | recognises a give of cover: an `insure(...)` term, whose reservation is never countersigned |
@@ -765,12 +768,14 @@ earlier `0x7bee…c55F`, `0x299C…69Bf`, `0xA49C…D936` and `0x3936…F3f2` ke
 
 ## 8f. `loopmarket.gate` — the counterparty gate (R4, 2026-09-29)
 
-### `CounterpartyGate(statements, registers, now, span, offer, held, held_by, capacity, withdrawn, item_claimed, latest, profile, free)`
+### `CounterpartyGate(statements, registers, now, span, offer, held, held_by, capacity, withdrawn, item_claimed, latest, profile, free, escrow)`
 
-Built with `CounterpartyGate.over(book, registers, *, now, span=None, held=None, capacity=None, latest=None, profile=None, free=None)`:
+Built with `CounterpartyGate.over(book, registers, *, now, span=None, held=None, capacity=None, latest=None, profile=None, free=None, escrow=None)`:
 the statements presented in `book`'s `cred/`, `registers` (register id →
 `Register` at its pinned root), the clock, a `time(...)` span reader, the
-escrow's holdings and what of them is free, — R5 — `latest(register id)`, the register at its
+escrow's holdings and what of them is free, with the address of the
+escrow they were read from (step 6 refuses a statement's deposit that
+is in another one), — R5 — `latest(register id)`, the register at its
 feed's newest root, and `profile(key)`, a resolver's chain record
 (`arbitrators.chain_profile`). `meets`, every `check_*` and candidate
 generator take `gate=`; no gate, no pass (U7).
