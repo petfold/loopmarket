@@ -276,7 +276,7 @@ point, ontodag's spelling (`±` works too) — and named from then on:
 
 ```console
 $ loop set maker amara
-$ loop place home 46.05,14.50+-5km
+$ loop place home 41.90,12.50+-5km
 $ loop set terms home
 ```
 
@@ -292,7 +292,7 @@ last is the price, on your own scale:
 
 ```console
 $ loop give piano-lesson 100
-give     geo(46.005033..46.094967,14.435157..14.564843) piano-lesson
+give     geo(41.855033..41.944967,12.439544..12.560456) piano-lesson
   maker    amara
   quantity 1 unit — 1, indivisible
   price    100 (100/unit, on amara's scale)
@@ -301,17 +301,17 @@ give     geo(46.005033..46.094967,14.435157..14.564843) piano-lesson
   pins     catalogue -  registry 6.0  contract 0.7  v4
   terms    bond 0  oracle countersign  arbitrator -
   nonce    1790834400000
-  offer_id 9a482b7fb4c3745566cdeac9ab4f6cb00e8c0cc9be19184a1de2b4f0a98a33b4
+  offer_id b36516cc7e5b4bf064d87108dc951fa5467d47ffa5b31c6a17005be26e30500d
   note     default home
-  note     home → geo(46.005033..46.094967,14.435157..14.564843)
+  note     home → geo(41.855033..41.944967,12.439544..12.560456)
 publish? [y/N] y
-9a482b7fb4c3745566cdeac9ab4f6cb00e8c0cc9be19184a1de2b4f0a98a33b4
+b36516cc7e5b4bf064d87108dc951fa5467d47ffa5b31c6a17005be26e30500d
 ```
 
 **Nothing publishes unseen.** What you approve is the fully resolved
 offer: every default expanded, relative times made absolute in UTC *and*
 your local zone, your private `home` replaced by the public rectangle it
-hangs under, in ontodag's bounds (`geo(46.005033..46.094967,14.435157..14.564843)`; a stale `home` would be visible
+hangs under, in ontodag's bounds (`geo(41.855033..41.944967,12.439544..12.560456)`; a stale `home` would be visible
 here), and the id it
 will receive. `loop show ID` prints exactly this block later. The defaults
 it filled in are settings: `terms` (here `home`; add a `time(...)` if you
@@ -325,7 +325,7 @@ The second flavour:
 
 ```console
 $ loop want produce local weekly 104
-want     geo(46.005033..46.094967,14.435157..14.564843) local produce weekly
+want     geo(41.855033..41.944967,12.439544..12.560456) local produce weekly
   maker    amara
   ...
   price    104 (104/unit, on amara's scale)
@@ -360,7 +360,7 @@ Things to notice:
 
   ```console
   $ loop give piano-lesson 'time(2026-10-05..2026-12-20)' 'valid(2h)' 100
-  give     geo(46.005033..46.094967,14.435157..14.564843) piano-lesson time(2026-10-05T00:00:00Z..2026-12-20T23:59:59Z)
+  give     geo(41.855033..41.944967,12.439544..12.560456) piano-lesson time(2026-10-05T00:00:00Z..2026-12-20T23:59:59Z)
   ...
   ```
 
@@ -370,9 +370,9 @@ Things to notice:
 
   ```console
   $ loop want ride 'from(home)' 'time(today..+7d)' 5
-  want     from(46.005033..46.094967,14.435157..14.564843) geo(46.005033..46.094967,14.435157..14.564843) ride time(2026-10-01T00:00:00Z..2026-10-08T05:59:59Z)
+  want     from(41.855033..41.944967,12.439544..12.560456) geo(41.855033..41.944967,12.439544..12.560456) ride time(2026-10-01T00:00:00Z..2026-10-08T05:59:59Z)
   ...
-    note     from(home) → from(46.005033..46.094967,14.435157..14.564843)
+    note     from(home) → from(41.855033..41.944967,12.439544..12.560456)
     note     time(today..+7d) → time(2026-10-01T00:00:00Z..2026-10-08T05:59:59Z)
   publish? [y/N] n
   ```
@@ -380,8 +380,8 @@ Things to notice:
   `home` hangs under its geo rectangle, so the published term is
   `from(…)`, the rectangle itself — public vocabulary — and the approval
   block says so. In a role of `geo` a word is a *place*, and a rectangle is
-  written bare, `from(46.0..46.1,14.4..14.6)`, or as coordinates,
-  `from(46.05,14.50+-5km)`; a word that is neither a place the catalogue
+  written bare, `from(41.85..41.95,12.4..12.6)`, or as coordinates,
+  `from(41.90,12.50+-5km)`; a word that is neither a place the catalogue
   knows nor one of your own (`from(sydney)`, `from(romme)`) is refused,
   naming the way to file it. Your private
   name never leaves your machine; its value does: the square 5 km either
@@ -400,7 +400,7 @@ Things to notice:
 - **An omitted price is your last unit price** for the same side and the
   same bare categories, scaled by quantity, read from your own book, and
   marked in the block (`note price 100 reused: unit price 100/unit from
-  offer 7804271f3ab7 (0min ago)`). No earlier offer means an error, never a
+  offer dfe6023e55be (0min ago)`). No earlier offer means an error, never a
   guess; in a script a reused price refuses the line unless `confirm` is
   `off`, because nobody saw it.
 - **Offers are immutable values with a content address.** Equal content
@@ -414,7 +414,7 @@ Things to notice:
 from loopmarket import Thing, TimeWindow, give, want
 
 NOW = 1_790_834_400                       # 2026-10-01T06:00:00Z; determinism is a feature
-here     = "geo(46.005033..46.094967,14.435157..14.564843)"   # 5 km either way of the flat
+here     = "geo(41.855033..41.944967,12.439544..12.560456)"   # 5 km either way of the flat
 standing = TimeWindow(NOW - 1)            # the offer stands until withdrawn
 
 teach = give("amara", Thing(("piano-lesson", here)), 100, valid=standing)
@@ -438,12 +438,12 @@ book SPEC` (or `-f SPEC` for one run) moves it, and §11 puts it on Swarm.
 ```console
 $ loop mine
 id            side  maker  qty     thing                                                                                                         price  state
-25d6882bb5e0  want  amara  1 unit  geo(46.005033..46.094967,14.435157..14.564843) local produce weekly                                           104    open
-7804271f3ab7  give  amara  1 unit  geo(46.005033..46.094967,14.435157..14.564843) piano-lesson time(2026-10-05T00:00:00Z..2026-12-20T23:59:59Z)  100    open
-9a482b7fb4c3  give  amara  1 unit  geo(46.005033..46.094967,14.435157..14.564843) piano-lesson                                                   100    open
+2ed120fd0477  want  amara  1 unit  geo(41.855033..41.944967,12.439544..12.560456) local produce weekly                                           104    open
+b36516cc7e5b  give  amara  1 unit  geo(41.855033..41.944967,12.439544..12.560456) piano-lesson                                                   100    open
+dfe6023e55be  give  amara  1 unit  geo(41.855033..41.944967,12.439544..12.560456) piano-lesson time(2026-10-05T00:00:00Z..2026-12-20T23:59:59Z)  100    open
 $ loop status
 book = rs:/home/you/.loopmarket/book
-book root = b352e81a129444fdc32bd28c8102c000676fac3178c416ec421a4a2486797380
+book root = 90643336c3ea053963f4e6d9ed1b8ee8fbdbb5becb0922d78edb48e80560b423
 offers = 3 (filled 0, withdrawn 0)
 catalogue = /home/you/market.od
 catalogue root = (unpinned)
@@ -452,7 +452,7 @@ categories = 50
 maker = amara
 terms = home
 ...
-$ loop withdraw 7804271f3ab7                # the two-hour lesson: changed my mind
+$ loop withdraw dfe6023e55be                # the two-hour lesson: changed my mind
 ```
 
 Three operations you'll want:
@@ -500,11 +500,11 @@ so for this tutorial we speak as him with a flag (in life he has his own
 book, own machine, own key — §8):
 
 ```console
-$ loop --maker bruno place farm 46.10,14.55+-15km
+$ loop --maker bruno place farm 41.95,12.55+-15km
 $ loop --maker bruno give vegetable-box farm 50
 $ loop --maker bruno want bicycle-repair farm 52
 $ loop matches
-bruno gives geo(45.965101..46.234899,14.354977..14.745023) vegetable-box to amara (wants geo(46.005033..46.094967,14.435157..14.564843) local produce weekly) rate 2.08  1a6aae1ac602>25d6882bb5e0
+bruno gives geo(41.815101..42.084899,12.368234..12.731766) vegetable-box to amara (wants geo(41.855033..41.944967,12.439544..12.560456) local produce weekly) rate 2.08  dcec39e61f6e>2ed120fd0477
 ```
 
 Bruno's box is a `vegetable-box`; Amara wants `produce local weekly`; the
@@ -557,18 +557,18 @@ real, distributable surplus. Chen fixes bicycles, and her daughter wants
 piano lessons:
 
 ```console
-$ loop --maker chen place shop 46.06,14.51+-3km
+$ loop --maker chen place shop 41.91,12.51+-3km
 $ loop --maker chen give bicycle-repair shop 80
 $ loop --maker chen want music-lesson shop 83
 $ loop matches
-amara gives geo(46.005033..46.094967,14.435157..14.564843) piano-lesson to chen (wants geo(46.03302..46.08698,14.4711..14.5489) music-lesson) rate 0.83  9a482b7fb4c3>15ca4f6dcf08
-bruno gives geo(45.965101..46.234899,14.354977..14.745023) vegetable-box to amara (wants geo(46.005033..46.094967,14.435157..14.564843) local produce weekly) rate 2.08  1a6aae1ac602>25d6882bb5e0
-chen gives bicycle-repair geo(46.03302..46.08698,14.4711..14.5489) to bruno (wants bicycle-repair geo(45.965101..46.234899,14.354977..14.745023)) rate 0.65  02ff7a1b46cf>a006e1551827
+amara gives geo(41.855033..41.944967,12.439544..12.560456) piano-lesson to chen (wants geo(41.88302..41.93698,12.473731..12.546269) music-lesson) rate 0.83  b36516cc7e5b>8429562c5616
+bruno gives geo(41.815101..42.084899,12.368234..12.731766) vegetable-box to amara (wants geo(41.855033..41.944967,12.439544..12.560456) local produce weekly) rate 2.08  dcec39e61f6e>2ed120fd0477
+chen gives bicycle-repair geo(41.88302..41.93698,12.473731..12.546269) to bruno (wants bicycle-repair geo(41.815101..42.084899,12.368234..12.731766)) rate 0.65  affbd299043a>406fe4b810e1
 $ loop loops
-loop b895b6a8d4763e96… surplus 12.22%
-  chen gives bicycle-repair geo(46.03302..46.08698,14.4711..14.5489) to bruno (rate 0.65)
-  bruno gives geo(45.965101..46.234899,14.354977..14.745023) vegetable-box to amara (rate 2.08)
-  amara gives geo(46.005033..46.094967,14.435157..14.564843) piano-lesson to chen (rate 0.83)
+loop 654d0385b77d5411… surplus 12.22%
+  chen gives bicycle-repair geo(41.88302..41.93698,12.473731..12.546269) to bruno (rate 0.65)
+  amara gives geo(41.855033..41.944967,12.439544..12.560456) piano-lesson to chen (rate 0.83)
+  bruno gives geo(41.815101..42.084899,12.368234..12.731766) vegetable-box to amara (rate 2.08)
 ```
 
 Amara teaches piano but wants vegetables; Bruno grows vegetables but wants
@@ -613,17 +613,17 @@ not clear it):
 
 ```console
 $ loop clearing
-cleared b895b6a8d4763e96… surplus 12.22%
-  chen gives bicycle-repair geo(46.03302..46.08698,14.4711..14.5489) to bruno (rate 0.65)
-  bruno gives geo(45.965101..46.234899,14.354977..14.745023) vegetable-box to amara (rate 2.08)
-  amara gives geo(46.005033..46.094967,14.435157..14.564843) piano-lesson to chen (rate 0.83)
-book root f2840cdcebe4ded4088ccaebc07aabc236502de3c5807982e95798235ab23b6e
+cleared 654d0385b77d5411… surplus 12.22%
+  chen gives bicycle-repair geo(41.88302..41.93698,12.473731..12.546269) to bruno (rate 0.65)
+  amara gives geo(41.855033..41.944967,12.439544..12.560456) piano-lesson to chen (rate 0.83)
+  bruno gives geo(41.815101..42.084899,12.368234..12.731766) vegetable-box to amara (rate 2.08)
+book root d85ea1d9f58e5366f80905048f618dd091f7193aa13545de11ea4bf190b942ae
 $ loop loops; echo $?
 1
-$ loop show 9a482b7fb4c3 | tail -1
+$ loop show b36516cc7e5b | tail -1
   state    filled
-$ loop withdraw 9a482b7fb4c3
-loop: 9a482b7fb4c3 is filled: a cleared leg is an obligation
+$ loop withdraw b36516cc7e5b
+loop: b36516cc7e5b is filled: a cleared leg is an obligation
 ```
 
 Six fills and one loop record landed under one root; a second search
@@ -658,10 +658,10 @@ text, never vocabulary: give it to the place, and it never enters an
 offer, an id or the catalogue.
 
 ```console
-$ loop place home 46.05,14.50+-5km Trubarjeva 12, 4th floor, ring twice
+$ loop place home 41.90,12.50+-5km Via Cavour 12, 4th floor, ring twice
 $ loop want ride 'from(home)' 5
 ...
-  note     handoff from(home): Trubarjeva 12, 4th floor, ring twice — sealed to the counterparty at clearing
+  note     handoff from(home): Via Cavour 12, 4th floor, ring twice — sealed to the counterparty at clearing
 ```
 
 Nothing is sent anywhere. Once a loop clears, `loop watch` (or `watch
@@ -674,7 +674,7 @@ reads the fold they already follow and opens it with their `bee_signer`:
 ```console
 $ loop watch --once                    # the courier
 filled   4f1c3a9b07d2 in loop 9a2e5c1f08b3d7e4…: 0x1563… gives ride to 0x19E7…
-handoff  from 0x19E7… for loop 9a2e5c1f08b3d7e4…: from(home): Trubarjeva 12, 4th floor, ring twice
+handoff  from 0x19E7… for loop 9a2e5c1f08b3d7e4…: from(home): Via Cavour 12, 4th floor, ring twice
 ```
 
 `loop handoff ID TEXT` replaces the text for one offer, until it is
@@ -1101,9 +1101,9 @@ set confirm off
 # a self-contained example: no announced books folded in
 set registry none
 set now 2026-09-12T00:00:00Z
-place amara_flat 46.05,14.50+-5km
-place bruno_farm 46.10,14.55+-15km
-place chen_shop 46.06,14.51+-3km
+place amara_flat 41.90,12.50+-5km
+place bruno_farm 41.95,12.55+-15km
+place chen_shop 41.91,12.51+-3km
 set maker amara
 give piano-lesson amara_flat 100
 want produce local weekly amara_flat 104
@@ -1343,9 +1343,9 @@ tombstone survives federation folds, so the closure reaches everyone.
 A gym class holds fifteen. One offer says so — a quantity with a step:
 
 ```console
-$ loop --maker gym place gym 46.05,14.52+-1km
+$ loop --maker gym place gym 41.90,12.52+-1km
 $ loop --maker gym give 15seat:1 spin-class gym 'time(2026-10-07T18:00:00Z..2026-10-07T18:59:59Z)' 150
-give     geo(46.041006..46.058994,14.507039..14.532961) spin-class time(2026-10-07T18:00:00Z..2026-10-07T18:59:59Z)
+give     geo(41.891006..41.908994,12.507915..12.532085) spin-class time(2026-10-07T18:00:00Z..2026-10-07T18:59:59Z)
   quantity 15 seat — up to 15 seat, in steps of 1 seat
   ...
 ```
@@ -1369,8 +1369,8 @@ agent publishes it as **spacetime tubes**: several (window, place) pairs
 along the planned route, priced accordingly —
 
 ```console
-$ loop --maker courier place station 46.05,14.50+-2km
-$ loop --maker courier place eastside 46.02,14.55+-2km
+$ loop --maker courier place station 41.90,12.50+-2km
+$ loop --maker courier place eastside 41.87,12.55+-2km
 $ loop --maker courier give parcel-run station  'time(now..+1h)'  5   # near the station, cheap
 $ loop --maker courier give parcel-run eastside 'time(+2h..+3h)'  8   # across town, later, dearer
 ```
@@ -1393,19 +1393,19 @@ is never the book.
 
 ```console
 $ odag -f market.od put to geo; odag -f market.od put theatre-ticket; odag -f market.od put hamlet
-$ loop place venue 46.051,14.506+-200m
+$ loop place venue 41.901,12.506+-200m
 $ loop draft ticket want theatre-ticket hamlet 'time(2026-10-05T19:00:00Z..2026-10-05T21:59:59Z)' venue
-ticket  want geo(46.049201..46.052799,14.503408..14.508592) hamlet theatre-ticket time(2026-10-05T19:00:00Z..2026-10-05T21:59:59Z)
+ticket  want geo(41.899201..41.902799,12.503583..12.508417) hamlet theatre-ticket time(2026-10-05T19:00:00Z..2026-10-05T21:59:59Z)
 $ loop draft ride want ride 'from(home)' 'to(venue)' 'time(2026-10-05T17:00:00Z..2026-10-05T18:59:59Z)'
-ride  want from(46.005033..46.094967,14.435157..14.564843) geo(46.005033..46.094967,14.435157..14.564843) ride time(2026-10-05T17:00:00Z..2026-10-05T18:59:59Z) to(46.049201..46.052799,14.503408..14.508592)
+ride  want from(41.855033..41.944967,12.439544..12.560456) geo(41.855033..41.944967,12.439544..12.560456) ride time(2026-10-05T17:00:00Z..2026-10-05T18:59:59Z) to(41.899201..41.902799,12.503583..12.508417)
 $ loop draft evening ticket + ride       # compose: the same + as on a one-line want
 $ loop drafts                             # canonical lines; what you typed as notes beneath
 $ loop offer evening 60                   # the draft becomes an offer, one price for the lot
 want     hamlet theatre-ticket + ride
   maker    amara
-  part 1   geo(46.049201..46.052799,14.503408..14.508592) hamlet theatre-ticket time(2026-10-05T19:00:00Z..2026-10-05T21:59:59Z)
+  part 1   geo(41.899201..41.902799,12.503583..12.508417) hamlet theatre-ticket time(2026-10-05T19:00:00Z..2026-10-05T21:59:59Z)
            quantity 1 unit — 1, indivisible
-  part 2   from(46.005033..46.094967,14.435157..14.564843) geo(46.005033..46.094967,14.435157..14.564843) ride time(2026-10-05T17:00:00Z..2026-10-05T18:59:59Z) to(46.049201..46.052799,14.503408..14.508592)
+  part 2   from(41.855033..41.944967,12.439544..12.560456) geo(41.855033..41.944967,12.439544..12.560456) ride time(2026-10-05T17:00:00Z..2026-10-05T18:59:59Z) to(41.899201..41.902799,12.503583..12.508417)
            quantity 1 unit — 1, indivisible
   price    60 (the lot, on amara's scale; split across the parts at clearing)
   ...

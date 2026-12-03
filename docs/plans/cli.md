@@ -188,7 +188,7 @@ fail-closed, and `my_home` is a bare word like any other.
   right.
 - **Places need one thing from upstream** (§11): a coordinate input
   spelling for the prelude's `geo` head, so `odag put my_home
-  'geo(46.0553356,14.5053221,10m)'` canonicalises to a cell at the
+  'geo(41.9053356,12.5053221,10m)'` canonicalises to a cell at the
   precision the radius implies — the same device as `24C` becoming
   kelvin, input vocabulary that never appears in stored names. Geohash
   is exact bit interleaving on rationals; the determinism doctrine
@@ -426,7 +426,7 @@ blocks `loop` shipping, each removes a loopmarket-only behaviour.
    2026-10-11; registry 5.0): a `geo` value is a rectangle with exact
    bounds, and `geo(LAT,LON±SIZE)` is the square SIZE either way, turned
    into bounds when read. loopmarket's literal is that parameter typed
-   bare (`46.05,14.50±5km`) and its geohash code is gone (loopmarket
+   bare (`41.90,12.50±5km`) and its geohash code is gone (loopmarket
    0.16.0). `loop place` stays, computing nothing: it names a
    private place and keeps the address a handoff seals (§14).
 2. ~~**Relative time spellings in `time(...)`.**~~ — **built** in ontodag

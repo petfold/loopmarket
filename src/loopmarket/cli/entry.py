@@ -502,7 +502,7 @@ def cmd_exercise(args, session, out):
 
 def cmd_place(args, session, out):
     """A named place (cli.md §4, §11.1): a node under the rectangle a
-    coordinate literal spells (`46.05,14.50±500m`, which ontodag turns
+    coordinate literal spells (`41.90,12.50±500m`, which ontodag turns
     into bounds), written to the personal layer through the catalogue
     facade (`Ontology.declare_place`). When the personal store *is* the
     catalogue the name is vocabulary and offers say `NAME` bare (ontodag

@@ -66,7 +66,7 @@ the repo front page (`README.md`).
 
 Every offer exchanges a **Thing** (a conjunction of catalogue categories —
 since the v3 record, 2026-09-12, including the bare geo and time terms that
-say where and when it changes hands, `geo(46.0..46.1,14.4..14.6)`, `shop`, `time(a..b)`, and a
+say where and when it changes hands, `geo(41.85..41.95,12.4..12.6)`, `shop`, `time(a..b)`, and a
 route's `from`/`to` —
 plus quantity) against **Tokens** of the maker's personal numéraire, while a
 validity window stands (open-ended since v3: until withdrawn). The v1/v2
@@ -306,11 +306,11 @@ v3+ one, and the chain's verifier takes only v4–v7).
 questions 29, 30 and 33, decided by Peter: a `geo` value is a rectangle in
 degrees with exact bounds, typed as bounds, as a position (the rectangle
 its written precision covers) or as a square around one,
-`geo(46.05,14.50±5km)`, turned into bounds when it is read; geohash names
+`geo(41.90,12.50±5km)`, turned into bounds when it is read; geohash names
 are gone (ontodag's registry 5.0). So loopmarket's own geometry goes:
 `spacetime.py` (the geohash encoder and the finest cell holding a radius)
 is deleted, a coordinate literal at the prompt is ontodag's parameter
-typed bare (`46.05,14.50±5km`; the old `LAT,LON,RADIUS` is refused with
+typed bare (`41.90,12.50±5km`; the old `LAT,LON,RADIUS` is refused with
 the fix named), a private place hangs under a rectangle, and a role takes
 a rectangle bare, `from(…)` (ontodag's registry 6.0; by geo's name,
 `from(geo(…))`, before it). `loop place` stays, as the way to

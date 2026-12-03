@@ -76,9 +76,9 @@ def test_a_triangle_clears_in_the_default_catalogues_own_words(fresh, monkeypatc
     run = Runner()
     code, out, err = run.batch("""
 set confirm off
-place amara_flat 46.05,14.50+-5km
-place bruno_farm 46.10,14.55+-15km
-place chen_shop 46.06,14.51+-3km
+place amara_flat 41.90,12.50+-5km
+place bruno_farm 41.95,12.55+-15km
+place chen_shop 41.91,12.51+-3km
 set maker amara
 give lesson amara_flat 100
 want fruit amara_flat 104

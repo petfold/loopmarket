@@ -21,10 +21,10 @@ V = dict(valid=TimeWindow(0))
 
 
 def test_seal_and_open_round_trip():
-    record = seal("Trubarjeva 12, 4th floor", public_key_of(KEY_B))
+    record = seal("Via Cavour 12, 4th floor", public_key_of(KEY_B))
     assert set(record) >= {"v", "epk", "nonce", "ct"}
-    assert "Trubarjeva" not in json.dumps(record)
-    assert open_(record, KEY_B) == "Trubarjeva 12, 4th floor"
+    assert "Via Cavour" not in json.dumps(record)
+    assert open_(record, KEY_B) == "Via Cavour 12, 4th floor"
     with pytest.raises(Exception):
         open_(record, KEY_A)                       # not the recipient
     with pytest.raises(Exception):
@@ -39,8 +39,8 @@ def test_public_key_recovers_from_an_offer_signature():
 
 
 def _cleared_pair(blobs):
-    w = want(A, Thing(("ride", "geo(45.5..46.5,14..15)")), 5, **V)
-    g = give(B, Thing(("ride", "geo(45.5..46.5,14..15)")), 4, **V)
+    w = want(A, Thing(("ride", "geo(41.4..42.4,12..13)")), 5, **V)
+    g = give(B, Thing(("ride", "geo(41.4..42.4,12..13)")), 4, **V)
     book_a, book_b = OfferRegistry(RecordStore(blobs)), OfferRegistry(RecordStore(blobs))
     book_a.publish(w); book_a.attach_signature(w.offer_id, sign_offer(w, KEY_A)); book_a.commit()
     book_b.publish(g); book_b.attach_signature(g.offer_id, sign_offer(g, KEY_B)); book_b.commit()
@@ -56,7 +56,7 @@ def _cleared_pair(blobs):
 def test_registry_handoff_needs_the_fill_and_folds_only_for_its_owner():
     blobs = MemoryBytesStore()
     w, g, book_a, book_b, clearing = _cleared_pair(blobs)
-    record = dict(seal("Trubarjeva 12", recover_public_key(g.offer_id, book_b.signature(g.offer_id))),
+    record = dict(seal("Via Cavour 12", recover_public_key(g.offer_id, book_b.signature(g.offer_id))),
                   **{"from": A, "to": B})
     with pytest.raises(ValueError):                # my book holds no fill
         book_a.attach_handoff("loop-1", w.offer_id, record)
@@ -66,7 +66,7 @@ def test_registry_handoff_needs_the_fill_and_folds_only_for_its_owner():
     book_a.commit()
     assert book_a.handoff("loop-1", w.offer_id) == record
     assert [(l, o) for l, o, _ in book_a.handoffs()] == [("loop-1", w.offer_id)]
-    assert open_(record, KEY_B) == "Trubarjeva 12"
+    assert open_(record, KEY_B) == "Via Cavour 12"
     # a forged handoff in B's book about A's offer
     book_b.store.put(f"handoff/loop-1/{w.offer_id}", dict(record, **{"from": B}))
     book_b.commit()
@@ -134,14 +134,14 @@ def test_watch_reports_fills_seals_and_opens_handoffs(env, tmp_path, monkeypatch
 
     run = Runner()
     as_(KEY_A)
-    run.ok("place", "home", "46.05,14.50±5km", "Trubarjeva", "12,", "4th", "floor")
+    run.ok("place", "home", "41.90,12.50±5km", "Via Cavour", "12,", "4th", "floor")
     out = run.ok("want", "ride", "home", "5")
-    assert "note     handoff home: Trubarjeva 12, 4th floor — sealed" in out
+    assert "note     handoff home: Via Cavour 12, 4th floor — sealed" in out
     out = run.ok("give", "piano-lesson", "home", "4")
     give_id = out.strip().splitlines()[-1]
     run.ok("handoff", give_id[:12], "Ring", "twice")   # overrides the place text
     as_(KEY_B)
-    run.ok("place", "depot", "46.05,14.50±5km")         # no address
+    run.ok("place", "depot", "41.90,12.50±5km")         # no address
     run.ok("give", "ride", "geo(depot)", "4")
     run.ok("want", "piano-lesson", "geo(depot)", "5")
     assert run("watch", "--once")[0] == 1               # nothing cleared yet
@@ -158,14 +158,14 @@ def test_watch_reports_fills_seals_and_opens_handoffs(env, tmp_path, monkeypatch
     out = run.ok("watch", "--once")
     assert out.count("filled   ") == 2
     assert f"handoff  from {A} for loop" in out
-    assert "home: Trubarjeva 12, 4th floor" in out and "Ring twice" in out
+    assert "home: Via Cavour 12, 4th floor" in out and "Ring twice" in out
     assert run("watch", "--once")[0] == 1
     listing = run.ok("handoffs")
     assert listing.count(f"from {A}:") == 2 and "Ring twice" in listing
     # the sealed records are in Amara's book, opaque, addressed
     records = [r for _, _, r in run.session.book.handoffs()]
     assert len(records) == 2 and all(r["from"] == A and r["to"] == B for r in records)
-    assert not any("Trubarjeva" in json.dumps(r) for r in records)
+    assert not any("Via Cavour" in json.dumps(r) for r in records)
     # without the key nothing opens
     monkeypatch.delenv("BEE_SIGNER")
     monkeypatch.setenv("LOOP_MAKER", B)
@@ -182,11 +182,11 @@ def test_a_handoff_text_after_the_sealing_says_that_it_is_sealed(env, tmp_path, 
     monkeypatch.delenv("LOOP_MAKER")               # identity = the signer's address
     run = Runner()
     monkeypatch.setenv("BEE_SIGNER", KEY_A)
-    run.ok("place", "home", "46.05,14.50±5km")
+    run.ok("place", "home", "41.90,12.50±5km")
     run.ok("want", "ride", "home", "5")
     give_id = run.ok("give", "piano-lesson", "home", "4").strip().splitlines()[-1]
     monkeypatch.setenv("BEE_SIGNER", KEY_B)
-    run.ok("place", "depot", "46.05,14.50±5km")
+    run.ok("place", "depot", "41.90,12.50±5km")
     run.ok("give", "ride", "geo(depot)", "4")
     run.ok("want", "piano-lesson", "geo(depot)", "5")
     run.ok("clearing")
@@ -237,11 +237,11 @@ def test_under_a_chain_watch_seals_a_handoff_only_after_a_finalized_beat(env, tm
 
     run = Runner()
     as_(KEY_A)
-    run.ok("place", "home", "46.05,14.50±5km", "Trubarjeva", "12")
+    run.ok("place", "home", "41.90,12.50±5km", "Via Cavour", "12")
     run.ok("want", "ride", "home", "5")
     run.ok("give", "piano-lesson", "home", "4")
     as_(KEY_B)
-    run.ok("place", "depot", "46.05,14.50±5km")
+    run.ok("place", "depot", "41.90,12.50±5km")
     run.ok("give", "ride", "geo(depot)", "4")
     run.ok("want", "piano-lesson", "geo(depot)", "5")
     run.ok("clearing")

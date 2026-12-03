@@ -316,14 +316,14 @@ def test_declare_place_is_the_write_loop_place_makes():
         if address:
             dag.nodes[name].metadata["address"] = address
 
-    home, shop = square('46.05,14.50±5000m'), square('46.06,14.51±400m')
+    home, shop = square('41.90,12.50±5000m'), square('41.91,12.51±400m')
     old = Ontology.persistent(RecordStore(MemoryBytesStore()))
     new = Ontology.persistent(RecordStore(MemoryBytesStore()))
     said = []
-    for name, cell, address in (("home", home, ""), ("shop", shop, "Trubarjeva 3, ring twice")):
+    for name, cell, address in (("home", home, ""), ("shop", shop, "Via Cavour 3, ring twice")):
         by_hand(old.dag, name, cell, address)
         new.declare_place(name, cell, address=address, adopted=lambda: said.append(name))
         assert new.commit() == old.commit()
     assert said == ["home"]
-    assert new.dag.nodes["shop"].metadata["address"] == "Trubarjeva 3, ring twice"
+    assert new.dag.nodes["shop"].metadata["address"] == "Via Cavour 3, ring twice"
     assert new.dag.is_below("shop", f"geo({shop})")

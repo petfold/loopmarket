@@ -60,7 +60,7 @@ non-thing fields as settings or trailing keywords — `when`, `where`,
 `valid`. Peter's objection, in substance: *the `where` may be unnecessary
 as it is just another ontodag concept; the place / time / description
 distinction in loopmarket is too strict and probably historic — we started
-out that way. I'd prefer `set my_home 46.0553356,14.5053221,10m`, and
+out that way. I'd prefer `set my_home 41.9053356,12.5053221,10m`, and
 `loop ride from(my_home) to(my_supermarket)` is more doable.* Four
 consequences were decided that day and built the next
 (`cli.md` §2, §4, §12):

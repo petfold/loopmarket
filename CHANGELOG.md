@@ -23,6 +23,12 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Changed
 
+- **The examples are in Rome throughout.** The point every example,
+  test, docstring and refusal used (`46.05,14.50`) and the places around
+  it are now `41.90,12.50` and its neighbours, and the handoff address a
+  street there; the guide's tutorial prints the ids those offers get.
+  The golden corpus keeps its records (U2).
+
 - **`browser/check.py --publish` runs on Freedom's path, and uploads
   nothing there** (the 2026-11 review's BR-14). The check's stand-in for
   Freedom's provider answers `swarm_getCapabilities`, `swarm_publishChunk`
@@ -461,7 +467,7 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 - **A longitude range typed the long way round is refused** (the 2026-11
   review's R5a F2). ontodag reads a longitude range as the arc east from
-  its first bound, so `46.0..46.1,14.6..14.4` is 359.8° wide, all the
+  its first bound, so `41.85..41.95,12.6..12.4` is 359.8° wide, all the
   world but the strip that was meant, and `-122.3..-122.5` likewise.
   `loop give`, `want` and `place` took it, with a note that read as a
   small box; the index could not file the give, so it never matched,
@@ -952,13 +958,13 @@ major (review item 4) until their makers re-post them.
 
 - **A place is a rectangle, typed as ontodag types it.** At the prompt a
   coordinate literal is ontodag's `geo` parameter typed bare:
-  `46.05,14.50+-5km` (the square 5 km either way; `±` works too),
-  `46.05,14.50` (the rectangle its digits cover) or bounds
-  `46.0..46.1,14.4..14.6`; offers carry ontodag's canonical bounds,
-  `geo(46.005033..46.094967,14.435157..14.564843)`, and a role writes one
+  `41.90,12.50+-5km` (the square 5 km either way; `±` works too),
+  `41.90,12.50` (the rectangle its digits cover) or bounds
+  `41.85..41.95,12.4..12.6`; offers carry ontodag's canonical bounds,
+  `geo(41.855033..41.944967,12.439544..12.560456)`, and a role writes one
   by geo's name, `from(geo(…))`. `loop place NAME LAT,LON+-SIZE [ADDRESS]`
   files a private place under its rectangle. The old `LAT,LON,RADIUS` is
-  refused with the fix named (`46.05,14.50+-5km`); its radius is the size
+  refused with the fix named (`41.90,12.50+-5km`); its radius is the size
   either way of the square that holds its circle.
 - **Exact squares match less often than cells did.** A cell rounded a place
   outwards to a coarse grid, so nearby places often shared one; handover
@@ -1017,7 +1023,7 @@ solver apart from the rest of loopmarket.
 - **A cell in a role of geo is written by its own name, `from(geo(u2e4x))`**
   (ontodag's review question 14, decided by Peter 2026-10-10: in a role
   of geo a bare word names a place). `loop` publishes a cell that way —
-  from coordinates (`from(46.05,14.50,5km)`), a private place's cell, or a
+  from coordinates (`from(41.90,12.50,5km)`), a private place's cell, or a
   cell typed by its name — and refuses a bare word that is neither a
   catalogue place nor one of your own, naming both ways out
   (`from(sydney)` used to be read as a block in southern Turkey), and a

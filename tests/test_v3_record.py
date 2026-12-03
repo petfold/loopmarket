@@ -67,7 +67,7 @@ def test_v3_is_the_default_record_and_carries_no_fields():
 def test_v3_refuses_field_keys_and_unknown_versions():
     rec = give("a", Thing(("ride",)), 5, v=3, **V).to_record()
     with pytest.raises(ValueError):
-        Offer.from_record(dict(rec, where=[46.0, 14.0, 10.0]))
+        Offer.from_record(dict(rec, where=[41.9, 12.0, 10.0]))
     with pytest.raises(ValueError):
         Offer.from_record(dict(rec, v=5))
     with pytest.raises(ValueError):                       # a v3 thing is not a v4 one

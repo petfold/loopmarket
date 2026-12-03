@@ -215,12 +215,12 @@ Order-book synonyms, kept indefinitely: `ask = give`, `bid = want`
 
 A `geo` value is ontodag's (its questions 29 and 30, registry 5.0): a
 rectangle in degrees with exact bounds, latitude first, written as bounds
-(`geo(46.0..46.1,14.4..14.6)`), as a position (`geo(46.05,14.50)`, the
+(`geo(41.85..41.95,12.4..12.6)`), as a position (`geo(41.90,12.50)`, the
 rectangle its written precision covers) or as a square around one
-(`geo(46.05,14.50+-5km)`, the size either way, or `±`), turned
+(`geo(41.90,12.50+-5km)`, the size either way, or `±`), turned
 into bounds when the term is read. loopmarket has no geometry of its own:
 a coordinate literal at the prompt is that parameter typed bare
-(`46.05,14.50+-5km`), and `cli.coords(text)` checks one — it names the fix
+(`41.90,12.50+-5km`), and `cli.coords(text)` checks one — it names the fix
 for the spelling taken before, `LAT,LON,RADIUS`, and leaves the rest to
 ontodag. Handover places match when one rectangle contains the other, so
 two squares that only partly overlap do not match.
@@ -1073,7 +1073,7 @@ announcement stores.
 
 **Offer, v3** (2026-09-12, `docs/plans/P1-spacetime-terms.md`): no
 `service`/`where` — where and when the thing changes hands are terms in
-`concepts`: a bare geo or time term (`geo(46.0..46.1,14.4..14.6)`, a place node, a region, a
+`concepts`: a bare geo or time term (`geo(41.85..41.95,12.4..12.6)`, a place node, a region, a
 window `time(a..b)`, a named time) and, for a route or a transport, the
 two ends `from`/`to`, `depart`/`arrive`. Handover coordinates match when
 one side contains the other (the seller delivering anywhere in the city
@@ -1086,7 +1086,7 @@ v3 record:
 ```json
 {"v": 3, "maker": "amara",
  "gives": {"type": "thing",
-           "concepts": ["geo(46.0..46.1,14.4..14.6)", "piano-lesson",
+           "concepts": ["geo(41.85..41.95,12.4..12.6)", "piano-lesson",
                         "time(2026-10-01T00:00:00Z..2026-12-31T23:59:59Z)"],
            "qty": 1.0, "unit": "course", "divisible": false},
  "wants": {"type": "tokens", "issuer": "amara", "amount": 100},
@@ -1105,7 +1105,7 @@ made since the 2026-10 review's item 12; v1 lacks
  "gives": {"type": "thing", "concepts": ["piano-lesson"], "qty": 1.0,
            "unit": "course", "divisible": false},
  "wants": {"type": "tokens", "issuer": "amara", "amount": 100},
- "service": [1700000000, 1707776000], "where": [46.05, 14.5, 5000],
+ "service": [1700000000, 1707776000], "where": [41.9, 12.5, 5000],
  "valid": [1699999999, 1702592000],
  "ontology_root": "…64 hex…", "registry_version": "4.1",
  "contract_version": "0.1",
@@ -1300,12 +1300,12 @@ line that does not already state that coordinate (`set terms home`).
 `rome`, `my_home_4th`, `autumn`): ontodag orders it. A *private*
 name — one only the personal store holds, which the pinned root cannot
 carry — publishes as the dimension term it hangs under (`home` →
-`geo(46.005033..46.094967,14.435157..14.564843)`) and is printed as a
+`geo(41.855033..41.944967,12.439544..12.560456)`) and is printed as a
 note; a private name with no such term is refused, never read as a
-literal. A bare coordinate literal (`46.05,14.50+-5km`, `46.05,14.50`, or
+literal. A bare coordinate literal (`41.90,12.50+-5km`, `41.90,12.50`, or
 bounds; §2) becomes the rectangle ontodag reads it as, in its canonical
 bounds, under the rectangle head the catalogue marks as a handover
-coordinate, and a role of geo takes it bare (`from(46.05,14.50+-5km)` →
+coordinate, and a role of geo takes it bare (`from(41.90,12.50+-5km)` →
 `from(…)`, its bounds); the old `LAT,LON,RADIUS` is
 refused with the fix named; a bare relative time
 (`today..+7d`) is elaborated to fixed UTC under the calendar one. A term of a *linear* or

@@ -200,7 +200,7 @@ those offers.
 
 ontodag's questions 29–33 (decided by Peter) taken on the branch
 `ontodag-0.32`: the geohash code deleted, the prompt's coordinate literal
-ontodag's `geo` parameter typed bare (`46.05,14.50+-5km`; the old
+ontodag's `geo` parameter typed bare (`41.90,12.50+-5km`; the old
 `LAT,LON,R` refused with its fix), `loop place` kept for the handoff
 address, computing nothing, and time terms read by ontodag's code (`..`
 an open end; `valid(..B)` still from now). Exact squares match less often
@@ -840,3 +840,19 @@ Not done: PyPI's 0.18.0 installs with ontodag 0.35.1, which its
 catalogue of ontodag 0.35 and not that of the 0.34 it was released with
 (the bound `<0.36.0` is in the repository, unreleased; a release is
 Peter's word).
+
+## 2026-12-03 (evening): questions 58 onward, with Peter
+
+Peter asked why Ljubljana kept appearing in the examples and to remove
+it. It came with the first prototype (2026-07-29), whose example point
+was `46.05,14.50`; the commit of 2026-10-12 ("Rome, not Ljubljana")
+changed the names and the README's point and left the point itself and
+the street in the guide, the reference, the docstrings and the tests,
+so the review of 2026-11 named the city again. Now moved everywhere by
+one mapping (latitude less 4.15, longitude less 2.00, the wide region
+`45.5..46.5,14..15` to `41.4..42.4,12..13`), every printed rectangle
+computed again by ontodag, and the guide's tutorial replayed for the ids
+it prints (the rows of `mine` and the legs of a loop are in the order of
+the new ids). Kept: the golden corpus and its generator, and the
+journal's two lines of 2026-10-11 on the offer that was published.
+CLAUDE.md's conventions say so.

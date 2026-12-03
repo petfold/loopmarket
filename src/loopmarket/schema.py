@@ -21,7 +21,7 @@ the logical id stays the key at the application layer.
 
 Time and place. The v3 record (2026-09-12, decided in
 `docs/plans/P1-spacetime-terms.md`) carries them *in the conjunction*:
-bare geo and time terms (`geo(46.0..46.1,14.4..14.6)`, a place or region
+bare geo and time terms (`geo(41.85..41.95,12.4..12.6)`, a place or region
 node, `time(a..b)`), and role heads only for two coordinates of one kind (a
 route's `from`/`to`, a transport's `depart`/`arrive`), matched when one
 side contains the other; rectangles and region nodes are the exact truth. The
@@ -1255,7 +1255,7 @@ def _retired(service=None, where=None) -> str:
         terms.append(_dims.canonicalize(f"geo({where.lat},{where.lon}±{size})", _dims.KIND_RECT))
     if isinstance(service, TimeWindow) and service.end is not None:
         terms.append(f"time({_iso(service.start)}..{_iso(service.end - 1)})")
-    shown = ", ".join(repr(t) for t in terms or ("geo(46.0..46.1,14.4..14.6)",
+    shown = ", ".join(repr(t) for t in terms or ("geo(41.85..41.95,12.4..12.6)",
                                                  "time(2026-10-10..2026-10-12)"))
     return ("v1 and v2 offers are retired: their records are read, but no new one is made. "
             f"Say where and when as terms of the thing, Thing((..., {shown})), and leave "

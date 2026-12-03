@@ -46,14 +46,14 @@ def triangle(golden, v):
 
 
 def test_the_constructors_refuse_v1_and_v2_naming_the_terms_to_write():
-    service, where = TimeWindow(AUG, AUG + DAY), GeoDisc(46.05, 14.50, 5_000)
+    service, where = TimeWindow(AUG, AUG + DAY), GeoDisc(41.90, 12.50, 5_000)
     month = dict(valid=TimeWindow(AUG - DAY, AUG + 30 * DAY))   # a window v1/v2 could hold
     with pytest.raises(ValueError) as refused:
         give("amara", Thing(("piano-lesson",)), 100, service=service, where=where, **month)
     text = str(refused.value)
-    assert f"'geo({square('46.05,14.50±5000m')})'" in text
+    assert f"'geo({square('41.90,12.50±5000m')})'" in text
     assert "'time(2026-08-01T00:00:00Z..2026-08-01T23:59:59Z)'" in text
-    with pytest.raises(ValueError, match=r"'geo\(46\.005033\.\."):
+    with pytest.raises(ValueError, match=r"'geo\(41\.855033\.\."):
         want("amara", Thing(("produce",)), 100, service=service, where=where, **month)
     for v in (1, 2):
         with pytest.raises(ValueError, match="retired"):
@@ -64,7 +64,7 @@ def test_the_constructors_refuse_v1_and_v2_naming_the_terms_to_write():
     with pytest.raises(ValueError, match="retired"):            # the fields on a later record
         give("amara", Thing(("piano-lesson",)), 100, service=service, where=where, v=3, **month)
     # what replaces them is an ordinary v4 offer; v3 can still be asked for
-    assert give("amara", Thing(("piano-lesson", f"geo({square('46.05,14.50±5000m')})",
+    assert give("amara", Thing(("piano-lesson", f"geo({square('41.90,12.50±5000m')})",
                                 "time(2026-08-01T00:00:00Z..2026-08-01T23:59:59Z)")), 100, **V).v == 4
     assert give("amara", Thing(("piano-lesson", "geo(48.1..48.3,16.1..16.3)")), 100, v=3, **V).v == 3
 

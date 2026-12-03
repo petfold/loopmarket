@@ -76,8 +76,8 @@ class TestTriangleOnLiveSwarmBook(unittest.TestCase):
         season = f"time({_iso(now)}..{_iso(now + 120 * 86_400 - 1)})"
         town = dict(valid=TimeWindow(now - 3_600, now + 30 * 86_400),
                     **catalogue.pins)
-        flat, farm, shop = (_place(46.05, 14.50, 5_000), _place(46.10, 14.55, 15_000),
-                            _place(46.06, 14.51, 3_000))
+        flat, farm, shop = (_place(41.90, 12.50, 5_000), _place(41.95, 12.55, 15_000),
+                            _place(41.91, 12.51, 3_000))
         offers = [
             give("amara", Thing(("piano-lesson", flat, season), unit="course"), 100, **town),
             want("amara", Thing(("produce", "local", "weekly", flat, season),

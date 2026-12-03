@@ -79,7 +79,7 @@ class Runner:
 @pytest.fixture
 def loop(env):
     run = Runner()
-    run.ok("place", "home", "46.05,14.50±5km")
+    run.ok("place", "home", "41.90,12.50±5km")
     return run
 
 
@@ -95,9 +95,9 @@ def _api_triangle(nonces):
     W = dict(valid=TimeWindow(NOW, NOW + 30 * 86_400), **pins)
     # v3: the place is a term — the square around each point, in ontodag's
     # bounds; no `when` on the triangle's lines, so the offers are any time
-    flat = f"geo({square('46.05,14.50±5km')})"
-    farm = f"geo({square('46.10,14.55±15km')})"
-    shop = f"geo({square('46.06,14.51±3km')})"
+    flat = f"geo({square('41.90,12.50±5km')})"
+    farm = f"geo({square('41.95,12.55±15km')})"
+    shop = f"geo({square('41.91,12.51±3km')})"
     t = lambda *c: Thing(tuple(c))  # noqa: E731
     offers = [
         give("amara", t("piano-lesson", flat), 100, nonce=nonces[0], **W),
@@ -191,7 +191,7 @@ def test_relative_time_elaborates_to_fixed_utc():
     w = cli.window("2026-10", NOW)
     assert cli._iso(w.end) == "2026-11-01T00:00:00Z"
     assert cli.duration_s("2h") == 7200 and cli.duration_s("30d") == 30 * 86_400
-    assert cli.coords("46.05,14.50±2.5km") == "46.05,14.50±2.5km"   # ontodag reads it
+    assert cli.coords("41.90,12.50±2.5km") == "41.90,12.50±2.5km"   # ontodag reads it
     with pytest.raises(ValueError, match="window"):
         cli.window("+2h", NOW)
     with pytest.raises(ValueError, match="not a time"):
@@ -308,7 +308,7 @@ def test_g5_setting_and_head_names_are_ordinary_categories(env, tmp_path,
     write_od(od, names)
     monkeypatch.setenv("LOOP_CATALOGUE", str(od))
     run = Runner()
-    run.ok("place", "home", "46.05,14.50±5km")
+    run.ok("place", "home", "41.90,12.50±5km")
     monkeypatch.setenv("LOOP_WHERE", "home")
     for name in names:
         oid = run.ok("give", name, "1").strip().splitlines()[-1]
@@ -454,13 +454,13 @@ def test_a_bare_time_with_no_handover_head_names_the_lines_that_mark_one(env, tm
     assert "give     apple time(2026-09-12T00:00:00Z..2026-09-18T23:59:59Z)" in Runner().ok(
         "give", "apple", "today..+7d", "5")
     # `handover` is there now, so a place needs its own line alone
-    err, lines = advised("give", "apple", "46.05,14.50±5km", "5")
+    err, lines = advised("give", "apple", "41.90,12.50±5km", "5")
     assert "no rectangle-dimension head" in err and "a bare coordinate" in err
     assert lines == [f"odag -f {od} put geo rectangle-dimension handover"]
     for line in lines:
         odag(line)
-    assert "give     apple geo(46.005033..46.094967,14.435157..14.564843)" in Runner().ok(
-        "give", "apple", "46.05,14.50±5km", "5")
+    assert "give     apple geo(41.855033..41.944967,12.439544..12.560456)" in Runner().ok(
+        "give", "apple", "41.90,12.50±5km", "5")
 
 
 def test_the_unknown_word_hint_names_loops_catalogue_and_the_near_words(loop, env):
@@ -574,9 +574,9 @@ def test_reused_price_refuses_in_a_batch_under_confirm_auto(loop, monkeypatch):
 
 def test_places_are_catalogue_nodes_with_coordinates(env, tmp_path):
     run = Runner()
-    run.ok("place", "home", "46.05,14.50±5km")
+    run.ok("place", "home", "41.90,12.50±5km")
     dag = run.session.personal_session.dag
-    cell = square('46.05,14.50±5000m')
+    cell = square('41.90,12.50±5000m')
     assert [p.name for p in dag.nodes["home"].parents] == [f"geo({cell})"]
     assert not dag.nodes["home"].metadata            # no disc anywhere (v3)
     # the node persisted through the store (a fresh session reads it back)
@@ -608,7 +608,7 @@ def test_place_under_a_pinned_rs_catalogue_gets_its_rectangle_edge(env, tmp_path
     monkeypatch.setenv("LOOP_CATALOGUE", spec)
     # ...and the personal layer is odag's default store, which is separate
     run = Runner()
-    run.ok("place", "home", "46.05,14.50±5km")
+    run.ok("place", "home", "41.90,12.50±5km")
     personal = run.session.personal_session.dag
     # the personal .od store had no prelude: `place` adopted it (by merge,
     # idempotent) so the place hangs under its rectangle — that edge is what
@@ -621,19 +621,19 @@ def test_place_under_a_pinned_rs_catalogue_gets_its_rectangle_edge(env, tmp_path
     # the offer cannot carry a name that root does not hold: a private
     # place publishes as its rectangle, the name stays private (cli.md §12)
     assert "home" not in run.session.catalogue.dag.nodes
-    cell = square('46.05,14.50±5000m')
+    cell = square('41.90,12.50±5000m')
     assert f"give     apple geo({cell})" in out
     assert f"note     home → geo({cell})" in out
     # a place written INTO the prelude'd rs: store commits (metadata too)
     monkeypatch.setenv("ONTODAG_STORE", spec)
     monkeypatch.delenv("LOOP_CATALOGUE")
     run2 = Runner()
-    run2.ok("place", "shop", "46.06,14.51±400m")
+    run2.ok("place", "shop", "41.91,12.51±400m")
     dag = run2.session.personal_session.dag
     assert any(p.name.startswith("geo(") for p in dag.nodes["shop"].parents)
     assert dag.store.root != root                     # a real commit
     shop = Runner().session.personal_session.dag.nodes["shop"]
-    assert [p.name for p in shop.parents] == [f"geo({square('46.06,14.51±400m')})"]
+    assert [p.name for p in shop.parents] == [f"geo({square('41.91,12.51±400m')})"]
 
 
 def test_place_says_once_that_it_adopted_the_prelude(env):
@@ -641,13 +641,13 @@ def test_place_says_once_that_it_adopted_the_prelude(env):
     (`Ontology.declare_place`) and says so once, before the place is
     written: a place that cannot be filed still leaves the note."""
     run = Runner()
-    code, _, err = run("place", "dimension", "46.05,14.50±5km")     # a cycle under its own rectangle
+    code, _, err = run("place", "dimension", "41.90,12.50±5km")     # a cycle under its own rectangle
     note = "adopted ontodag's prelude into the personal store"
     assert code == 1 and err.index(note) < err.index("would create a cycle")
-    code, _, err = run("place", "home", "46.05,14.50±5km")
+    code, _, err = run("place", "home", "41.90,12.50±5km")
     assert code == 0 and note not in err                              # adopted in this session already
     run2 = Runner()
-    code, _, err = run2("place", "shop", "46.06,14.51±400m")
+    code, _, err = run2("place", "shop", "41.91,12.51±400m")
     assert code == 0 and note not in err                              # the saved store has it
 
 
@@ -731,8 +731,8 @@ def test_role_terms_carry_the_name_and_match_by_the_graph(
     monkeypatch.setenv("LOOP_CATALOGUE", str(tmp_path / "roles.od"))
     monkeypatch.setenv("ONTODAG_STORE", str(tmp_path / "roles.od"))
     run = Runner()
-    run.ok("place", "my_home", "46.05,14.50±500m")
-    around, near = "46..46.1,14.4..14.6", "46.04..46.06,14.49..14.51"   # both hold it
+    run.ok("place", "my_home", "41.90,12.50±500m")
+    around, near = "41.85..41.95,12.4..12.6", "41.89..41.91,12.49..12.51"   # both hold it
     out = run.ok("give", "ride", "from(my_home)", "my_home", "5")
     assert "give     from(my_home) my_home ride" in out and "→" not in out
     oid = out.strip().splitlines()[-1]
@@ -765,8 +765,8 @@ def test_role_terms_carry_the_name_and_match_by_the_graph(
     assert run.ok("offers", "from(zzzz)", "--raw") == ""
     # coordinates in a role become its rectangle, written bare, and a word
     # by geo's name is no rectangle
-    out = run.ok("want", "ride", "from(46.05,14.50±5km)", "my_home", "6")
-    assert f"from(46.05,14.50±5km) → from({square('46.05,14.50±5km')})" in out
+    out = run.ok("want", "ride", "from(41.90,12.50±5km)", "my_home", "6")
+    assert f"from(41.90,12.50±5km) → from({square('41.90,12.50±5km')})" in out
     code, out, err = run("want", "ride", "from(geo(london))", "my_home", "6")
     assert code == 1 and "'london' is no rectangle" in err
 
@@ -981,7 +981,7 @@ def test_a_step_on_a_want_is_refused_whatever_it_is(loop):
 
 def test_a_longitude_range_typed_the_long_way_round_is_refused(loop):
     """The 2026-11 review's R5a F2. ontodag reads a longitude range as the
-    arc east from its first bound, so `14.6..14.4` is 359.8 degrees wide:
+    arc east from its first bound, so `12.6..12.4` is 359.8 degrees wide:
     all the world but the strip the person meant, and the natural slip
     with west longitudes (`-122.3..-122.5`). The give was published with a
     note that read as a small box, never matched by the index, and matched
@@ -990,13 +990,13 @@ def test_a_longitude_range_typed_the_long_way_round_is_refused(loop):
     other way round; a rectangle that really crosses the antimeridian
     stands."""
     run = loop
-    for typed, meant in (("46.0..46.1,14.6..14.4", "46.0..46.1,14.4..14.6"),
+    for typed, meant in (("41.85..41.95,12.6..12.4", "41.85..41.95,12.4..12.6"),
                          ("37.7..37.8,-122.3..-122.5", "37.7..37.8,-122.5..-122.3")):
         for argv in (("give", "apple", typed, "5"), ("want", "apple", typed, "5"),
                      ("give", "apple", f"geo({typed})", "5"), ("place", "strip", typed)):
             code, out, err = run(*argv)
             assert code == 1 and out == "" and "° wide" in err and meant in err, (argv, err)
-    code, _out, err = run("give", "apple", "46.0..46.1,-100..100", "5")          # 200 degrees, typed as meant
+    code, _out, err = run("give", "apple", "41.85..41.95,-100..100", "5")          # 200 degrees, typed as meant
     assert code == 1 and "200° wide" in err and "half the circle" in err
     assert list(run.session.book.offers()) == []
     assert "give     apple geo(-17..-16,170..-170)" in run.ok("give", "apple", "-17..-16,170..-170", "5")   # Fiji
@@ -1257,7 +1257,7 @@ def test_peers_fold_into_every_answer_and_clear_rebases(env, tmp_path, monkeypat
     first re-bases my book on the fold (P1 §1's clearing pattern)."""
     monkeypatch.setenv("LOOP_CATALOGUE", TRIANGLE_OD)
     amara = Runner()
-    amara.ok("place", "home", "46.05,14.50±5km")
+    amara.ok("place", "home", "41.90,12.50±5km")
     amara.ok("give", "piano-lesson", "home", "100")
     amara.ok("want", "produce", "local", "weekly", "home", "104")
     monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / 'bruno'}")
@@ -1312,8 +1312,8 @@ def stage(env, tmp_path, monkeypatch):
     monkeypatch.setenv("LOOP_CATALOGUE", str(tmp_path / "stage.od"))
     monkeypatch.setenv("LOOP_TERMS", "home")     # the default place
     run = Runner()
-    run.ok("place", "home", "46.05,14.50±5km")
-    run.ok("place", "venue", "46.051,14.506±100m")
+    run.ok("place", "home", "41.90,12.50±5km")
+    run.ok("place", "venue", "41.901,12.506±100m")
     return run
 
 
@@ -1324,8 +1324,8 @@ RIDE = ["transport", "person", "from(home)", "to(venue)",
 
 
 def test_drafts_named_numbered_canonical_and_never_in_the_book(stage):
-    home = square('46.05,14.50±5000m')
-    venue = square('46.051,14.506±100m')
+    home = square('41.90,12.50±5000m')
+    venue = square('41.901,12.506±100m')
     out = stage.ok("draft", "ticket", "want", *TICKET)
     assert out.startswith(f"ticket  want geo({venue}) hamlet theatre-ticket "
                           "time(2026-10-05T19:00:00Z..2026-10-05T22:00:00Z)")
@@ -1479,10 +1479,10 @@ def test_one_line_composed_want_is_the_same_block(stage):
     assert len(stage.ok("mine", "--raw").splitlines()) == 1    # it published
     # a coordinate literal is the spelling `place` takes: the square that
     # many metres either way, in ontodag's bounds, is what the offer says
-    out = stage.ok("want", "hamlet", "46.1,14.6±2km", "5")
-    cell = square('46.1,14.6±2000m')
+    out = stage.ok("want", "hamlet", "41.95,12.6±2km", "5")
+    cell = square('41.95,12.6±2000m')
     assert f"want     geo({cell}) hamlet" in out
-    assert f"note     46.1,14.6±2km → geo({cell})" in out
+    assert f"note     41.95,12.6±2km → geo({cell})" in out
 
 
 def test_a_composed_want_takes_its_nonce_from_the_sessions_clock(stage, tmp_path, monkeypatch):
@@ -1511,7 +1511,7 @@ def test_offer_line_is_pythons_offer_literal(loop):
                             loop.session)
     assert o.kind == "want" and o.thing.qty == 2 and o.tokens.amount == 9
     line = cli.line_for(o)
-    home = square('46.05,14.50±5000m')
+    home = square('41.90,12.50±5000m')
     assert line.startswith(f"want 2kg apple geo({home}) "
                            f"time(2026-10-01T00:00:00Z..2026-10-03T23:59:59Z) valid(")
     assert line.endswith(" 9")
@@ -3114,17 +3114,17 @@ def test_a_line_with_two_places_that_share_nothing_is_refused(loop):
     person probably meant either, and nothing said the offer was dead."""
     run = loop
     listed = run.ok("mine")
-    for line in (("give", "1kg", "apple", "46.05,14.50±5km", "47.06,15.51±5km", "5"),
+    for line in (("give", "1kg", "apple", "41.90,12.50±5km", "47.06,15.51±5km", "5"),
                  ("give", "1kg", "apple", "today", "tomorrow", "5"),
-                 ("want", "1kg", "apple", "46.05,14.50±1km", "47.06,15.51±1km", "6"),
+                 ("want", "1kg", "apple", "41.90,12.50±1km", "47.06,15.51±1km", "6"),
                  ("want", "1kg", "apple", "home", "+", "1", "bicycle", "today", "tomorrow", "9")):
         code, out, err = run(*line)
         assert code == 1 and "share nothing" in err and "make two offers, one for each" in err, (line, err)
-    assert "geo(46.005033..46.094967,14.435157..14.564843) and geo(47.015033" in run(
-        "give", "1kg", "apple", "46.05,14.50±5km", "47.06,15.51±5km", "5")[2]
+    assert "geo(41.855033..41.944967,12.439544..12.560456) and geo(47.015033" in run(
+        "give", "1kg", "apple", "41.90,12.50±5km", "47.06,15.51±5km", "5")[2]
     assert run.ok("mine") == listed                                       # nothing was published
     # two places that overlap are one place, where they overlap; a place and a day are two heads
-    run.ok("give", "1kg", "apple", "46.05,14.50±5km", "46.06,14.51±5km", "5")
+    run.ok("give", "1kg", "apple", "41.90,12.50±5km", "41.91,12.51±5km", "5")
     run.ok("give", "1kg", "apple", "home", "today", "5")
 
 

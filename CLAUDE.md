@@ -208,7 +208,7 @@ LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopm
   numbers (`q`, `rat`). Where and when are terms in the thing's concepts
   (since v3); v1/v2 offers are read, never made or matched (`GeoDisc` is
   an old record's `where`). A place is ontodag's: a `geo` rectangle, typed
-  `46.05,14.50±5km` at the prompt; loopmarket has no geometry of its own.
+  `41.90,12.50±5km` at the prompt; loopmarket has no geometry of its own.
 - `ontology.py`: the catalogue facade: build (`load`, the `declare_*`
   methods, among them `declare_place`, the write `loop place` makes: a
   name under a geo rectangle, with its handoff address),
@@ -574,6 +574,11 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
 - `src/` layout; tests with pytest from the repo root.
 - Names are the identity at public boundaries (strings accepted where
   objects are), as in ontodag.
+- **Examples are in Rome** (`41.90,12.50`; Peter, 2026-10-12 and again
+  2026-12-03): no example, test, docstring or document names Ljubljana,
+  its coordinates or its streets. Two things keep the older point: the
+  golden corpus, whose bytes are pinned (U2), and the journal's two lines
+  on the offer published on 2026-10-11, under the id it got.
 - Docstrings explain why (the decision), comments why not (the rejected
   alternative). Both say what is true now: history goes to CHANGELOG.md,
   a plan or the journal, not into dated notes in the code.

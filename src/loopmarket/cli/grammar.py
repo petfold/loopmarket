@@ -265,7 +265,7 @@ def _head_kind(dag: OntoDAG, head: str) -> str | None:
 def _value_of(view: OntoDAG, name: str, kind: str) -> str | None:
     """A *private* name's public value in a dimension of `kind`: the
     parameter of the term it (or an ancestor) hangs under — `my_home`
-    under `geo(46.0..46.1,14.4..14.6)` yields `46.0..46.1,14.4..14.6`. Used
+    under `geo(41.85..41.95,12.4..12.6)` yields `41.85..41.95,12.4..12.6`. Used
     only for names the pinned catalogue does not hold (the personal layer's
     places): the same-root constraint means a counterparty can interpret
     `from(my_home)` only if `my_home` is in the root the offer pins, so a
@@ -291,7 +291,7 @@ def _value_of(view: OntoDAG, name: str, kind: str) -> str | None:
 
 def _term_of(view: OntoDAG, name: str) -> str | None:
     """The most specific dimension term a name hangs under, whatever its
-    kind — `home` under `geo(46.0..46.1,14.4..14.6)` yields that term. What a *private*
+    kind — `home` under `geo(41.85..41.95,12.4..12.6)` yields that term. What a *private*
     place publishes as when typed bare (Peter, 2026-09-13: a bare geo term
     is where the offer holds; no `where` head)."""
     node = view.nodes.get(name)
@@ -310,7 +310,7 @@ def _term_of(view: OntoDAG, name: str) -> str | None:
 def _handover_base(ontology: Ontology, kind: str, spelling: str) -> str:
     """The base head of `kind` the catalogue marks as a handover
     coordinate — where a bare coordinate literal or time spelling goes
-    (`46.05,14.50±5km` → `geo(46.005034..)`, `today..+7d` → `time(...)`). The
+    (`41.90,12.50±5km` → `geo(41.855033..)`, `today..+7d` → `time(...)`). The
     CLI names no head: it asks the catalogue which head under `handover`
     is a base of that kind, and refuses when there is none, naming the
     lines that mark one: the catalogue's own base head of the kind, else
@@ -362,7 +362,7 @@ def _elaborate_terms(session: "Session", concepts, ontology: Ontology):
     graph, and the counterparty, matching under the same root, can. A
     name only the personal layer holds is one the root does not carry, so
     it publishes as the rectangle it hangs under (`from(my_home)` →
-    `from(46.0..46.1,14.4..14.6)`) and the name stays private; a
+    `from(41.85..41.95,12.4..12.6)`) and the name stays private; a
     private region or floor has no single value and is refused — publish
     it to the catalogue, or give a rectangle. A name outside the dimension
     is refused by ontodag in its own words."""

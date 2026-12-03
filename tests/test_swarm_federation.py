@@ -77,8 +77,8 @@ class TestFederatedBookOnLiveSwarm(unittest.TestCase):
         now = int(time.time())
         season = f"time({_iso(now)}..{_iso(now + 120 * 86_400 - 1)})"   # v3 terms
         town = dict(valid=TimeWindow(now - 3_600, now + 30 * 86_400), **pins)
-        places = [_place(46.05, 14.50, 5_000), _place(46.10, 14.55, 15_000),
-                  _place(46.06, 14.51, 3_000)]
+        places = [_place(41.90, 12.50, 5_000), _place(41.95, 12.55, 15_000),
+                  _place(41.91, 12.51, 3_000)]
         gives_wants = [("piano-lesson", ("produce", "local", "weekly")),
                        ("vegetable-box", ("bicycle-repair",)),
                        ("bicycle-repair", ("music-lesson",))]

@@ -1,7 +1,7 @@
 """Places as rectangles (ontodag's questions 29 and 30, decided by Peter
 2026-10-11): a geo value is a rectangle in degrees, typed as bounds, as a
 position (the rectangle its written precision covers) or as a square
-around one (`46.05,14.50±5km`), and in a role of geo it is written by geo's
+around one (`41.90,12.50±5km`), and in a role of geo it is written by geo's
 name, `from(geo(47..48,13..14))`, while a bare word there names a place."""
 
 import re
@@ -65,26 +65,26 @@ def test_a_geohash_cell_is_no_vocabulary_and_fails_closed():
 
 
 def test_a_square_around_a_point_is_ontodags_bounds():
-    assert square('46.05,14.50±5km') == "46.005033..46.094967,14.435157..14.564843"
-    assert square('46.05,14.50+-5km') == square('46.05,14.50±5000m')
-    assert square('46.05,14.50') == "46.045..46.055,14.495..14.505"   # its precision
+    assert square('41.90,12.50±5km') == "41.855033..41.944967,12.439544..12.560456"
+    assert square('41.90,12.50+-5km') == square('41.90,12.50±5000m')
+    assert square('41.90,12.50') == "41.895..41.905,12.495..12.505"   # its precision
 
 
-@pytest.mark.parametrize("text", ["46.05,14.50", "46.05,14.50±5km", "46.05,14.50+-500m",
-                                  "46.0..46.1,14.4..14.6", "-33.9,151.2±1km"])
+@pytest.mark.parametrize("text", ["41.90,12.50", "41.90,12.50±5km", "41.90,12.50+-500m",
+                                  "41.85..41.95,12.4..12.6", "-33.9,151.2±1km"])
 def test_coordinate_literals_are_ontodags_geo_typed_bare(text):
     assert looks_like_coords(text) and coords(text) == text
 
 
-@pytest.mark.parametrize("text, fix", [("46.05,14.50,5km", "46.05,14.50+-5km"),
-                                       ("46.05,14.50,250", "46.05,14.50+-250m")])
+@pytest.mark.parametrize("text, fix", [("41.90,12.50,5km", "41.90,12.50+-5km"),
+                                       ("41.90,12.50,250", "41.90,12.50+-250m")])
 def test_the_old_radius_spelling_is_refused_with_the_fix(text, fix):
     assert looks_like_coords(text)
     with pytest.raises(ValueError, match=re.escape(f"`{fix}`")):
         coords(text)
 
 
-@pytest.mark.parametrize("text", ["95,14±1km", "46.05,14.50±5", "46.05,14.50±5kg"])
+@pytest.mark.parametrize("text", ["95,14±1km", "41.90,12.50±5", "41.90,12.50±5kg"])
 def test_ontodag_refuses_what_a_place_cannot_be(text):
     with pytest.raises(ValueError):
         coords(text)

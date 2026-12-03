@@ -177,9 +177,9 @@ def standing_validity(text: str, now: int) -> TimeWindow:
 
 
 #: A coordinate literal (cli.md §11.1) is ontodag's `geo` parameter typed
-#: bare: a position, `46.05,14.50`, the rectangle its written precision
-#: covers; a square SIZE either way around it, `46.05,14.50±5km` (`+-` in
-#: plain ASCII); or bounds, `46.0..46.1,14.4..14.6`.
+#: bare: a position, `41.90,12.50`, the rectangle its written precision
+#: covers; a square SIZE either way around it, `41.90,12.50±5km` (`+-` in
+#: plain ASCII); or bounds, `41.85..41.95,12.4..12.6`.
 _COORDS_RE = re.compile(r"^[-+\d.]+,[-+\d.]+(?:(?:±|\+-)\S+)?$")
 #: The spelling loopmarket took before ontodag read coordinates, a radius
 #: after a second comma; refused with the fix, never read.
@@ -194,7 +194,7 @@ def looks_like_coords(text: str) -> bool:
 
 def coords(text: str) -> str:
     """A coordinate literal, checked: the spelling `place` takes, and a
-    place typed bare or in a role of geo (`from(46.05,14.50±5km)`).
+    place typed bare or in a role of geo (`from(41.90,12.50±5km)`).
     ontodag reads it, turns a size into bounds and refuses what cannot be
     (a latitude past 90); what is said here is only the fix for the old
     spelling, whose radius is the size either way of the square that holds
@@ -208,12 +208,12 @@ def coords(text: str) -> str:
             f"ontodag writes geo — `{old[1]},{old[2]}+-{size}` (or ±)")
     if not _COORDS_RE.match(text):
         raise ValueError(
-            f"{text!r}: coordinates are LAT,LON (46.05,14.50), LAT,LON+-SIZE "
-            f"(46.05,14.50+-5km) or bounds (46.0..46.1,14.4..14.6)")
+            f"{text!r}: coordinates are LAT,LON (41.90,12.50), LAT,LON+-SIZE "
+            f"(41.90,12.50+-5km) or bounds (41.85..41.95,12.4..12.6)")
     term = _dims.canonicalize(f"{_dims.GEO_HEAD}({text})", _dims.KIND_RECT)   # ontodag's reason
     if _dims.rect_too_wide(term):
         # ontodag reads a longitude range as the arc east from its first
-        # bound, so `14.6..14.4` is the long way round, 359.8° wide: all the
+        # bound, so `12.6..12.4` is the long way round, 359.8° wide: all the
         # world but the strip that was meant. It files no rectangle of half
         # the circle or more, so such a give was published, never matched
         # by the index, and matched by the exact check on the far side of

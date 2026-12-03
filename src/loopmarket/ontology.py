@@ -323,7 +323,7 @@ class Ontology:
 
     def declare_place(self, name: str, where: str, *, address: str = "", adopted=None) -> None:
         """A place: `name` under the rectangle of the prelude's `geo` head
-        it lies in — `my_home` under `geo(46.05,14.50±500m)`, which ontodag
+        it lies in — `my_home` under `geo(41.90,12.50±500m)`, which ontodag
         turns into bounds; `where` is any parameter `geo` takes. That edge
         is what lets ontodag interpret the name: order `from(my_home)` by
         the graph, or give a place only a personal store holds the
