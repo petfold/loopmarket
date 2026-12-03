@@ -544,6 +544,11 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     old record names no escrow and is met by nothing. Its own piece: a
     holding counts only for a bond that names the escrow that was read.
     With the next contract change the verifier compares the address.
+  - *69*: a `loop/` record's `solver` and `found_at` are its clearing
+    book's claim. Under a chain the solver is the submitter of the beat
+    that recorded the loop and "since the loop cleared" is that beat's
+    time (`watch`, `countersign`); without one they stay the book's
+    word, as question 54 left the date.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
   only a finalized beat fills an offer, so a backdated book fills

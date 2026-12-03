@@ -974,3 +974,10 @@ before it was put, twelve cases of want and bond: the want's word made
 no difference in any. The run found a second thing, decided with it: a
 reader counts its own escrow's holding for a bond that names another
 address, and the clearing reserves nothing for such a bond.
+
+Question 69, decided: under a chain a loop's solver and date are the
+beat's, without one the clearing book's word. Run before it was put: a
+copy of a cleared loop under a name that sorts first displaces both
+fields in every fold, and its date can be anywhere inside the offers'
+windows. The date is the one that does harm today: it is "since the loop
+cleared" for a register transfer in `watch` and `countersign`.
