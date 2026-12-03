@@ -665,8 +665,9 @@ filled   4f1c3a9b07d2 in loop 9a2e5c1f08b3d7e4…: 0x1563… gives ride to 0x19E
 handoff  from 0x19E7… for loop 9a2e5c1f08b3d7e4…: from(home): Trubarjeva 12, 4th floor, ring twice
 ```
 
-`loop handoff ID TEXT` replaces the text for one offer; `loop handoffs`
-lists what was sealed to you. Both makers need the `sig` extra and a
+`loop handoff ID TEXT` replaces the text for one offer, until it is
+sealed: a sealed handoff stays as it is, and the command says so. `loop
+handoffs` lists what was sealed to you. Both makers need the `sig` extra and a
 `bee_signer`: the same key that owns a feed and signs offers is the key
 things are sealed to, so there is no registry. Someone offering courier
 service only to harvest addresses learns one per *cleared* obligation —

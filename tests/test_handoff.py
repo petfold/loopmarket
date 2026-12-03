@@ -170,6 +170,35 @@ def test_watch_reports_fills_seals_and_opens_handoffs(env, tmp_path, monkeypatch
     assert "set bee_signer to open" in run.ok("handoffs")
 
 
+def test_a_handoff_text_after_the_sealing_says_that_it_is_sealed(env, tmp_path, monkeypatch):
+    """`handoff ID TEXT` for an offer whose handoff was sealed changed
+    nothing and said nothing: the counterparty keeps the text sealed when
+    the loop cleared (the 2026-11 review's R5b-21). It says so, and exits 1
+    where the offer is filled and no loop is left to seal the new text to."""
+    _od_with_prelude(tmp_path / "town.od", [("ride", []), ("piano-lesson", [])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(tmp_path / "town.od"))
+    monkeypatch.delenv("LOOP_MAKER")               # identity = the signer's address
+    run = Runner()
+    monkeypatch.setenv("BEE_SIGNER", KEY_A)
+    run.ok("place", "home", "46.05,14.50±5km")
+    run.ok("want", "ride", "home", "5")
+    give_id = run.ok("give", "piano-lesson", "home", "4").strip().splitlines()[-1]
+    monkeypatch.setenv("BEE_SIGNER", KEY_B)
+    run.ok("place", "depot", "46.05,14.50±5km")
+    run.ok("give", "ride", "geo(depot)", "4")
+    run.ok("want", "piano-lesson", "geo(depot)", "5")
+    run.ok("clearing")
+    monkeypatch.setenv("BEE_SIGNER", KEY_A)
+    assert f"sealed to {B}" in run.ok("handoff", give_id[:12], "Ring", "twice")     # filled: sealed at once
+    code, out, err = run("handoff", give_id[:12], "Ring", "three", "times")
+    assert code == 1 and out == "", (code, out, err)
+    assert f"handoff  {give_id[:12]} is already sealed to {B} for loop" in err and "they keep the text" in err
+    assert len(list(run.session.book.handoffs())) == 1
+    monkeypatch.setenv("BEE_SIGNER", KEY_B)
+    listing = run.ok("handoffs")
+    assert "Ring twice" in listing and "three times" not in listing
+
+
 class _Chain:
     """The clearing contract as `watch` and the fold read it: what its
     finalized beats recorded, each beat's book root and fills."""

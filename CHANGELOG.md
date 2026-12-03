@@ -169,6 +169,11 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   for all its lines, and a record a command had staged before it failed
   went out with the next command's commit. After a command that did not
   succeed the book is read again from its store.
+- **`loop handoff ID TEXT` says when the handoff is already sealed** (the
+  2026-11 review's R5b-21). It changed nothing and said nothing, and the
+  counterparty went on reading the first text. It now names whom the
+  handoff is sealed to and for which loop, keeps the new text for loops
+  still to come, and exits 1 where the offer is filled and none can come.
 - **`loop deposit` no longer sends the coin for a bond in another asset**
   (the 2026-11 review's R5b-4). `deposit` funds a give's bond in the
   chain's native coin, and it sent the bond's quantity as that coin

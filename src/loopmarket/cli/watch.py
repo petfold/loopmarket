@@ -75,16 +75,26 @@ def cmd_handoff(args, session, out):
     """`handoff ID TEXT...`: what the cleared counterparty of my offer ID
     may read — a door, a gate code, "ring twice". Kept locally; sealed and
     published by `watch` once the offer is filled (now, if it already is).
-    Replaces the place's address text for this offer."""
+    Replaces the place's address text for this offer. A handoff already
+    sealed stays as it is, and the command says so: the new text is for the
+    loops still to come, and where the offer is filled and none can come,
+    the exit code is 1."""
     text = " ".join(args.text).strip()
     if not text:
         raise ValueError("handoff ID TEXT — the text the cleared counterparty may read")
     oid = _resolve_id(session, args.id, mine_only=True)
     _remember_handoff(oid, text)
     fold = session.fold()
-    if fold.is_filled(oid):
-        _seal_pending(session, fold, out, only={oid})
-    return 0
+    kept = {loop_id: record.get("to", "") for book in (fold, session.book)
+            for loop_id, offer_id, record in book.handoffs() if offer_id == oid}
+    for loop_id, to in sorted(kept.items()):
+        # not sealed again in its place: the reader's `watch` shows a loop's
+        # handoff once, and would never show the second
+        print(f"handoff  {oid[:12]} is already sealed to {to} for loop {loop_id[:16]}…: "
+              f"they keep the text sealed then", file=_err())
+    filled = fold.is_filled(oid)
+    sealed = filled and _seal_pending(session, fold, out, only={oid})
+    return 1 if kept and filled and not sealed else 0
 
 
 def _finalized_beats(session) -> list[tuple[str, set]]:
