@@ -10,7 +10,7 @@ import re
 from fractions import Fraction
 
 from ..schema import GIVE, WANT, Offer, Thing, TimeWindow, give, q
-from .grammar import _canonical
+from .grammar import _PRICE_RE, _canonical
 from .guarantees import _guarantees, _handover_lead
 from .render import _duration_approx, _num, _round_amount, _span
 from .settings import _configured
@@ -105,6 +105,8 @@ def _option_plan(session, p: Offer, now: int, until_text: str | None = None,
     if handover is not None and until > now + handover:
         raise ValueError(f"the window must close before the handover begins ({_iso(now + handover)})")
     if premium_text:
+        if not _PRICE_RE.match(premium_text):   # the offer line's number: `5_000` and `1.5e3` are not
+            raise ValueError(f"--premium {premium_text}: an amount is digits, a decimal point, or N/D")
         return until, _number(premium_text), notes
     rule = _premium_rule(_configured("option_premium") or "suggest")
     price = q(p.tokens.amount)
@@ -129,9 +131,11 @@ def _option_plan(session, p: Offer, now: int, until_text: str | None = None,
             notes.append(f"premium suggested: {n} want(s) for this in 30 days, a buyer every "
                          f"~{_duration_approx(int(DEMAND_LOOKBACK / n))}; the chance one comes during the "
                          f"hold and none after it, the holder exercising half the time")
-    floor = _round_amount(max(price / 100, Fraction(1, 100)))
+    least = Fraction(1, 100)                  # the smallest amount a premium is rounded to
+    floor = _round_amount(max(price / 100, least))
     if premium < floor:
-        notes.append(f"premium raised to the floor {_num(floor)} (1% of the price): a hold is never free")
+        why = "1% of the price" if price / 100 >= least else "the least a premium can be"
+        notes.append(f"premium raised to the floor {_num(floor)} ({why}): a hold is never free")
         premium = floor
     return until, premium, notes
 

@@ -29,12 +29,17 @@ from .stores import Session
 #: thousand by the piece; `50kg..100kg:25` — a hundred kilos in 25 kg sacks,
 #: fifty at least (the give-side floor). The colon is the one new symbol:
 #: `/` is ontodag's rational (`1/2kg` is half a kilo), `x` its tuple.
-_NUM = r"\d+(?:\.\d+)?"
-_QTY_RE = re.compile(rf"^({_NUM})([A-Za-z][A-Za-z0-9]*)?(?::({_NUM}))?$")
+#: The digits are 0 to 9: `\d` takes every script's, and `٣kg apple ١٠٠`
+#: was three kilos for a hundred.
+_NUM = r"[0-9]+(?:\.[0-9]+)?"
+_UNIT = r"[A-Za-z][A-Za-z0-9]*"
+_QTY_RE = re.compile(rf"^({_NUM})({_UNIT})?(?::({_NUM}))?$")
 _BAND_RE = re.compile(
-    rf"^({_NUM}(?:[A-Za-z][A-Za-z0-9]*)?)?\.\."
-    rf"({_NUM}(?:[A-Za-z][A-Za-z0-9]*)?)?(?::({_NUM}))?$")
-_PRICE_RE = re.compile(r"^\d+(?:\.\d+)?$")
+    rf"^({_NUM}(?:{_UNIT})?)?\.\."
+    rf"({_NUM}(?:{_UNIT})?)?(?::({_NUM}))?$")
+#: A price: a whole number, a decimal, or `N/D` as the approval block
+#: prints a price no decimal spells (a third of a hundred is `100/3`).
+_PRICE_RE = re.compile(rf"^(?:{_NUM}|[0-9]+/[0-9]+)$")
 
 Parsed = namedtuple("Parsed", "qty unit divisible band concepts heads price step min",
                     defaults=(None, 0))
@@ -123,22 +128,39 @@ def parse_offer_tokens(tokens: list[str]) -> Parsed:
             f"§13): a give of several things that go together is one give of "
             f"one thing — the kit is a category")
     qty, unit, divisible, band, step, floor = None, "unit", False, None, None, 0
+    for tok in (toks[0], toks[-1]):      # where a number is read: the quantity, the price
+        if tok[0].isdecimal() and not tok[0].isascii():
+            raise ValueError(f"{tok}: a number is written with the digits 0 to 9")
     m = _QTY_RE.match(toks[0])
     b = _BAND_RE.match(toks[0])
+    stepped = re.match(rf"^(.*\.\..*):({_NUM}){_UNIT}$", toks[0])
+    if stepped:
+        raise ValueError(f"{toks[0]}: the step is a bare number, in the quantity's unit "
+                         f"(`{stepped.group(1)}:{stepped.group(2)}`)")
     if b and toks[0] != "..":
         band = toks.pop(0)
         low, high, s = b.groups()
         if low and high:                 # `MIN..QTY[UNIT][:STEP]`: a floor and a quantity
             hm, lm = _QTY_RE.match(high), _QTY_RE.match(low)
-            if hm and lm and (lm.group(2) or "unit") == (hm.group(2) or "unit"):
+            if hm and lm and (lm.group(2) or "unit") != (hm.group(2) or "unit"):
+                raise ValueError(f"{band}: the floor and the quantity are in one unit "
+                                 f"(`{lm.group(1)}{hm.group(2) or ''}..{high}`)")
+            if hm and lm:
                 qty, unit = _number(hm.group(1)), hm.group(2) or "unit"
                 floor = _number(lm.group(1))
                 step = _number(s) if s else (0 if hm.group(2) else None)
-                divisible = q(step if step is not None else qty) != q(qty)
+                if step is None:
+                    # whole things with no step are one indivisible lot, and a lot has no floor
+                    raise ValueError(f"{band}: a floor needs a step it is a multiple of "
+                                     f"(`{band}:1` is {high} by the piece, {low} at least)")
+                divisible = q(step) != q(qty)
                 band = None
     elif m:
         qty = _number(m.group(1))
         unit = m.group(2) or "unit"
+        if re.fullmatch(r"[eE][0-9]+", unit):
+            raise ValueError(f"{toks[0]}: write the quantity out in digits "
+                             f"(`{m.group(1)}{unit}` would be {m.group(1)} of the unit `{unit}`)")
         step = _number(m.group(3)) if m.group(3) else (0 if m.group(2) else None)
         divisible = q(step if step is not None else qty) != q(qty)
         toks.pop(0)
@@ -153,6 +175,15 @@ def parse_offer_tokens(tokens: list[str]) -> Parsed:
         raise ValueError(
             f"{' '.join(tokens)}: a bare number first is the quantity — "
             f"name what is exchanged")
+    comma = re.fullmatch(r"([0-9]+),([0-9]+)", toks[-1]) if price is None else None
+    if comma:
+        # last and with no price before it, a decimal comma is the likelier
+        # meaning; read as the place it spells, the offer went out with a
+        # reused price and a square of the Earth for its where
+        raise ValueError(f"{toks[-1]}: with a comma this is a place ({comma[1]}° north, {comma[2]}° east), "
+                         f"and the line has no price. A price has no comma ({comma[1]}.{comma[2]}, or "
+                         f"{comma[1]}{comma[2]}); the place is written with a price after it, or as "
+                         f"geo({toks[-1]})")
     concepts, heads = [], {}
     for tok in toks:
         split = _dims.split_term(tok)
@@ -172,6 +203,9 @@ def parse_offer_tokens(tokens: list[str]) -> Parsed:
 # prefix (places), calendar (times — relative spellings elaborated to fixed
 # UTC on the way), dominance.
 _FIELD_KINDS = frozenset({_dims.KIND_LINEAR, _dims.KIND_COUNT})
+_FIELD_REFUSAL = ("a quantity term is accepted by the grammar but not encodable until quantities "
+                  "become catalogue terms (docs/plans/ontodag-coupling.md §3). Encodable today: a "
+                  "bare quantity first (`10kg`)")
 
 
 def _unknown_hint(term: str, dag: OntoDAG) -> str:
@@ -336,16 +370,15 @@ def _elaborate_terms(session: "Session", concepts, ontology: Ontology):
             if term is None:
                 out.append(c)           # unknown: fails closed at `known`
                 continue
+            if _head_kind(dag, _dims.split_term(term)[0]) in _FIELD_KINDS:
+                # the term typed out is refused below; by a name of mine it went into the offer
+                raise ValueError(f"{c}: your name for {term}; {_FIELD_REFUSAL}")
             notes.append(f"{c} → {term}")
             out.append(term)
             continue
         head, param = split
         if kind in _FIELD_KINDS:
-            raise ValueError(
-                f"{c}: a quantity term is accepted by the grammar but not "
-                f"encodable until quantities become catalogue terms "
-                f"(docs/plans/ontodag-coupling.md §3). Encodable today: a "
-                f"bare quantity first (`10kg`)")
+            raise ValueError(f"{c}: {_FIELD_REFUSAL}")
         view = session.view()
         term = c
         if param in dag.nodes:

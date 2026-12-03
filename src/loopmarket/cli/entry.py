@@ -49,6 +49,11 @@ def _offer_from_part(session: Session, side: str, part: Part, price,
 
     reused = False
     if price is None:
+        if not _bare_key(thing.concepts):
+            # the memory's key is the bare categories: with none, every such
+            # thing shared one price, and an option's premium priced a give
+            raise ValueError("no price, and a thing with no bare category has none to reuse — "
+                             "a bare number last is the price")
         found = _last_unit_price(session, maker, side, thing.concepts, now)
         if found is None:
             raise ValueError(
@@ -453,6 +458,8 @@ def cmd_exercise(args, session, out):
     if len(args.args) < 2:
         raise ValueError("exercise OPTION [OPTION...] PRICE")
     *refs, price = args.args
+    if not _PRICE_RE.match(price):      # the offer line's number: `5_000` and `1.5e3` are not
+        raise ValueError(f"exercise OPTION [OPTION...] PRICE: {price} is no price (digits, a decimal point, or N/D)")
     fold = session.fold()
     now = session.now
     things, concepts, ends, notes, underlyings = [], [], [], [], set()

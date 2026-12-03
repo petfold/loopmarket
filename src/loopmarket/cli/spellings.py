@@ -248,7 +248,14 @@ def _number(text: str):
     """A typed number, exact (U9): a whole number an int, a decimal the
     rational it spells (`10.5` → 21/2), so `give apple 100` and
     `give(..., 100)` — or `10.5` and `give(..., 10.5)` — produce the same
-    v4 record bytes (gate G1, U2)."""
+    v4 record bytes (gate G1, U2). `N/D` is the rational it spells, as the
+    approval block prints a price no decimal holds."""
+    if "/" in text:
+        try:
+            number = Fraction(text)
+        except ZeroDivisionError:
+            raise ValueError(f"{text}: a number is never over zero") from None
+        return number.numerator if number.denominator == 1 else number
     return int(text) if "." not in text else Fraction(text)
 
 

@@ -2981,6 +2981,51 @@ def test_a_draft_is_offered_as_its_line_would_be(env, tmp_path, monkeypatch):
     assert Runner()("mine")[1].count("music-lesson") == 0
 
 
+def test_a_spelling_that_made_another_offer_is_refused(loop):
+    """The 2026-11 review's R5a F19: lines that were published as
+    something other than what they say (a thousand as one of the unit
+    `e3`, another script's digits, a decimal comma as a square of the
+    Earth, an option's premium as the price of a thing with no category),
+    and refusals that named the wrong thing."""
+    run = loop
+    listed = run.ok("mine")
+    for line, said in (
+            (("give", "1e3", "apple", "home", "100"), "1e3: write the quantity out in digits"),
+            (("give", "٣kg", "apple", "home", "100"), "a number is written with the digits 0 to 9"),
+            (("give", "3kg", "apple", "home", "١٠٠"), "a number is written with the digits 0 to 9"),
+            (("give", "5kg", "apple", "12,50"), "12,50: with a comma this is a place (12° north, 50° east)"),
+            (("give", "5kg", "apple", "1,000"), "A price has no comma (1.000, or 1000)"),
+            (("give", "3..5", "apple", "home", "100"), "3..5: a floor needs a step it is a multiple of (`3..5:1`"),
+            (("give", "3kg..5kg:2kg", "apple", "home", "100"), "the step is a bare number, in the quantity's unit (`3kg..5kg:2`)"),
+            (("give", "3g..5kg", "apple", "home", "100"), "the floor and the quantity are in one unit (`3kg..5kg`)"),
+            (("give", "10kg", "2026-10"), "a thing with no bare category has none to reuse")):
+        code, out, err = run(*line)
+        assert code == 1 and said in err, (line, err)
+    assert run.ok("mine") == listed                                       # none was published
+    # what each was close to reads
+    run.ok("give", "3..5:1", "apple", "home", "100")
+    run.ok("give", "4kg..6kg:2", "apple", "home", "100")
+    assert "geo(11.5..12.5,49.5..50.5)" in run.ok("give", "5kg", "apple", "12,50", "7")   # a place, then a price
+    out = run.ok("give", "3kg", "apple", "home", "100/3")                 # as the block prints such a price
+    assert "price    100/3 (" in out
+    plain = run.ok("give", "apple", "home", "+2d..+9d", "20").strip().splitlines()[-1]
+    for premium in ("5_000", "1.5e3", ".5", "5."):
+        code, out, err = run("option", plain[:12], "--until", "1d", "--premium", premium)
+        assert code == 1 and f"--premium {premium}: an amount is digits" in err, (premium, err)
+    code, out, err = run("exercise", plain[:12], "1_500")
+    assert code == 1 and "1_500 is no price" in err
+    # a name of mine for a quantity term is refused as the term is
+    from ontodag.prelude import apply as apply_prelude
+    personal = run.session.personal_session
+    apply_prelude(personal.dag)
+    personal.dag.put("heavy", ["mass(10kg..)"])
+    personal.save()
+    again = Runner()
+    for line in (("give", "apple", "mass(10kg..)", "5"), ("give", "apple", "heavy", "5")):
+        code, out, err = again(*line)
+        assert code == 1 and "a quantity term is accepted by the grammar but not encodable" in err, (line, err)
+
+
 def test_a_setup_that_stops_at_the_first_start_does_not_end_loop(env, monkeypatch, capsys):
     """The first `loop` at a terminal runs the setup. Ctrl-D at a question,
     or a node whose balance could not be read, ended `loop` in a traceback

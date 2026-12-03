@@ -1262,7 +1262,7 @@ A token after `give`/`want` is one of:
 | bare word | a category (nothing bare is reserved; unknown fails closed, U7) |
 | `head(param)` | an ontodag term in ontodag's spelling; quote the parentheses in a shell, bare at the prompt and in scripts |
 | bare number **first**, `[MIN..]QTY[UNIT][:STEP]` (`10kg`, `3`, `1000:1`, `50kg..100kg:25`) | the quantity: a unit suffix ⇒ `qty`, `unit`, continuous (step 0); a bare count ⇒ indivisible, unit `unit`; `:STEP` the granularity a fill must be a multiple of; `MIN..` before it the give-side floor, the least one fill may take; omitted ⇒ the schema default. A step or floor on a want refuses (the give's step and floor decide the fill) |
-| bare number **last** (`100`, `12.5`) | the price, on the maker's scale; omitted ⇒ the maker's last unit price for the same side and bare categories, × quantity, marked in the block; no earlier offer ⇒ error |
+| bare number **last** (`100`, `12.5`, `100/3`) | the price, on the maker's scale: digits, a decimal point, or `N/D` as the block prints a price no decimal holds; omitted ⇒ the maker's last unit price for the same side and bare categories, × quantity, marked in the block; no earlier offer, or a thing with no bare category ⇒ error. A last token `12,50` with no price before it is refused: with a comma it is a place |
 | `+` between parts (`want` only) | a **composed want**: each part reads as a want line without its price (a bare number first is that part's quantity, no `valid(...)`), the last bare number of the line prices the whole; refused in a `give` |
 
 Numbers are exact (U9): a decimal as typed is the rational it spells
@@ -1297,9 +1297,13 @@ refused with the fix named; a bare relative time
 (`today..+7d`) is elaborated to fixed UTC under the calendar one. A term of a *linear* or
 *count* head (`mass(...)`, `count(...)`) is accepted by the parser and
 **refused at publish** with the coupling plan named: quantities are
-fields today. A floor alone or a ceiling alone in quantity position
+fields today; a private name that stands for such a term is refused the
+same way. A floor alone or a ceiling alone in quantity position
 (`10kg..`, `..11kg`) parses and refuses, naming the spelling that says how
-much.
+much. A number is written with the digits 0 to 9, and in full: `1e3` is
+refused (it read as one of the unit `e3`), as is a floor with no step
+(`3..5`), a step with a unit (`3kg..5kg:2kg`) and a floor in another
+unit than the quantity's.
 
 **Time** (input vocabulary, stored absolute UTC): ontodag's relative times
 (its question 31) — `now`, `today` (the UTC day), `tomorrow`,

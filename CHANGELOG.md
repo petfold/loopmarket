@@ -185,6 +185,16 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **Spellings that made another offer are refused** (the 2026-11 review's
+  R5a F19). `give 1e3 apple` was one of the unit `e3`; `٣kg apple ١٠٠`
+  was three kilos for a hundred; `give 5kg apple 12,50` took a reused
+  price and a square of the Earth for its place; a thing with no bare
+  category took whatever price was last, an option's premium included;
+  `--premium 5_000` and an `exercise` price of `1.5e3` were read by
+  Python's rules; and a private name for `mass(10kg..)` went into an
+  offer where the term typed out is refused. Each is refused now, and
+  the refusals of `3..5`, `3kg..5kg:2kg` and `3g..5kg` name what is
+  wrong. A price the block prints as `100/3` reads back as typed.
 - **A draft is offered as its line would be** (the 2026-11 review's R5a
   F17). A composed draft took `valid(3d)` and was offered for the
   setting's 30 days: it is refused, as on a simple draft. `offer NAME`
