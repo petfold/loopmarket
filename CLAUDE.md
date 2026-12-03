@@ -162,7 +162,7 @@ PYTHONPATH=src python3 examples/demo_triangle.py    # must find and clear 1 loop
 LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopmarket --catalogue examples/triangle.od < examples/triangle.loop
 ```
 
-- With every extra installed: about 580 tests in about 7 minutes, most of
+- With every extra installed: about 590 tests in about 8 minutes, most of
   it the chain tests on a local EVM (the `evm` extra). Without `evm` they
   skip (about 70, the rest in a minute).
 - **The README's test count is checked in CI only** (`tests/test_docs.py`
@@ -325,7 +325,10 @@ LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopm
 with `StatementVerifier`, `BeatClearing`, `SealedBeat`, `LoopEscrow`);
 the compiled artifacts the package needs ship in
 `src/loopmarket/contracts/`. `scripts/build_beat.py` rebuilds them, `scripts/deploy_*.py` deploy, `scripts/gate_*.py` are the
-live gates.
+live gates. `tests/test_artifacts.py` (with the `evm` extra) holds each
+shipped artifact to its source compiled: a changed `.sol` is rebuilt in
+the same commit. `LegVerifier`'s runtime is 24,487 bytes, 89 under
+EIP-170's 24,576: a change to `LoopVerifier` needs another split first.
 
 ## Deployed on Gnosis (in use)
 
@@ -557,11 +560,14 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
 - **The contracts' findings are not in the repository** (it is public
   and they are deployed). They are on Peter's laptop,
   `~/claude-night-2026-11-13/reports/`, with every reviewer's full
-  report and scripts; they need confirming on eth-tester.
+  report and scripts. They were run again on eth-tester's py-evm on
+  2026-12-03; the result is `R4-confirmed-on-eth-tester.md` beside the
+  report, the scripts in `review-loopmarket/R4-ethtester/`. Each waits
+  on Peter's decision, and a change to a contract on a redeploy on his
+  word.
 - A fixed finding was reproduced by its test, which failed on the code
-  before. A finding that waits on a question, and each of the
-  contracts', is its reviewer's own reproduction unless its question
-  says it was run again.
+  before. A finding that waits on a question is its reviewer's own
+  reproduction unless its question says it was run again.
 
 ## Conventions
 

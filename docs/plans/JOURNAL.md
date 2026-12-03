@@ -809,9 +809,23 @@ the failure was the README-count guard run on a subset of the files
 under `CI=1`, not a defect, but the gate is now pytest's own exit code
 (`set -o pipefail`) on the whole suite.
 
-Not done: the contracts' findings (R4) are still their reviewer's own
-reproduction on an interpreter written that night; PyPI's 0.18.0 installs
-with ontodag 0.35.1, which its `ontodag>=0.34.0` allows, so a fresh
-installation builds the default catalogue of ontodag 0.35 and not that of
-the 0.34 it was released with (the bound `<0.36.0` is in the repository,
-unreleased; a release is Peter's word).
+The contracts' findings (R4) were then run on eth-tester, which the
+review had put first among the next steps. The reviewer's scripts took
+their EVM from one module, an interpreter written that night with no gas
+in it; a module of the same names over py-evm let them run unchanged
+(one needed a compiled token where it had a Python callable), and what
+had only been read was run with `EscrowClient` and `BeatClient` on web3.
+The result is on the laptop beside the review's report
+(`R4-confirmed-on-eth-tester.md`), not here.
+What came of it for the repository: `tests/test_artifacts.py`, five
+tests that each shipped artifact is its source compiled (they are; only
+the 32-byte metadata digest differs, which follows the build's
+directory), and one measured number, `LegVerifier`'s 89 bytes under the
+size limit. 591 tests. Nothing was deployed and no chain was written to;
+one block's gas limit was read from Gnosis's public RPC.
+
+Not done: PyPI's 0.18.0 installs with ontodag 0.35.1, which its
+`ontodag>=0.34.0` allows, so a fresh installation builds the default
+catalogue of ontodag 0.35 and not that of the 0.34 it was released with
+(the bound `<0.36.0` is in the repository, unreleased; a release is
+Peter's word).
