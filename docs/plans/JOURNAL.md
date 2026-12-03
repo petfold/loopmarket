@@ -886,3 +886,15 @@ commit does not touch: `test_seal_and_open_round_trip` tampered with a
 sealed record by writing `00` over the last byte of its ciphertext, and
 one ciphertext in 256 ends in `00` already (15 of 3000 seals when
 counted). It flips a bit of that byte now.
+
+Question 61, decided: stop at the first failure (the third option; the
+review had recommended running every line). Run before it was put: a
+refused `place home` followed by `give apple home 5` published the
+category `home` and exited 0. What counts as a failure had to be said,
+since an error and a predicate's "none" are both code 1: a line that
+does not parse, a line `loop` refuses, and a command that ends with 2
+(five places, all in `finalize`, `challenge` and the sealed beat's
+clearing) fail; a command's own 1 is its answer. Two older tests had
+relied on the line after a failed one being run
+(`test_batch_skips_comments_and_reports_shell_errors` and the `import`
+without FILE in a batch). 601 tests.

@@ -1132,8 +1132,15 @@ loops
 clearing
 ```
 
-Two things about scripts. Parentheses need no quoting inside a `loop`
-script or at the `loop` prompt — only a shell wants them quoted. And
+Three things about scripts. Parentheses need no quoting inside a `loop`
+script or at the `loop` prompt — only a shell wants them quoted. A script
+**stops at the first line that fails** (a word the catalogue does not
+hold, a place `loop` refuses, a line that does not parse): it prints the
+error and `loop: stopped at line N`, runs nothing after that line and
+exits with its code, because the lines after a `place` or a `set maker`
+depend on it, and what they do is publish. `loops` or `clearing` finding
+nothing is an answer, not a failure: the script goes on, and where one of
+them is the last line its answer is the script's exit code. And
 `confirm auto` (the default) asks at a terminal but proceeds in a batch,
 *except* that a line whose price was **reused** refuses: a script that
 omits a price would publish a number nobody saw, so it fails closed and

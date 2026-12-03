@@ -1264,11 +1264,21 @@ table: every setting has one, its name with dashes (`--registry SPEC`,
 a few are short: `-f SPEC` (or `--book SPEC`), `--peer SPECS`, `-n N`,
 `--raw`/`--render`. Beside them `--version` and `--help`. Read commands
 also take `-o FILE` (the prompt has no shell redirect), `-n N` and
-`--raw`/`--render` after the command. Exit codes: 0 success, 1 error or a
-false predicate (`loops`, `matches`, `clearing` with nothing to report;
-`give`/`want` not published), 2 usage. Errors go to stderr as
-`loop: ...`; commands are silent on success except `give`/`want`, which
-print the new id.
+`--raw`/`--render` after the command. Exit codes: 0 success; 1 an error,
+or a command's own answer "none" or "no" (`loops`, `matches`, `clearing`
+with nothing to report; `give`/`want` not published at the question); 2
+usage, or an act done in part (`finalize` with a reservation refused).
+Errors go to stderr as `loop: ...`; commands are silent on success except
+`give`/`want`, which print the new id.
+
+**A batch stops at the first line that fails**: one that does not parse,
+one `loop` refuses (`loop: ...`), or one whose command ends with 2. It
+says `loop: stopped at line N`, runs nothing after that line and exits
+with its code: the lines of a script depend on the ones before them, and
+what a later line does is publish. A command's own 1 is an answer and the
+batch goes on; with no failure a batch exits with its last command's
+code, so a final `loops` or `clearing` is a predicate. The prompt goes on
+after every line.
 
 ### Grammar (ontodag's, plus two conventions)
 
@@ -1480,7 +1490,8 @@ it.
 
 `loopmarket.cli.dispatch(argv, session, out=None, err=None) -> int` runs
 one command with captured streams; `Session()` opens stores lazily;
-`run_stream(session, stream, interactive)` runs a batch. **The line as
+`run_stream(session, stream, interactive)` runs a batch, to its first
+failing line, or a prompt. **The line as
 Python's literal:** `offer_from_line(line, session=None) -> Offer` resolves
 an offer line under the session's settings without publishing (a composed
 line is one v4 want); `line_for(offer) -> str` renders an `Offer` to its

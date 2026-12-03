@@ -23,6 +23,18 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Changed
 
+- **A batch stops at the first line that fails** (the 2026-11 review's
+  R5b-17; question 61, decided by Peter 2026-12-03). `loop < script` ran
+  every line and exited with its last command's code, so a refused
+  `place` was followed by the give that named it, published without the
+  place, and the script exited 0. Now the batch stops at a line that does
+  not parse, that `loop` refuses, or whose command ends with 2, prints
+  `loop: stopped at line N` and exits with that line's code. `loops`,
+  `matches`, `clearing`, `drafts` or `handoffs` with nothing to report
+  (exit 1) is an answer: the batch goes on, and with no failure it exits
+  with its last command's code, as before. A script that relied on the
+  lines after a failed one being run has to be changed. The prompt is as
+  it was.
 - **`loop export` writes my open offers** (the 2026-11 review's R5a F6
   and D1 F16; question 60, decided by Peter 2026-12-03). It wrote every
   offer record of the book and nothing else, so `import` into a new book

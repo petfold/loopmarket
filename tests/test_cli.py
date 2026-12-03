@@ -1345,9 +1345,58 @@ def test_set_catalogue_keeps_the_store_from_any_directory(env, tmp_path, monkeyp
 
 def test_batch_skips_comments_and_reports_shell_errors(env):
     run = Runner()
-    code, out, err = run.batch("# a comment\n\ngive 'unbalanced\nset maker amara\n")
-    assert code == 0 and "No closing quotation" in err
-    assert cli._read_config()["maker"] == "amara"
+    code, out, err = run.batch("# a comment\n\nset maker bruno\ngive 'unbalanced\nset maker amara\n")
+    assert code == 1 and "No closing quotation" in err and "stopped at line 4" in err
+    assert cli._read_config()["maker"] == "bruno"       # the comment and the blank line were passed over
+
+
+def test_a_batch_stops_at_the_first_line_that_fails(env, monkeypatch):
+    """Question 61 (the 2026-11 review's R5b-17), decided 2026-12-03. A
+    batch ran every line and exited with its last command's code: a line
+    that failed in the middle was invisible to whoever called the script,
+    and the lines after it published on a state the script did not intend.
+    It stops at the first line that fails, says which, and exits with that
+    line's code. A command's own 1 is its answer ("none"), no failure: the
+    batch goes on, and with no failure the code is the last command's. At
+    the prompt a person reads the error and types the next line."""
+    from types import SimpleNamespace
+    from loopmarket import beat as beat_module
+    things = lambda: sorted(r.split("\t")[4] for r in Runner().ok("offers", "--raw").splitlines())   # noqa: E731
+    code, _out, err = Runner().batch("# two gives\n\ngive durian 5\ngive apple 5\n")
+    assert code == 1 and "durian" in err and "stopped at line 3" in err, err
+    assert things() == []                                   # the give after the refused one is not published
+    code, _out, err = Runner().batch("frobnicate\ngive apple 5\n")
+    assert code == 2 and "stopped at line 1" in err and things() == []     # a line that does not parse
+
+    code, _out, err = Runner().batch("loops\ngive apple 5\n")
+    assert code == 0 and "stopped" not in err and things() == ["apple"]    # "none" in the middle: an answer
+    code, _out, err = Runner().batch("set maker amara\nloops\n")
+    assert code == 1 and "stopped" not in err               # and at the end, the batch's own answer
+
+    # A command that ends with 2 did its act in part, and says what is
+    # missing: here a finalized beat whose loop record no book holds.
+    monkeypatch.setenv("LOOP_BEAT", "chain:test@0x" + "be" * 20)
+    monkeypatch.setenv("LOOP_ESCROW", "chain:test@0x" + "ee" * 20)
+    beat = SimpleNamespace(beat=lambda n: {"beat": n, "cancelled": False, "finalized": True, "fills": 2,
+                                           "book_root": "00" * 32, "submitter": "0x" + "11" * 20})
+    monkeypatch.setattr(cli.clients, "_beat_client", lambda session: beat)
+    monkeypatch.setattr(beat_module, "find_evidence", lambda state, books, **kw: None)
+    code, _out, err = Runner().batch("finalize 1\nset maker chen\n")
+    assert code == 2 and "nothing reserved" in err and "stopped at line 1" in err, err
+    assert cli._read_config().get("maker") == "amara"
+    for var in ("LOOP_BEAT", "LOOP_ESCROW"):
+        monkeypatch.delenv(var)
+
+    typed = iter(["give durian 5", "give fruit 7"])
+
+    def answer(prompt):
+        try:
+            return next(typed)
+        except StopIteration:
+            raise EOFError from None
+    monkeypatch.setattr("builtins.input", answer)
+    assert cli.run_stream(Runner().session, None, True) == 0
+    assert things() == ["apple", "fruit"]                   # the prompt went on after the refused line
 
 
 def test_peers_fold_into_every_answer_and_clear_rebases(env, tmp_path, monkeypatch):
@@ -3062,8 +3111,8 @@ def test_an_import_reads_every_line_before_it_publishes_one(env, tmp_path, monke
     code, _out, err = third("import", str(feed))
     assert code == 0 and err.strip() == "1" and things() == ["apple"]
     code, out, err = third.batch("import\ngive piano-lesson 30\n")
-    assert "import needs FILE here" in err
-    assert sorted(things()) == ["apple", "piano-lesson"]             # the give after it was a command
+    assert code == 1 and "import needs FILE here" in err and "is not an offer record" not in err
+    assert things() == ["apple"]                    # the line after it was no data, and the batch stopped there
 
 
 def test_what_a_failed_command_staged_is_not_published_by_the_next(env, monkeypatch):

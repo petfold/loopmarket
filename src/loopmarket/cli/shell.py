@@ -255,6 +255,11 @@ refused with the fix named.
   loop want ride my_home 'today..+7d' 5
   loop give piano-lesson 'valid(2h)'
 
+`loop` alone is a prompt; with commands on standard input, one a line, it
+is a batch. A batch stops at the first line that fails and exits with that
+line's code. `loops`, `clearing` or `drafts` with nothing to report (exit
+1) is an answer: the batch goes on.
+
 Settings (flag > $LOOP_* > ~/.loopmarket/config > ~/.ontodag/config > default):
 """
 
@@ -515,17 +520,24 @@ def dispatch(argv, session, out=None, err=None) -> int:
     tokens = [var.set(stream) for var, stream in
               ((_OUT, out), (_ERR, err)) if stream is not None]
     try:
-        return _dispatch(argv, session)
+        return _dispatch(argv, session)[0]
     finally:
         for token in reversed(tokens):
             token.var.reset(token)
 
 
-def _dispatch(argv, session) -> int:
+def _dispatch(argv, session) -> tuple[int, bool]:
+    """One line run: its exit code, and whether it failed. A line fails
+    when it does not parse, when `loop` refuses it (`loop: ...`, code 1),
+    or when its command ends above 1, an act done in part that says what
+    is missing (`finalize` with a reservation refused). A command's own 1
+    is its answer, "none" or "no" (`loops`, `clearing`, `drafts`, a
+    publication declined at the question): the code alone does not tell
+    that from a refusal, so a batch asks here (`run_stream`)."""
     try:
         args = PARSER.parse_args(argv)
-    except SystemExit as exc:
-        return exc.code or 0
+    except SystemExit as exc:               # `-h` leaves with 0, a line that does not parse with 2
+        return exc.code or 0, bool(exc.code)
     outpath = getattr(args, "output", None)
     # `-o FILE` is written once the command has succeeded: opened first, a
     # command that failed left the file it was to replace empty.
@@ -537,10 +549,10 @@ def _dispatch(argv, session) -> int:
         if outpath:
             with open(outpath, "w", encoding="utf-8") as handle:
                 handle.write(out.getvalue())
-        return code
+        return code, code > 1
     except _expected() as exc:              # anything else is a defect: its traceback is the report
         print(f"loop: {_said(exc)}", file=_err())
-        return 1
+        return 1, True
     finally:
         if code:
             # The book is read again from its store: kept open, what a
@@ -600,12 +612,21 @@ def _missing(exc: ImportError) -> str:
 
 
 def run_stream(session, stream, interactive: bool) -> int:
-    """Batch on stdin, or a prompt on a tty (odag's mode). The exit code is
-    the last command's, so a script's final `loops`/`clear` is a predicate."""
+    """A batch on standard input, or a prompt on a terminal.
+
+    A batch stops at the first line that fails (`_dispatch` says which do)
+    and exits with that line's code (question 61): the lines of a script
+    depend on the ones before them (`set maker`, `place`, then the gives),
+    and what a later line does is publish. A command's own 1 is an answer
+    and the batch goes on; with no failure the exit code is the last
+    command's, so a script's final `loops` or `clearing` is a predicate.
+    At the prompt every line stands alone: a person reads the error and
+    types the next."""
     code = 0
     session.reading_commands = True     # standard input is the commands, not a command's data
     if interactive:
         print(f"loop {__version__} - type help for help")
+    number = 0                          # of the script's lines, comments and blank ones counted
     while True:
         if interactive:
             try:
@@ -617,6 +638,7 @@ def run_stream(session, stream, interactive: bool) -> int:
             line = stream.readline()
             if not line:
                 break
+        number += 1
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -624,11 +646,19 @@ def run_stream(session, stream, interactive: bool) -> int:
             tokens = shlex.split(line)
         except ValueError as exc:
             print(f"loop: {exc}", file=_err())
-            code = 1
-            continue
-        if tokens[0] in ("quit", "exit"):
+            code, failed = 1, True
+        else:
+            if tokens[0] in ("quit", "exit"):
+                break
+            code, failed = _dispatch(tokens, session)
+        if failed and not interactive:
+            # Not run on to the end with the failure kept for the exit code
+            # (the review's recommendation): the give after a refused
+            # `place` was published before anyone read the refusal. The
+            # line is named by its number only: it may hold a key.
+            print(f"loop: stopped at line {number}: what follows it in the script was not run",
+                  file=_err())
             break
-        code = dispatch(tokens, session)
     return code
 
 

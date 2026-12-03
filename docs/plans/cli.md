@@ -378,7 +378,10 @@ id: publishing is a commitment, and the id is what `withdraw` needs.
    `offers` prints a table at a tty and tab-separated lines in a pipe.
 3. **Exit codes as predicates.** `loops` exits 1 when nothing is
    profitable, so `loop loops && loop clear` reads naturally (odag's
-   `below`).
+   `below`). In a batch such a 1 is an answer and the next line runs; a
+   line that fails (it does not parse, `loop` refuses it, or its command
+   ends with 2) stops the batch, which exits with that line's code
+   (REVIEW_2026-11 question 61, decided 2026-12-03).
 
 The book itself is never piped — a book is a root over a blob store, and
 `-f`/`set book` selects it. `-o FILE` exists only because the REPL has no

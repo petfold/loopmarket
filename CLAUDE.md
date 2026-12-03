@@ -484,8 +484,13 @@ once, a register whose records do not read fails its statement, an
 empty offer id names no offer, a reused price and a long decimal stay
 exact (U9), and an item id followed by a newline is no whole id. Open:
 
-- **Questions 61 and 62** for Peter (the review's §3): a batch's exit
-  code, `?pyodide=`.
+- **Question 62** for Peter (the review's §3): `?pyodide=`.
+- **Question 61, decided and built 2026-12-03: a batch stops at the
+  first line that fails** and exits with its code (`cli.shell.run_stream`):
+  a line that does not parse, one `loop` refuses, or a command that ends
+  with 2. A command's own 1 is an answer ("none"): the batch goes on,
+  and with no failure exits with its last command's code. The prompt
+  goes on after every line.
 - **Question 60, decided and built 2026-12-03: `export` writes my open
   offers**, neither withdrawn nor filled, by the fold; a withdrawal and
   a fill do not travel with a record. Moving a book with its history
@@ -571,7 +576,7 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   path on Freedom's stand-in with the writes kept in memory, so it needs
   no postage; it was run in Chromium in both bridges. The published page
   is unchanged until its next feed update.
-- **Still open in §4**: what waits on questions 61 to 85, and PKG-1
+- **Still open in §4**: what waits on questions 62 to 85, and PKG-1
   (0.18.1 is the version everywhere and was never tagged: a release is
   Peter's word).
 - **The contracts' findings are not in the repository** (it is public
