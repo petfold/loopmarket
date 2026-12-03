@@ -386,6 +386,32 @@ def _book_spec() -> str:
     return _configured("book") or _default_book_spec()
 
 
+def _kept(key: str, value: str) -> str:
+    """A setting's value as the config keeps it: every path in it
+    absolute, as ontodag keeps its own store. The config is read from
+    every directory, and a path kept as typed named another store from the
+    next one: a catalogue with no word in it, a new and empty book. A flag
+    and the environment are read where they are typed, as any path is."""
+    def absolute(spec: str) -> str:
+        for prefix in ("rs:", "file:"):
+            if spec.startswith(prefix):
+                return prefix + os.path.abspath(os.path.expanduser(spec[len(prefix):]))
+        return spec
+    if not value:
+        return value
+    if key == "catalogue":
+        from ontodag.settings import normalize_spec
+        return normalize_spec(value)
+    if key == "book":
+        return absolute(value.strip())
+    if key in ("peers", "registry"):
+        return ",".join(absolute(spec.strip()) for spec in value.split(",") if spec.strip())
+    if key == "registers":
+        return " ".join(f"{rid}{sep}{absolute(spec)}"
+                        for rid, sep, spec in (pair.partition("=") for pair in value.split()))
+    return value
+
+
 def _peer_specs() -> list[str]:
     value = _configured("peers")
     return [s.strip() for s in value.split(",") if s.strip()] if value else []

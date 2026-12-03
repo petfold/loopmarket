@@ -185,6 +185,14 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **`loop set catalogue market.od` names one file from every directory**
+  (the 2026-11 review's D1 F15). The config kept the path as typed and is
+  read from every directory, so from the next one the catalogue was
+  another file or none, empty without a word, and a give answered
+  `unknown category`. `set` keeps the path absolute, as ontodag keeps its
+  own store, and likewise the `rs:` and `file:` paths of `book`, `peers`,
+  `registry` and `registers`; a catalogue with nothing there yet is a
+  note.
 - **`loop help` prints each setting under its name and flag** (the
   2026-11 review's D1 F14). The table gave a name eleven columns and a
   flag eighteen, so half the flags ran into their text and most rows ran

@@ -1121,6 +1121,47 @@ def test_help_lists_every_setting_under_its_name_and_flag(env):
         assert " ".join(line.strip() for line in table[i + 1:end]) == " ".join(s.help.split())
 
 
+def test_set_catalogue_keeps_the_store_from_any_directory(env, tmp_path, monkeypatch):
+    """`set catalogue market.od` wrote the words as typed, and the config
+    is read from every directory: from the next one the catalogue was
+    another file or none, empty without a word, and a give answered
+    `unknown category` (the 2026-11 review's D1 F15). The config holds the
+    store, as ontodag's own does."""
+    monkeypatch.delenv("LOOP_CATALOGUE")
+    work = tmp_path / "work"
+    work.mkdir()
+    write_od(work / "market.od", CATALOGUE)
+    monkeypatch.chdir(work)
+    code, out, err = Runner()("set", "catalogue", "market.od")
+    assert code == 0 and err == ""
+    assert cli._read_config()["catalogue"] == str(work / "market.od")
+    monkeypatch.chdir(tmp_path)
+    assert Runner().ok("give", "apple", "5")
+    # a record store's path too; a name on Swarm is no path
+    Runner().ok("set", "catalogue", "rs:work/store")
+    assert cli._read_config()["catalogue"] == f"rs:{tmp_path / 'work' / 'store'}"
+    Runner().ok("set", "catalogue", "swarm:market")
+    assert cli._read_config()["catalogue"] == "swarm:market"
+    # and a store that is not there is said: a mistyped name was an empty catalogue
+    code, out, err = Runner()("set", "catalogue", "work/markte.od")
+    assert code == 0 and f"nothing at {work / 'markte.od'}" in err
+    Runner().ok("set", "catalogue", "")
+    assert cli._read_config()["catalogue"] == ""
+    # every other setting that holds a path: from the next directory a
+    # book kept as `rs:book` was a new and empty one
+    run = Runner()
+    run.ok("set", "book", "rs:work/book")
+    run.ok("set", "peers", "rs:work/theirs, swarm:loop@0xabc")
+    run.ok("set", "registry", "file:work/announced.jsonl")
+    run.ok("set", "registers", "0xabc=rs:work/register")
+    cfg = cli._read_config()
+    assert cfg["book"] == f"rs:{work / 'book'}" and cfg["peers"] == f"rs:{work / 'theirs'},swarm:loop@0xabc"
+    assert cfg["registry"] == f"file:{work / 'announced.jsonl'}"
+    assert cfg["registers"] == f"0xabc=rs:{work / 'register'}"
+    for key in ("registry", "peers"):
+        run.ok("set", key, "none" if key == "registry" else "")
+
+
 def test_batch_skips_comments_and_reports_shell_errors(env):
     run = Runner()
     code, out, err = run.batch("# a comment\n\ngive 'unbalanced\nset maker amara\n")

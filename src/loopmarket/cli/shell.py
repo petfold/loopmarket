@@ -28,8 +28,8 @@ from .entry import cmd_exercise, cmd_give, cmd_offer, cmd_option, cmd_place, cmd
 from .guarantees import check_guarantee
 from .options import _premium_rule, _window_rule, cmd_holds
 from .registers import cmd_cred, cmd_register
-from .settings import (_ERR, _OUT, _OVERRIDES, _SETTINGS, _book_spec, _configured, _contract, _err, _out, _redact,
-                       _shown, _read_config, _want_limit, _write_config)
+from .settings import (_ERR, _OUT, _OVERRIDES, _SETTINGS, _book_spec, _configured, _contract, _err, _kept, _out,
+                       _redact, _shown, _read_config, _want_limit, _write_config)
 from .solving import (cmd_clearing, cmd_commit, cmd_loops, cmd_matches, cmd_outcome, cmd_propose, cmd_reveal,
                       cmd_sealed)
 from .spellings import _looks_like_time, _seconds_or_zero, coords, looks_like_coords, parse_now, standing_validity
@@ -109,9 +109,19 @@ def cmd_set(args, session, out):
             if spec.strip() and not spec.strip().startswith(("rs:", "swarm:")):
                 raise ValueError(f"{spec.strip()}: a book is rs:PATH or "
                                  f"swarm:TOPIC[@OWNER]")
+    value, note = _kept(args.key, value), ""
+    if args.key == "catalogue" and value:
+        path = value[3:] if value.startswith("rs:") else "" if value.startswith("swarm:") else value
+        if path and not os.path.exists(path):
+            # a mistyped name is a catalogue with no word in it, and the
+            # next give's error names the word, not the file
+            note = (f"note: nothing at {path} yet: the catalogue has no word until a store is "
+                    f"written there")
     cfg = _read_config()
     cfg[args.key] = value
     _write_config(cfg)
+    if note:
+        print(note, file=_err())
     if args.key == "book":
         session._book = None
     if args.key == "catalogue":
