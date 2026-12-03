@@ -539,11 +539,6 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     cost that does not grow with the register's history (the register
     keeps an index of its past roots). With the next contract change the
     pin carries the register key's signed feed update.
-  - *69*: a `loop/` record's `solver` and `found_at` are its clearing
-    book's claim. Under a chain the solver is the submitter of the beat
-    that recorded the loop and "since the loop cleared" is that beat's
-    time (`watch`, `countersign`); without one they stay the book's
-    word, as question 54 left the date.
 - **Question 63, decided 2026-12-03 and built 2026-12-04: a description
   is at most 512 characters** (`schema.MAX_DESCRIPTION`): the concepts
   of one thing in total, and by the same rule an acceptance's
@@ -566,6 +561,14 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   behind any offer id and reserves only for a bond that names it. The
   contracts check only that a deposit names an escrow: the verifier
   compares the address with its next change.
+- **Question 69, decided and built 2026-12-04: a `loop/` record's
+  `solver` and `found_at` are its clearing book's claim.** Under a chain
+  the solver is the submitter of the finalized beat that recorded the
+  loop (`challenge` prints it) and "since the loop cleared" is that
+  beat's time (`cli.clients._cleared_at`, asked by `watch` and
+  `countersign` through `_transfer_faults`); a loop no finalized beat
+  recorded has not cleared. Without a chain both stay the book's word,
+  as question 54 left the date, and no rule was added to the fold.
 - **Question 70, decided and built 2026-12-04: exact potentials.** A
   set clears, and states one surplus, in whatever unit a maker counts
   (`Circulation.potentials`: two rounds, then the limit by elimination

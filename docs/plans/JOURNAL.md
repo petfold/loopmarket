@@ -1037,3 +1037,11 @@ and on the single categories of a credential, a required leg and a
 statement. The first tests failed on the old code only because the
 constant was missing; they were reordered so that the old code fails on
 the behaviour (a long record that folds, a line that publishes).
+
+Question 69, built. Two commands read the two fields: `challenge`
+printed the record's `solver`, and `_transfer_faults` (for `watch` and
+`countersign`) read `found_at` as the day the loop cleared. Both now ask
+the beat where a clearing contract is set. The rule for "this beat
+recorded this loop" was already in `watch` (question 25) and moved to
+`cli.clients` so that both use one. `challenge` printed the surplus
+through a float; it uses `schema.fixed` now.

@@ -300,6 +300,9 @@ def test_the_cli_posts_lists_challenges_and_finalizes(chain, tmp_path, monkeypat
     assert code == 0, (out, err)
     assert out.count("off chain: holds") == 2 and out.count("on chain:  leg verifies") == 2
     assert f"beat {beat} verifies" in out and "challenged" not in out
+    # question 69: the solver is who posted the beat; the record's own word is called a claim
+    submitter = w3.eth.account.from_key(key).address
+    assert f"solver {submitter} (the beat's submitter; the record names loop-cli, its clearing book's claim)" in out
     # a leg named explicitly is put to the contract even so; the beat stands
     code, out, _ = run("challenge", str(beat), "0")
     assert code == 0 and "challenged leg 0: leg verifies" in out and f"beat {beat} stands" in out

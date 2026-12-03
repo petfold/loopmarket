@@ -35,6 +35,48 @@ def _chain_fills(session):
     return _beat_client(session).filled
 
 
+def _finalized_beats(session) -> list[tuple[dict, set]]:
+    """(the beat's state, the offers its fills took) for every finalized
+    beat of the clearing contract."""
+    client = _beat_client(session)
+    return [(state, {oid for oid, _taken, _cap in client.pending_fills(state["beat"])})
+            for state in client.beats() if state["finalized"]]
+
+
+def _recording_beat(rec: dict, beats) -> dict | None:
+    """The state of the finalized beat that recorded the loop of the
+    record `rec`, among `beats` (`_finalized_beats`), else None. A loop is
+    a beat's when the beat pinned the loop's book root and its fills took
+    every offer of the loop. Who solved a loop and when it cleared are
+    this beat's to say, its submitter and its time: a `loop/` record's
+    `solver` and `found_at` are its clearing book's claim, and a copy of
+    the record announced under another name claims otherwise (question
+    69)."""
+    from ..registry import LegRecord
+    offers = {o for leg in LegRecord.of_loop(rec) for o in leg.offer_ids}
+    for state, taken in beats:
+        if state["book_root"] == rec.get("book_root") and offers <= taken:
+            return state
+    return None
+
+
+def _cleared_at(session, rec: dict) -> int | None:
+    """When the loop of the record `rec` cleared, as far as this session
+    can know. Under a chain: the time of the finalized beat that recorded
+    it (the block time of its submission), and None when no finalized
+    beat has, for then it has not cleared. Without a chain: the record's
+    `found_at`, its clearing book's word (THREATS T21)."""
+    if not _on_chain("beat"):
+        return int(rec.get("found_at", 0))
+    state = _recording_beat(rec, _finalized_beats(session))
+    if state is None:
+        return None
+    at = state.get("time")
+    if at is None:                     # a contract of before 2026-09-29 keeps no beat time: its block's
+        at = _beat_client(session).timestamp_of(state["submitted_at"])
+    return int(at)
+
+
 def _reads(session) -> Reads:
     """What the hunt reads beyond the book, where this session names it:
     the clearing contract's fills and the escrow's holdings and free shares

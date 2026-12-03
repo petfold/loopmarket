@@ -1027,8 +1027,12 @@ give naming the item, `car item(…)`), a buyer names the registers whose
 transfer she accepts (`loop set require_transfer 0xREGISTER`), and the leg
 is performed when that register shows the item held by her: her `watch`
 reports `transfer … the register … shows it held by me`, and `loop
-countersign` refuses until it does. A register operator records titles
-with `loop -f SPEC register transfer ITEM KEY`.
+countersign` refuses until it does. The transfer must be recorded after
+the loop cleared. With a clearing contract set (`beat`, §11.1) that is
+the time of the finalized beat that recorded the loop, and until a beat
+is finalized the loop has not cleared; without one it is the date in
+the loop's record, which is the clearing book's word. A register
+operator records titles with `loop -f SPEC register transfer ITEM KEY`.
 
 ### 7.5 Who you deal with: credentials
 
@@ -1625,7 +1629,10 @@ $ loop commit; loop reveal; loop outcome   # the sealed beat: seal my loops, ope
 
 The chain is the authority on what is filled and on what is held: a
 fold that never saw a clearing's fills still proposes nothing through a
-spent offer, and a bond counts only as far as the escrow holds it. With
+spent offer, and a bond counts only as far as the escrow holds it. It
+is the authority on who solved a loop and when, too: `challenge` names
+the beat's submitter as the solver, and the `solver` and date written
+in a loop's record are only what its clearing book says. With
 `beat` set, a fill in a book hides nothing either: `offers`, `show`,
 `mine`, `matches` and `loops` count an offer filled only once a finalized
 beat recorded it (review item 9), and until then a loop some clearing

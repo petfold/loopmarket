@@ -18,7 +18,7 @@ from fractions import Fraction
 
 from ..registry import LegRecord, OfferRegistry
 from ..schema import GIVE, WANT
-from .clients import _registers
+from .clients import _finalized_beats, _recording_beat, _registers
 from .entry import _handoffs_path, _remember_handoff
 from .options import _option_demand
 from .registers import _transfer_faults
@@ -97,20 +97,11 @@ def cmd_handoff(args, session, out):
     return 1 if kept and filled and not sealed else 0
 
 
-def _finalized_beats(session) -> list[tuple[str, set]]:
-    """(book root, the offers its fills took) for every finalized beat of
-    the clearing contract."""
-    from .clients import _beat_client
-    client = _beat_client(session)
-    return [(state["book_root"], {oid for oid, _taken, _cap in client.pending_fills(state["beat"])})
-            for state in client.beats() if state["finalized"]]
-
-
 def _finalized_leg(session: Session, fold: OfferRegistry, oid: str, found, beats):
     """Under a chain: (loop id, leg, my side) for the loop a finalized beat
     recorded taking `oid` — the book's loop for it or one of its rivals
-    (question 25) — else None. A loop is a beat's when the beat pinned the
-    loop's book root and its fills took every offer of the loop."""
+    (question 25) — else None (`clients._recording_beat` says which loop
+    is a beat's)."""
     candidates = [found[0]] + sorted(rec["rival"] for rec in session.rivals
                                      if rec.get("loop") == found[0] and oid in rec.get("offers", ()))
     for lid in candidates:
@@ -118,11 +109,9 @@ def _finalized_leg(session: Session, fold: OfferRegistry, oid: str, found, beats
         if not fold.store.contains(key):
             continue
         rec = fold.store.get(key)
-        legs = LegRecord.of_loop(rec)
-        offers = {o for leg in legs for o in leg.offer_ids}
-        if not any(root == rec.get("book_root") and offers <= taken for root, taken in beats):
+        if _recording_beat(rec, beats) is None:
             continue
-        for leg in legs:
+        for leg in LegRecord.of_loop(rec):
             if oid in leg.gives:
                 return lid, leg, "give"
             if oid == leg.want:

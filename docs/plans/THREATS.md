@@ -670,9 +670,22 @@ else does: a reader that remembers what it saw first no longer computes
 the same fold as another reader, and a re-check that refuses a withdrawn
 offer lets a maker undo a real clearing by withdrawing afterwards.
 
+**The record's `solver` and `found_at` are its clearing book's claim
+(question 69, Peter 2026-12-04).** A loop's id hashes its legs, so two
+clearing books can hold `loop/<id>` with another `solver` and another
+date, and the fold keeps the record of the owner that sorts first: a
+copy announced under such a name is what every reader sees. Under a
+chain neither field is read for what it claims. The solver of a loop is
+the submitter of the finalized beat that recorded it (`loop challenge`
+prints it and calls the record's word a claim), and "since the loop
+cleared", for a give performed by a title register's transfer, is that
+beat's time (`watch`, `countersign`; `cli.clients._cleared_at`): a loop
+no finalized beat recorded has not cleared. No rule was added for the
+fold: one it can check is one a copy can meet.
+
 **Residual (decided, Peter 2026-11-27, question 54: left as it is).**
 Without `beat`, a loop's date is the clearing book's word, as its fills
-are. `beat` is unset by default, so an installation that has not set it
+are, and so is its solver. `beat` is unset by default, so an installation that has not set it
 reads this way. On chain, a beat over a withdrawn offer is not something
 the contract can see either; it is the arbitrator's (P3,
 `beat.py`).

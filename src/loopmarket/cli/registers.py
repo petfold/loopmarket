@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import sys
 
-from .clients import _registers
+from .clients import _cleared_at, _registers
 from .settings import _err
 from .spellings import _iso, _until
 
@@ -140,7 +140,11 @@ def _transfer_faults(session, oid: str, loop: str, wanter: str) -> list[str]:
     """For a give declaring `registry-transfer(ID)` (I4): why the register
     ID, as I read it, does not show the give performed to `wanter` since the
     loop cleared; [] for any other witness type (the door's is the device's
-    to check)."""
+    to check). When the loop cleared is the chain's to say where a
+    clearing contract is set (`_cleared_at`): the record's own date is
+    its clearing book's claim, and a copy dated later made an honest
+    transfer read as too early, one dated earlier let an old transfer
+    count (question 69)."""
     from ..witness import transfer_faults, transfer_register
     fold = session.fold()
     try:
@@ -151,5 +155,7 @@ def _transfer_faults(session, oid: str, loop: str, wanter: str) -> list[str]:
     if not rid:
         return []
     key = f"loop/{loop}"
-    since = int(fold.store.get(key).get("found_at", 0)) if fold.store.contains(key) else 0
+    since = _cleared_at(session, fold.store.get(key)) if fold.store.contains(key) else 0
+    if since is None:
+        return [f"no finalized beat has recorded loop {loop[:16]}…: under a clearing contract it has not cleared"]
     return transfer_faults(give_, wanter, _registers(session).get(rid), since=since)

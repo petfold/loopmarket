@@ -1190,6 +1190,14 @@ version 3.
  "potentials": {"amara": "1", "bruno": "26/25", "chen": "…"}}
 ```
 
+`solver` and `found_at` are the clearing book's claim: the id hashes the
+legs, so another book can hold the same `loop/<id>` with other values,
+and the fold keeps one of them. `found_at` is the clock of the fold's
+re-check (THREATS T21). Where a clearing contract is set, who solved a
+loop is the submitter of the finalized beat that recorded it, and when
+it cleared is that beat's time; the commands read those (`challenge`,
+`watch`, `countersign`) and not the record's fields (question 69).
+
 **Fill** (`LoopProposal.fills()`): a want's, at `fill/<offer>`,
 `{"loop": "<loop_id>", "gives": [{"offer": "<id>", "qty": "<taken>"}]}`; a
 give taken whole, at `fill/<offer>`, `{"loop": "<loop_id>", "qty": "<taken>"}`;
@@ -1426,7 +1434,7 @@ is required).
 | | `help`, `--version` | `help` starts with the User Guide's address |
 | chain | `propose` | clear locally as `clearing` does and post each loop as one beat on `beat` (the contract's verdict asked first; the bee_signer key pays the bond); with peers or a registry my book first takes the fold's makers' records, never another clearing's loops and fills (question 25) |
 | | `beats [--open]` | every beat on the contract: submitter, root, fills, state |
-| | `challenge BEAT [LEG] [--check] [--book SPEC]` | find the record behind a beat, re-derive every leg off chain and by the verifier for free, send only what convicts (exit 2: no record anywhere) |
+| | `challenge BEAT [LEG] [--check] [--book SPEC]` | find the record behind a beat, re-derive every leg off chain and by the verifier for free, send only what convicts (exit 2: no record anywhere). The loop's line names the beat's submitter as its solver, and the record's own `solver`, where it differs, as its clearing book's claim |
 | | `finalize BEAT` | after the window: fills recorded on chain; with `escrow` set, each bonded give's share reserved per fill. A beat already finalized (by anyone) is not sent again: the command reserves what the escrow does not hold yet. Exit 1 for a cancelled beat, 2 when no loop record was found or a reservation was refused |
 | | `commit` / `reveal [BEAT]` / `outcome [BEAT] [--check]` / `sealed [BEAT]` | the sealed beat on `auction`: seal my loops, open them, derive a closed beat's winners and post them, read a beat |
 | | `deposit [ID] [--check]` | fund my gives' declared bonds on the `escrow` contract in the gas token |
@@ -1508,7 +1516,7 @@ loop config (owner-readable, 0600); secrets print masked.
 | `option_premium` | `LOOP_OPTION_PREMIUM` | `suggest` | an option's premium on my scale: `suggest` (price × ½ × the chance a buyer comes during the hold and none after it, the rate read from the book's wants for the thing over 30 days; with none, price × window/lead × ½, flagged as a guess), `N%` of the price, or an amount; never below 1% of the price |
 | `require_claim`, `require_resolvers` | `LOOP_REQUIRE_*` | none | the claim period I ask of a giver's deposit; the resolvers I accept on my wants and gives — keys, `root:ID`, `min:AMOUNT` (on my scale), `clean:DURATION` (v6, §7a) |
 | `trust` | `LOOP_TRUST` | none | makers whose choices of arbitrators `arbitrators` counts beside mine (a personal view) |
-| `require_transfer` | `LOOP_REQUIRE_TRANSFER` | none | title registers whose transfer of the item my wants accept as the witness: gives declaring `oracle registry-transfer(ID)` for one of them (I4) |
+| `require_transfer` | `LOOP_REQUIRE_TRANSFER` | none | title registers whose transfer of the item my wants accept as the witness: gives declaring `oracle registry-transfer(ID)` for one of them (I4). The transfer counts when recorded since the loop cleared: with `beat` set, since the time of the finalized beat that recorded the loop (none: not cleared); without, since the loop record's `found_at`, its clearing book's word |
 | `require_credentials` | `LOOP_REQUIRE_CREDENTIALS` | none | what my wants require the giver to present: `;`-separated `CATEGORY KIND[,KIND...] [root:ID]... [age:DURATION] [min:AMOUNT]` (v6, R4) |
 | `registers` | `LOOP_REGISTERS` | none | registers I read beyond those announced under the `register` role: `ID=SPEC` pairs; read at their heads, pinned in my proposals, consulted for credentials, `root:` resolvers and `watch`'s lapsed statements |
 | `bond` | `LOOP_BOND` | none | my deposit on every give: an amount on my scale (deposited as `default_asset` at my price) or `QTY[UNIT] CATEGORY... VALUE` (v5) |

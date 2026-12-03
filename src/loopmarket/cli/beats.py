@@ -7,7 +7,7 @@ from __future__ import annotations
 from fractions import Fraction
 
 from ..registry import LegRecord
-from ..schema import q
+from ..schema import fixed, q
 from . import clients, stores
 from .clients import _register_at, _registers, _resolver_profiles
 from .render import _leg_line, _num
@@ -185,8 +185,14 @@ def cmd_challenge(args, session, out):
               f"convict what nobody has seen; do not rely on this beat", file=_err())
         return 2
     rec, book = result.evidence.record, result.evidence.snapshot
-    print(f"loop {rec['loop_id'][:16]}… surplus {100 * float(q(rec['surplus'])):.2f}%, "
-          f"solver {rec.get('solver', '?')}", file=out)
+    # who solved the loop is the beat's submitter; the record's `solver` is
+    # its clearing book's claim, and a copy of the record names another
+    # (question 69)
+    named = str(rec.get("solver", ""))
+    claim = "" if named.lower() == str(state["submitter"]).lower() else \
+        f"; the record names {named or 'nobody'}, its clearing book's claim"
+    print(f"loop {rec['loop_id'][:16]}… surplus {fixed(100 * q(rec['surplus']))}%, "
+          f"solver {state['submitter']} (the beat's submitter{claim})", file=out)
     for verdict, leg in zip(result.legs, LegRecord.of_loop(rec)):
         gives = [book.get(g) for g in leg.gives]
         off = "holds" if verdict.local is None else verdict.local

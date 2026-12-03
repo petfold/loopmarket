@@ -126,3 +126,80 @@ def test_the_title_register_at_the_command_line(env, tmp_path, monkeypatch):
     assert code != 0
     for key in ("registers",):
         monkeypatch.setenv("LOOP_" + key.upper(), ""); run.ok("set", key, "")
+
+
+def test_under_a_chain_the_loop_cleared_when_its_beat_says(env, tmp_path, monkeypatch):
+    """Question 69 (the 2026-11 review's R2-13; Peter, 2026-12-04). "Since
+    the loop cleared" was the loop record's `found_at`, which is its
+    clearing book's word: a copy of the record announced under a name that
+    sorts first states another date, and every fold shows the copy. Dated
+    earlier, a transfer that predates the loop counted as its
+    performance; dated later, an honest one read as too early. Under a
+    clearing contract the date is the time of the finalized beat that
+    recorded the loop, and a loop no finalized beat recorded has not
+    cleared. Without one the record's date stands, as question 54 left
+    it."""
+    from fractions import Fraction
+
+    from loopmarket import cli
+    from loopmarket.registry import LegRecord
+    _od_with_prelude(tmp_path / "town.od", [("car", []), ("lesson", [])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(tmp_path / "town.od"))
+    with open(tmp_path / "town.od", "a") as fh:
+        fh.write("item prefix-dimension\n")
+    book, vehicles = f"rs:{tmp_path / 'book'}", f"rs:{tmp_path / 'vehicles'}"
+
+    def as_(maker, at, spec=book):
+        for name, value in (("LOOP_MAKER", maker), ("LOOP_NOW", str(at)), ("LOOP_BOOK", spec)):
+            monkeypatch.setenv(name, value)
+        return Runner()
+    cleared = 1_789_171_200
+    as_(REG, cleared - 5_000, vehicles).ok("register", "transfer", H, "seller")
+    run = as_("seller", cleared)
+    run.ok("set", "registers", f"{REG}={vehicles}")
+    run.ok("set", "oracle", f"registry-transfer({REG})")
+    car_id = run.ok("give", "car", f"item({H})", "50").strip().splitlines()[-1]
+    run.ok("set", "oracle", "countersign")
+    run.ok("want", "lesson", "60")
+    run = as_("buyer", cleared)
+    run.ok("give", "lesson", "5")
+    run.ok("set", "require_transfer", REG)
+    run.ok("want", "car", f"item({H})", "90")
+    run.ok("set", "require_transfer", "")
+    assert "cleared" in run.ok("clearing")
+    loop_id = run.session.book.loop_of(car_id)
+    record = run.session.book.store.get(f"loop/{loop_id}")
+    assert record["found_at"] == cleared
+    # the registrar records the car to the buyer 500 s after the record's date
+    as_(REG, cleared + 500, vehicles).ok("register", "transfer", H, "buyer")
+    faults = lambda: cli._transfer_faults(as_("buyer", cleared + 900).session, car_id, loop_id, "buyer")  # noqa: E731
+    assert faults() == []                                            # no chain: the book's word
+
+    class Chain:
+        """A clearing contract's finalized beats, each with its time."""
+        times: list = []
+
+        def filled(self, offer_id):
+            return Fraction(1) if self.times else Fraction(0)
+
+        def beats(self):
+            return [{"beat": n, "finalized": True, "book_root": record["book_root"], "time": at,
+                     "submitter": "0x" + "c1" * 20} for n, at in enumerate(self.times, 1)]
+
+        def pending_fills(self, beat):
+            return [(oid, Fraction(1), Fraction(0)) for leg in LegRecord.of_loop(record) for oid in leg.offer_ids]
+
+    chain = Chain()
+    monkeypatch.setattr(cli.clients, "_beat_client", lambda session: chain)
+    monkeypatch.setenv("LOOP_BEAT", "chain:test@0x" + "be" * 20)
+    assert faults() == [f"no finalized beat has recorded loop {loop_id[:16]}…: under a clearing contract "
+                        f"it has not cleared"]
+    assert "transfer " not in as_("buyer", cleared + 900).ok("watch", "--once")
+    chain.times = [cleared + 700]                                    # the beat came after the transfer
+    assert faults() == [f"item {H[:12]} was recorded to buyer before the loop cleared"]
+    assert "transfer " not in as_("buyer", cleared + 900).ok("watch", "--once")
+    chain.times = [cleared + 300]                                    # the beat came before it
+    assert faults() == []
+    out = as_("buyer", cleared + 900).ok("watch", "--once")
+    assert f"transfer {car_id[:12]}" in out and f"the register {REG} shows it held by me" in out
+    as_("buyer", cleared).ok("set", "registers", "")

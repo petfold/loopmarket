@@ -43,6 +43,21 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   change, so until then this is held by matching, the clearing and
   every reader's re-check, and a challenger cannot convict it.
 
+- **Under a chain a loop's solver and its date are the beat's** (the
+  2026-11 review's R2-13; question 69, decided by Peter 2026-12-04). A
+  loop's id hashes its legs, so a second clearing book can hold the same
+  `loop/<id>` with another `solver` and another `found_at`, and the fold
+  keeps the record of the owner that sorts first. Where `beat` is set,
+  the commands no longer read either field for what it claims.
+  `loop challenge` names the beat's submitter as the loop's solver, and
+  the record's own word, where it differs, as its clearing book's claim.
+  For a give performed by a title register's transfer, "since the loop
+  cleared" in `watch` and `countersign` is the time of the finalized
+  beat that recorded the loop, and a loop no finalized beat recorded
+  has not cleared. Without `beat` both stay the clearing book's word, as
+  before (THREATS T21). `challenge` also prints the surplus exactly now,
+  as the other commands do.
+
 - **A description is at most 512 characters** (the 2026-11 review's
   R1-3; question 63, decided by Peter 2026-12-03). The catalogue compares
   the constraints of a description with each other, so the cost of a
