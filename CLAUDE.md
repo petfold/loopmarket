@@ -170,6 +170,13 @@ LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopm
   in the README's "Try it" to what `python3 -m pytest --collect-only -q`
   collects, or every push after it is red. Look at `gh run list` after a
   push.
+- **The documents have guards**: `tests/test_reference.py` reads every
+  signature heading of `docs/REFERENCE.md` against the code and §17
+  against the parser and the settings, and `tests/test_docs.py` holds the
+  first offer of the guide's tutorial to what `loop` prints (under the
+  ontodag the release depends on). A changed signature, a new command or
+  setting, or a move of the registry version changes the document in the
+  same commit.
 - Extras: `[test]` for development; `[sig]` signatures and sealed
   handoffs; `[chain]` the on-chain clients; `[evm]` the local-EVM tests;
   `[swarm]` a Bee node. This Python is PEP 668 managed: use a venv or

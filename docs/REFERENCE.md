@@ -85,8 +85,8 @@ of: `0` continuous, the whole `qty` indivisible (the default), `1` whole
 apples out of a thousand, `25` for 25 kg sacks; `divisible` is the v1–v3
 field and a shorthand (`True` is `step=0`, `False` `step=qty`) and is
 derived from `step`. `min` is the give-side floor, the least one fill may
-take (0: none), a multiple of `step`. `.takes(qty)` is the matching rule:
-within `qty`, not below `min`, a positive multiple of `step`;
+take (0: none), a multiple of `step`. `.takes(qty, available=None)` is the
+matching rule: within `available` (the whole quantity when not given), not below `min`, a positive multiple of `step`;
 `.exhausted(available)` says what is left is too little for any fill
 (nothing, below the floor, or under one step). Raises
 `ValueError` on empty concepts, a concept or unit that is not text or
@@ -194,7 +194,8 @@ contract's verifier), and since 2026-09-19 a deposit naming an escrow
 counts only up to what the contract holds (`meets(held=)`).
 
 ### `give(maker, thing, amount, *, valid, **kw) -> Offer`
-### `want(maker, thing_or_parts, amount, *, valid, **kw) -> Offer`
+### `want(maker, thing, amount, *, valid, **kw) -> Offer`
+`thing` is a `Thing`, or on a want `Parts`.
 The current record by default — v4, or the version its fields need: a
 `requires` or a `Bond` deposit v5, a v6 requirement field, `claim_max`
 or an option v6, a deductible v7 — unless `v=` says otherwise (3 to 7).
@@ -302,6 +303,7 @@ Reading:
 | `.get(offer_id) -> Offer` | `KeyError` if absent |
 | `.is_filled(offer_id)` / `.is_withdrawn(offer_id)` | |
 | `.signature(offer_id) -> str | None` | |
+| `.loop_legs(loop_id) -> tuple[LegRecord, ...]` | the legs of a loop as this book's `loop/` record names them; none when the book holds no such record |
 | `.loop_of(offer_id) -> str | None` / `.loops_of(offer_id)` | the loop that filled the offer whole; every loop with a fill on it (a divisible give taken in part) |
 | `.taken(offer_id)` / `.availability(offers, now=None)` | what the fills have taken; `{offer id: available}` for many — what the solver passes as `available=` |
 | `.contact_card(address)` / `.case_record(loop_id, offer_id, kind, to, writer)` / `.cases()` | read the `key/` and `case/` sidecars (a case record by its writer, the party a reader expects); `cases()` yields `(loop, offer, kind, record)` |
@@ -318,6 +320,13 @@ Reading:
 | `.item_claims(h, maker)` / `.item_claimed(h, maker, now, *, offer_id="")` | the maker's `item/<h>/<maker>/<loop>` claims; whether one is active through another offer (I2) |
 | `.offers(*, now=None, include_filled=False)` | active offers: fills and tombstones filtered, expiry filtered when `now` given; `include_filled=True` disables all filtering (full-book scan) |
 | `.verify_loop_atomicity(rivals=())` | raises `PartialLoopError` unless every `loop/` record holds all its fills and every fill points at a present loop, and every `option/`, `exercise/` and `item/` record names a present loop (U11); `rivals`, (loop, offer) pairs a fold under a chain left to the chain (`federation.rival_claims`), are excused their claims on those offers |
+
+### `LegRecord(want, gives, taken=())` — frozen
+One leg of a `loop/` record, read: the one parser of a record's legs
+(`gives`, else the single `give` of a 2026-08 record). `.from_record(leg)`
+reads one leg and `.of_loop(record)` every leg in the record's order;
+`.quantities` is what the leg took of each give, exact, parsed when asked
+(empty for a 2026-08 leg), and `.offer_ids` the gives, then the want.
 
 ### `or_set_resolver(key, base, ours, theirs)`
 Merge policy for concurrent writers: add-only presence everywhere; a
@@ -346,8 +355,11 @@ follow. Needs `[swarm]`, a Bee node, and a purchased postage batch.
 | `.giver` / `.receiver` | give.maker / want.maker |
 | `.qty` | the want's quantity |
 
-### `check_match(give, want, ontology, *, now, available=None, held=None, gate=None) -> Match | None`
-Exact, self-contained, re-runnable by clearing. `available` is `{offer id:
+### `check_match(give, want, ontology, *, now, reads=None, available=None, held=None, gate=None) -> Match | None`
+Exact, self-contained, re-runnable by clearing. `reads` is a `Reads`
+(§5b), what the check reads beyond the two offers; `available`, `held`
+and `gate` are the same reads as keywords, the older spelling, and a
+read given both ways is refused. `available` is `{offer id:
 what is left}` (`OfferRegistry.availability`; absent = the whole
 quantity), `held` `{offer id: what the escrow holds}` (a deposit naming an
 escrow counts only up to it), `gate` the `CounterpartyGate` (§8f) over the
@@ -376,7 +388,7 @@ order:
    registry/contract versions refuse on **major** skew (minor is
    additive and interoperates: ontodag's CONTRACT.md G7 promises a newer
    minor never takes an answer away). The on-chain verifier applies the
-   same rule: a beat pins the majors (`"4"`, `"0"`) and admits every offer
+   same rule: a beat pins the majors (`"6"`, `"0"`) and admits every offer
    pinned within them. Neither offer's majors may differ from the
    installed ontodag's either (`version_fault`, below; review item 4):
    offers agreeing with each other under an old major are not matched
@@ -391,8 +403,8 @@ the installed ontodag's (`installed_versions()` reads
 asked). The reason names both majors and says to re-post: the offer stays
 in its book and matches on this node once re-posted under its major, so at
 a major the market splits by major until makers re-post and nodes upgrade.
-An offer that pins nothing is left to gate 8's pin rules. Matching (gate
-8), `BookClearing.submit` (step 0) and `verify_leg` ask it. `major(version)`
+An offer that pins nothing is left to gate 7's pin rules. Matching (gate
+7), `BookClearing.submit` (step 0) and `verify_leg` ask it. `major(version)`
 (`"4.3"` → `"4"`) is the one parser of a major, the beat's pins included.
 
 ### `catalogue_fault(offer, ontology) -> str | None`
@@ -410,7 +422,7 @@ yourself) the market splits by root until makers re-post. Matching (gate
 re-check and a challenger ask it. `loop offers` and `mine` mark such an
 open offer `open, another catalogue`, and `loop show` prints the reason.
 
-### `meets(mine, other, ontology, *, taken=None, whole=None, held=None, gate=None, legs_checked=False) -> bool`
+### `meets(mine, other, ontology, *, taken=None, whole=None, reads=None, held=None, gate=None, legs_checked=False) -> bool`
 Is `mine`'s `requires` met by `other`'s declarations (v5+, admissibility
 by declaration)? The witness type and escrow kind accepted; a neutral
 point covered by the share of `other`'s deposit reserved for this fill
@@ -423,7 +435,7 @@ want's `legs` left to the composed leg when `legs_checked`
 leg's operator gives fail of them). No requirement: `True`; a requirement
 nothing can check: `False` (U7).
 
-### `candidate_matches(offers, ontology, *, now, available=None, held=None, gate=None, index=None) -> Iterator[Match]`
+### `candidate_matches(offers, ontology, *, now, reads=None, available=None, held=None, gate=None, index=None) -> Iterator[Match]`
 Every feasible handoff among `offers`: for each want, the gives a
 `DimensionIndex` (§6) holds inside every wanted cone — one ontodag `get`
 per want — each checked exactly (`check_match`, with the reads). The one
@@ -439,7 +451,7 @@ all four searches (this, `aggregate_legs`, `parts_legs`,
 `composed_legs`) — else a fresh one; only the gives in `offers` are ever
 candidates.
 
-### `check_parts(want, gives, ontology, *, now, available=None, held=None, gate=None) -> Leg | None`
+### `check_parts(want, gives, ontology, *, now, reads=None, available=None, held=None, gate=None) -> Leg | None`
 The exact check of a composed want's leg (v4): give `i` serves part `i` —
 the gates against that part (quantity on the give's step and floor, units,
 pins) and `satisfies` — every give distinct, all or nothing. Re-run by
@@ -449,7 +461,7 @@ those the index holds in the part's cones (`DimensionIndex.candidates(want,
 part)`), then checked — every combination of distinct gives checked
 exactly, deterministic order.
 
-### `check_aggregate(want, gives, quantities, ontology, *, now, available=None, held=None, gate=None) -> Leg | None`
+### `check_aggregate(want, gives, quantities, ontology, *, now, reads=None, available=None, held=None, gate=None) -> Leg | None`
 The exact check of an aggregated leg (the six lifters, 2026-09-14): one
 want of one thing met by several gives of it, each contributing a share it
 may give (`Thing.takes`, within what is left of it), the shares summing to
@@ -468,7 +480,7 @@ quantity taken from give `i`: its share, the part's, the want's, or an
 operator's whole run), `.value_given(i)` (its unit price times that
 quantity — what the giver is owed).
 
-### `check_composition(want, gives, ontology, *, now, available=None, held=None, gate=None) -> Leg | None`
+### `check_composition(want, gives, ontology, *, now, reads=None, available=None, held=None, gate=None) -> Leg | None`
 The exact check of a composed leg (2026-09-13): the first give is the
 thing, every further give an operator — a give naming a category under
 `operator` and the two ends of a dimension (`transport(small-item)
@@ -483,7 +495,7 @@ by `Ontology.declare_argument_operator`) attaches to the thing when its
 argument accepts it and moves nothing; a want's `requires.legs` are
 checked here (`legs_faults`). A thing that describes nothing (`Ontology.consistent`) composes into nothing, though the moves may leave neither of its places in the moved thing. Re-run by clearing (U3).
 
-### `composed_legs(offers, ontology, *, now, max_hops=2, available=None, held=None, gate=None, index=None) -> Iterator[Leg]`
+### `composed_legs(offers, ontology, *, now, max_hops=2, reads=None, available=None, held=None, gate=None, index=None) -> Iterator[Leg]`
 Baseline composition search: every want × thing give that does not already
 match it × every chain of up to `max_hops` operator gives, checked exactly;
 a chain only where a shorter one does not reach; deterministic order. The
@@ -675,7 +687,7 @@ loop_id)` is the `option/` records a loop's option legs write.
 
 ### `ChainClearing(registry, ontology, *, beat_client, snapshot_of=None, **kw)`
 `BookClearing`'s checklist, then the beat: each accepted loop is asked of
-the contract's verifier (`beat.BeatClient.verdict`) and only then posted
+the contract's verifier (`beat.BeatClient.verdict_of`) and only then posted
 as one optimistic beat on `BeatClearing` with its bond; `chain_fills`
 defaults to the contract's `filled`. The receipt's reason names the beat
 (§8b).
@@ -738,7 +750,7 @@ earlier `0x7bee…c55F`, `0x299C…69Bf`, `0xA49C…D936` and `0x3936…F3f2` ke
 
 ## 8f. `loopmarket.gate` — the counterparty gate (R4, 2026-09-29)
 
-### `CounterpartyGate(statements, registers, now, span, offer, held, held_by, capacity, withdrawn, item_claimed, latest, profile)`
+### `CounterpartyGate(statements, registers, now, span, offer, held, held_by, capacity, withdrawn, item_claimed, latest, profile, free)`
 
 Built with `CounterpartyGate.over(book, registers, *, now, span=None, held=None, capacity=None, latest=None, profile=None, free=None)`:
 the statements presented in `book`'s `cred/`, `registers` (register id →
@@ -783,7 +795,7 @@ case, sealed like a notice to each recipient beside a salted commitment.
 | `case.ruling_record(arbitrator, claim_ref, to_wanter, *, time, reason)` | the arbitrator's reasons; the money moves by the escrow's `resolve` |
 | `case.sealed(record, *, sender, recipient, recipient_public_key) -> (side, opening)` / `case.read(side, private_key_hex)` | seal to one recipient (the claim to the arbitrator and the giver, the answer to the arbitrator and the claimant, the ruling to both parties); open |
 | `case.key(loop_id, offer_id, kind, to, writer)` / `case.fault(owner, key, rec)` / `KINDS` | `case/<loop>/<offer>/<kind>/<to>/<writer>`; why a record is not `owner`'s speech under `owner`'s key (the fold's admission); `("claim", "answer", "ruling")` |
-| `notice.key(prefix, loop_id, offer_id, writer)` / `notice.fault(owner, rec, key=None)` | `notice/<loop>/<offer>/<writer>` (or `cure/…`); why a record is not `owner`'s speech, and with `key`, why the key is not `owner`'s to write |
+| `notice.key(prefix, loop_id, offer_id, writer)` / `notice.fault(owner, rec, key_=None)` | `notice/<loop>/<offer>/<writer>` (or `cure/…`); why a record is not `owner`'s speech, and with `key_`, why the key is not `owner`'s to write |
 | `reputation.view(reserved, settled, deposited, *, me, trusted=(), posted=None) -> [Arbitrator]` | from the escrow's `Reserved`, `Settled` and `Deposited` events (`EscrowClient.events(name, from_block=0)`): every arbitrator named on a reservation where I or a trusted maker was a party — its legs, its rulings, and who of us lost a ruling under it and chose it again on an offer *posted* after the loss (`posted(maker, offer, loop)`); sorted by key (U6). Never a score the protocol reads |
 | `reputation.Arbitrator(key, legs, rulings, chosen_again)` | one row of the view |
 
@@ -818,7 +830,7 @@ A register's own recordstore keyspace — `status/<id>`, `revoked/<id>`
 | `vin_id(vin)`, `land_register_id(country, number)`, `serial_id(maker, serial)`, `natural_id(scheme, identifier)` | h from a natural identifier: the same identifier however spelled, the same h (`ValueError` on a malformed VIN) |
 | `tagged_id(fingerprint, tagger, binding_evidence="")` | h from a tagger's record: an attested identity |
 | `term(h, head="item") -> "item(<h>)"` | the concept naming the item |
-| `ids(concepts)` / `well_formed(concepts)` | the item ids a concepts tuple names; whether every item term is a whole 64-hex id (the matching gates refuse the rest) |
+| `ids(concepts, heads=ITEM_HEADS)` / `well_formed(concepts, heads=ITEM_HEADS)` | the item ids a concepts tuple names, under the item heads (`("item",)`); whether every item term is a whole 64-hex id (the matching gates refuse the rest) |
 
 `Ontology.declare_item_heads()` puts `item` on ontodag's prefix kind. The
 per-item rule: one open claim per maker and item (`item/<h>/<maker>/<loop>`,
@@ -832,7 +844,7 @@ refused.
 | `witness.respond(challenge, bound_id, private_key_hex)` / `witness.signer(challenge, bound_id, response)` / `DoorCheck()` | the `possession` witness: a fresh challenge signed with the bound id; `DoorCheck` spends a challenge on its first response |
 | `witness.photo_commitment(photo, salt)` / `photo_opens(commitment, photo, salt)` | the `photo-match` witness: the attester's salted commitment opened at the door |
 | `witness.accepted_types(names)` / `DOOR_LEVELS` | a door level as a cumulative category; the CLI writes the types a level stands for into the record (the chain compares exact names), and `accepted_types` still reads a level's name |
-| `witness.countersign_ready(give, *, possession=False, photo_confirmed=False) -> str` | why a countersign is not yet due, or `""` |
+| `witness.countersign_ready(give, *, possession=False, photo_confirmed=False, transferred=False) -> str` | why a countersign is not yet due, or `""` (`transferred`: the title register recorded the transfer, for a give declaring `registry-transfer`) |
 | `notice.notice_record(...)` / `cure_record(...)` / `sealed(record, *, sender, recipient, recipient_public_key)` / `read(side, private_key_hex)` / `opens(side, opening)` | a notice before a claim and its cure, factbond's shape, sealed to the other party beside a salted commitment anyone checks once opened |
 | `notice.lapsed(gives, statements_of, registers)` / `gives_of(loop_record, book)` | the relied-on statements revoked or suspended since clearing — the watch's re-check |
 
@@ -845,7 +857,7 @@ manual documents, and nothing in loopmarket but the command line imports
 it. `import loopmarket` does not load it; `from loopmarket import
 SolverAgent` does, on first use.
 
-### `SolverAgent(registry, ontology, clearing, solver_id="solver-0", min_surplus=0.005, max_loops_per_step=10, chain_fills=None, escrow_held=None, max_legs=5, cycle_limit=2000, exact_up_to=24, pack_budget=200_000, failure_prior=0, registers={}, span=None, register_latest=None, resolver_profile=None)`
+### `SolverAgent(registry, ontology, clearing, solver_id="solver-0", min_surplus=0.005, max_loops_per_step=10, receipts=[], chain_fills=None, escrow_held=None, max_legs=5, cycle_limit=2000, cycle_budget=300_000, exact_up_to=24, pack_budget=200_000, failure_prior=0, registers={}, span=None, register_latest=None, resolver_profile=None, reads=NO_READS)`
 
 | member | meaning |
 |---|---|
@@ -1040,9 +1052,10 @@ exercise/<offer_id>/<option_loop>/<loop_id>  {"qty"} — what an exercise took o
 item/<h>/<maker>/<loop_id>     {"offer", "until"} — a maker's claim on an item (I2; clearing books)
 key/<address>                  a contact card: the signature its public key is recovered from (the owner's own book)
 case/<loop_id>/<offer_id>/<kind>/<to>/<writer>  a sealed claim, answer or ruling to one recipient (kind: claim | answer | ruling; the writer's own book)
-auction/<beat>                 {"beat", "book_root", "revealed_set", "winners"} — a sealed beat's recorded outcome (the clearing's own book; not folded)
+auction/<beat>                 {"v", "beat", "book_root", "revealed_set", "winners", "solver"} — a sealed beat's recorded outcome (the clearing's own book; not folded)
 origin/<offer_id>       {"owner", "root"}        (provenance store)
-reject/<owner>/<key>    {"owner", "reason"}      (provenance store)
+reject/<owner>/<key>    {"owner", "reason"}      (provenance store; `reject/<owner>/*` is a book rejected whole)
+rival/<loop>/<rival>    two loops over one offer, under a chain (provenance store)
 announce/<owner>        {"role", "root"}         (announcement store)
 ```
 
@@ -1131,7 +1144,7 @@ quantity `taken` from each; a simple leg's exact `rate`; the node
 {"v": 1, "loop_id": "…", "solver": "loop-cli", "found_at": 1700000000,
  "book_root": "…", "ontology_root": "…", "surplus": "611/5000",
  "nodes": ["amara", "bruno", "chen"],
- "legs": [{"give": "<id>", "gives": ["<id>"], "taken": ["1"], "want": "<id>", "rate": "104/50"}, …],
+ "legs": [{"give": "<id>", "gives": ["<id>"], "taken": ["1"], "want": "<id>", "rate": "52/25"}, …],
  "potentials": {"amara": "1", "bruno": "26/25", "chen": "…"}}
 ```
 
@@ -1243,10 +1256,10 @@ loop                                     a prompt on a terminal (quit/exit to le
 ```
 
 Global flags precede the command and are the flag layer of the settings
-table: `-f SPEC` (or `--book SPEC`), `--catalogue SPEC`, `--peer SPECS`, `--maker NAME`,
-`--terms 'TERM ...'`, `--valid DURATION`, `--now TIME`,
-`--confirm MODE`, `-n N`, `--raw`/`--render`, `--bee-api URL`,
-`--bee-batch ID`, `--bee-signer KEY`; `--version`, `--help`. Read commands
+table: every setting has one, its name with dashes (`--registry SPEC`,
+`--bond DEPOSIT`, `--require-point AMOUNT`; `loop help` prints each), and
+a few are short: `-f SPEC` (or `--book SPEC`), `--peer SPECS`, `-n N`,
+`--raw`/`--render`. Beside them `--version` and `--help`. Read commands
 also take `-o FILE` (the prompt has no shell redirect), `-n N` and
 `--raw`/`--render` after the command. Exit codes: 0 success, 1 error or a
 false predicate (`loops`, `matches`, `clearing` with nothing to report;

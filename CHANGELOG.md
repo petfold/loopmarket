@@ -185,6 +185,15 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **The reference's signatures are the code's** (the 2026-11 review's
+  REF-2 to REF-6). Eleven headings were a refactoring behind: `reads=`
+  was in none of the seven checks that take it, `free` not in the gate,
+  `receipts`, `cycle_budget` and `reads` not in `SolverAgent`.
+  `tests/test_reference.py` now reads every signature heading against
+  the code, and §17 against the parser and the settings. `LegRecord`
+  and `OfferRegistry.loop_legs` are documented; a dozen small
+  inaccuracies are corrected (`notice.fault`'s keyword is `key_`, the
+  pins are gate 7, a beat pins the majors `"6"` and `"0"`).
 - **The guide's small errors** (the 2026-11 review's D1 F07, F08, F17,
   F18, F19). Installed by hand, `odag` was not on the PATH: the lines
   for uv and pipx now put it beside `loop`. The triangle line set
