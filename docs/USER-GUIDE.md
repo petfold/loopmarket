@@ -5,8 +5,10 @@ find a loop nobody could see, clear it atomically, federate books across
 makers, catch a forger, and put the whole thing on a live Swarm network.
 Most of it happens at the command line — `loop`, a sibling of ontodag's
 `odag` — and each step also shows the Python call it stands for, so the
-same tutorial reads as an API tour. Every snippet is runnable as written;
-run them in order. For the API in full detail, see the
+same tutorial reads as an API tour. The snippets of §2 to §7.4 run as
+written, in order; after that some are sketches, with `...` or a name
+of your own where a value goes, and §11 needs a Swarm node. For the API
+in full detail, see the
 [Reference Manual](REFERENCE.md); for the design and its reasons,
 [ARCHITECTURE.md](../ARCHITECTURE.md); for the vision,
 [the loop-economy essay](loop-economy.md).*
@@ -85,6 +87,9 @@ you can make an offer at once:
 loop give apple 5
 ```
 
+(It says nothing of where, and such a give meets only the wants that
+name no place either: §3 names yours first.)
+
 Offers are written in the catalogue's words, and `loop categories` looks
 through them: alone it shows the catalogue's top, and with a word, what is
 above and below it:
@@ -120,10 +125,14 @@ It asks before it deletes `~/.loopmarket`, which holds your key.
 `pip install loopmarket` (or `pipx install loopmarket` where pip refuses
 with `externally-managed-environment`, as on a recent Ubuntu) gives the
 local version. Name the extras for the rest, for instance `pipx install
-"loopmarket[swarm,chain,sig]"`. On Python 3.14 those extras do not install
-until coincurve ships 3.14 support (its fix is merged, unreleased as of
-2026-10-11). Until then, give `loop` its own Python with `uv tool install
---python 3.12 "loopmarket[swarm,chain,sig]"`. Then run `loop setup`.
+"loopmarket[swarm,chain,sig]"`. pipx and uv put only `loop` on the PATH,
+and this guide's next command is `odag`: after pipx, `pipx inject
+--include-apps --force loopmarket ontodag` adds the `odag` of loop's own
+ontodag. On Python 3.14 those extras do not install until coincurve
+ships 3.14 support (its fix is merged, unreleased as of 2026-12-03).
+Until then, give `loop` its own Python with `uv tool install --python
+3.12 --with-executables-from ontodag "loopmarket[swarm,chain,sig]"`
+(the flag puts `odag` beside `loop`). Then run `loop setup`.
 
 To work on it:
 
@@ -224,7 +233,8 @@ and the contract version (`pins catalogue 15bd12273eda41a1 registry 6.0
 contract 0.7` in the block of §3). **A pinned catalogue refuses unpinned
 offers** during matching, and offers with mismatched pins never pair — the
 semantic ground cannot move under a committed loop. The rest of this guide
-uses the unpinned `market.od`.
+uses the unpinned `market.od`, so set it back: `loop set catalogue
+market.od`.
 
 Your own **places** are not in that file. `loop place` (§3) files them in
 odag's active store — `~/.ontodag/store.od` by default, your *personal*
@@ -273,8 +283,10 @@ $ loop set terms home
 (`set` is durable: it writes `~/.loopmarket/config`. `loop set` alone
 lists every setting in force; `loop set terms` shows one. `terms` are
 added to every offer whose line does not already say where (or, for a
-time in `terms`, when) — leave it unset and an offer is anywhere, any
-time.) Now the offer.
+time in `terms`, when). Leave it unset and an offer says nothing of
+where or when: a want is then met anywhere, and a give meets only the
+wants that name no place either, so say where before the first give.)
+Now the offer.
 There are exactly two verbs — **give** and **want** — and a bare number
 last is the price, on your own scale:
 
@@ -959,7 +971,7 @@ typed (`docs/plans/items-and-ownership.md`):
 ```python
 from loopmarket.items import term, vin_id, land_register_id, serial_id
 h = vin_id("1HGCM82633A004352")          # also land_register_id("si", "1234 5678"), serial_id("Omega", "abc123")
-give("seller", Thing(("car", term(h)), 1, "car"), 50, valid=...)
+give("seller", Thing(("car", term(h)), 1, "car"), 50, valid=standing)
 ```
 
 A want naming `item(h)` takes only that car; a want of `car` takes it too.
@@ -1076,11 +1088,12 @@ revocation is convicted by a challenge. Which statement meets which entry
 ## 8. The solver agent — and then federation
 
 Everything above, as one loop of one method — and as one script. The
-whole tutorial so far is `examples/triangle.loop`, run in a scratch home
-so its `set` lines don't touch yours:
+whole tutorial so far is `examples/triangle.loop`, run in scratch homes
+so its `set` lines don't touch your settings, nor its `place` lines your
+own ontodag store:
 
 ```bash
-LOOP_HOME=$(mktemp -d) loop --catalogue examples/triangle.od < examples/triangle.loop
+LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) loop --catalogue examples/triangle.od < examples/triangle.loop
 ```
 
 ```
@@ -1405,8 +1418,8 @@ last:
 $ loop want theatre-ticket hamlet 'time(...)' venue + ride 'from(home)' 'to(venue)' 'time(...)' 60
 ```
 
-A draft may carry a price (`loop draft want apple 5`, then `loop offer 1`
-publishes it as is); a *part* may not — you price the bundle once and
+A draft may carry a price (`loop draft snack want apple 5`, then `loop
+offer snack` publishes it as is); a *part* may not — you price the bundle once and
 clearing splits it across the gives — and there is no cross-part
 constraint language: the ride arriving before curtain is you spelling the
 two windows. Draft names are your working memory, never vocabulary; they

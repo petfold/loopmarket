@@ -22,7 +22,7 @@ matches
 give piano-lesson door 4
 give piano-lesson door 4
 set maker courier
-give transport(small-item) from(geo(41.3..41.5,2.0..2.3)) to(geo(41.3..41.5,2.0..2.3)) 2
+give transport(small-item) from(41.3..41.5,2.0..2.3) to(41.3..41.5,2.0..2.3) 2
 want piano-lesson geo(41.3..41.5,2.0..2.3) 5
 set maker mechanic
 give bicycle-repair geo(41.3..41.5,2.0..2.3) 5

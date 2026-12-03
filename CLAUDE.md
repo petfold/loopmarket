@@ -159,7 +159,7 @@ fills or countersigns.
 python3 -m pytest                      # everything (conftest.py puts src/ on the path)
 python3 -m pytest tests/test_boundaries.py
 PYTHONPATH=src python3 examples/demo_triangle.py    # must find and clear 1 loop
-LOOP_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopmarket --catalogue examples/triangle.od < examples/triangle.loop
+LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopmarket --catalogue examples/triangle.od < examples/triangle.loop
 ```
 
 - With every extra installed: about 570 tests in about 7 minutes, most of
@@ -468,7 +468,7 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
 - **Questions 58 to 62** for Peter (the review's §3): a place named
   with a catalogue word, which side `bond` is for, `export`/`import`, a
   batch's exit code, `?pyodide=`.
-- **Questions 63 to 84** (the review's §3b), added while the findings
+- **Questions 63 to 85** (the review's §3b), added while the findings
   were being fixed: each is where a fix stopped short of a decision.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
@@ -525,7 +525,7 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   path on Freedom's stand-in with the writes kept in memory, so it needs
   no postage; it was run in Chromium in both bridges. The published page
   is unchanged until its next feed update.
-- **Still open in §4**: what waits on questions 58 to 84, and the
+- **Still open in §4**: what waits on questions 58 to 85, and the
   documents (§4.5).
 - **The contracts' findings are not in the repository** (it is public
   and they are deployed). They are on Peter's laptop,

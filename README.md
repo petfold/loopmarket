@@ -36,8 +36,9 @@ $ loop want produce local weekly 104        # I want this, priced on my scale
 $ loop loops && loop clearing               # hunt profitable loops; run the clearing house
 ```
 
-`loop` is the command line (installed by one line, below): ontodag's grammar
-plus two conventions — a bare number first is the quantity, last is the
+(A sketch: the [User Guide](docs/USER-GUIDE.md) builds the catalogue and
+the other two makers line by line.) `loop` is the command line (installed
+by one line, below): ontodag's grammar plus two conventions — a bare number first is the quantity, last is the
 price — and `+` between the parts of a want that must clear together;
 every term the catalogue's (your own places stay private and publish as
 their rectangle), an omitted price your last unit price, and nothing published
@@ -79,7 +80,7 @@ install by hand.
 ```bash
 pip install -e ".[test]"              # (--break-system-packages or a venv)
 python3 -m pytest tests/ -v           # 581 tests (those that need the sig, chain or evm extra, or a live Bee node, are skipped without it)
-LOOP_HOME=$(mktemp -d) loop --catalogue examples/triangle.od < examples/triangle.loop   # P0 as a script
+LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) loop --catalogue examples/triangle.od < examples/triangle.loop   # P0 as a script
 PYTHONPATH=src python3 examples/demo_triangle.py     # the same, through the API
 PYTHONPATH=src python3 examples/demo_federation.py   # P1: books, fold, forgery, follower
 ```
@@ -92,7 +93,7 @@ EVM), `.[swarm]` (a live Bee node).
 The script publishes the smallest nontrivial book — a piano teacher, a
 market gardener and a bicycle mechanic, no pair of whom can trade — and
 `loops && clearing` finds, verifies and clears the triangle at a 12% surplus:
-fifteen lines of `set maker`, `give piano-lesson amara_flat 100`,
+seventeen lines of `set maker`, `give piano-lesson amara_flat 100`,
 `want produce local weekly amara_flat 104`, ...
 `examples/delivery.loop` clears a *circulation*: the grocer's box at the
 shop plus the courier's run to the door as one composed leg (2026-09-13).
@@ -131,7 +132,7 @@ same code runs with the book on Swarm.
 
 ## What is built, and what is designed
 
-**Built (as of 0.18.0):** the full pipeline above runs
+**Built:** the full pipeline above runs
 in memory — and, since 2026-09-12, from the command line (`loop`) — and since 2026-08-01 also end-to-end on a real Gnosis-mainnet
 Bee node — catalogue and book on Swarm, book head in a signed feed, fills
 atomic (the gated `tests/test_swarm_book.py`). Since 2026-08-21 the

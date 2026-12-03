@@ -185,6 +185,14 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **The guide's small errors** (the 2026-11 review's D1 F07, F08, F17,
+  F18, F19). Installed by hand, `odag` was not on the PATH: the lines
+  for uv and pipx now put it beside `loop`. The triangle line set
+  `LOOP_HOME` only, so the script's `place` lines went into the reader's
+  own ontodag store: it sets `ONTODAG_HOME` too. An offer with no place
+  is not "anywhere": a give that names none meets only wants that name
+  none. The draft example names its draft; the guide says which
+  snippets run as written; the README's first block is called a sketch.
 - **The guide's tutorial is of this software again** (the 2026-11
   review's D1 F06). Since ontodag's registry 6.0 every offer pins `6.0`,
   and the guide's blocks of §3 to §7 still printed `registry 5.0` with

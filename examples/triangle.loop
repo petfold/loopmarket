@@ -1,7 +1,8 @@
 # The smallest nontrivial loop, as text (examples/demo_triangle.py in
-# twelve lines). Run it in a scratch home so `set` does not touch yours:
+# seventeen lines). Run it in scratch homes, so `set` does not touch your
+# settings, nor `place` your own ontodag store:
 #
-#   LOOP_HOME=$(mktemp -d) loop --catalogue examples/triangle.od < examples/triangle.loop
+#   LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) loop --catalogue examples/triangle.od < examples/triangle.loop
 #
 # `set` is durable, as odag's is — this is the shared dev/demo book, not the
 # federated one-book-per-maker shape (docs/plans/cli.md §8).
