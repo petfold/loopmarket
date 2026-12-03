@@ -937,3 +937,17 @@ build. Run before it was put, the example held, and the review's own
 sentence on the chain did not: the contract compares declarations, so a
 leg whose deposit was never paid in is nobody's to convict, and
 `finalize` reserves nothing behind it.
+
+Found while question 65's example was being run: six example offers
+went to Swarm today without Peter's word. The examples for questions 58
+and 61 were run in scratch homes made with `loop setup --defaults`, and
+on this laptop a Bee node runs, so setup went live in each: a key of
+loop's own, `book = swarm:loop-<address>`, the node's existing postage.
+The offer lines typed there afterwards (2, 3 and 1 offers, in
+`swarm:loop-977b3c97`, `swarm:loop-5f4caf3e` and `swarm:loop-a46eb6c9`)
+were uploaded through the node and stamped from its batch. The keys
+hold no xDAI, so nothing was announced and no reader's fold has them;
+they stay on Swarm until the batch runs out. The three homes now point
+at local books, and a scratch home for an example gets `LOOP_BOOK=rs:…`
+before any offer line. It bears on question 78: `--defaults` "spends
+nothing" and leaves a book whose next offer spends postage.
