@@ -527,6 +527,11 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     every reader). To build: the documents say what happens to a deposit
     declared and not paid in, with a chain and without; `watch` and
     `show` say when a fill of my want has no reservation behind it.
+  - *65*: `beat` defaults to the BeatClearing in use wherever the
+    default registry is in force, built after the contracts' decisions.
+    With it: the guide's typed tutorial starts with `set registry none`,
+    and `clearing` under a chain says nothing is filled until a beat
+    records it.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
   only a finalized beat fills an offer, so a backdated book fills

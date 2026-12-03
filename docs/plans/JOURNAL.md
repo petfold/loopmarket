@@ -951,3 +951,10 @@ they stay on Swarm until the batch runs out. The three homes now point
 at local books, and a scratch home for an example gets `LOOP_BOOK=rs:…`
 before any offer line. It bears on question 78: `--defaults` "spends
 nothing" and leaves a book whose next offer spends postage.
+
+## 2026-12-04: the questions, continued
+
+Question 65, decided: `beat` gets a default, after the contracts'
+decisions. Run before it was put: the review's third option, a default
+only under the default registry, is its first for every newcomer, and
+the tutorial's `clearing` then says "cleared" and fills nothing.
