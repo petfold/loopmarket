@@ -36,6 +36,14 @@ def _resolve_offer(session: Session, side: str, parsed: Parsed,
                             valid_text=parsed.heads.get("valid"))
 
 
+def _next_nonce(session: Session, maker: str, now: int) -> int:
+    """The nonce of the maker's next offer: the session's clock, then how
+    many offers the maker has in the book. Under a set clock the same
+    lines make the same offers, whichever kind, and two in one second are
+    two offers."""
+    return now * 1000 + sum(1 for o in session.book.offers(include_filled=True) if o.maker == maker)
+
+
 def _offer_from_part(session: Session, side: str, part: Part, price,
                      ontology: Ontology, *, valid_text: str | None = None):
     """A resolved part plus a price (or the price memory) → one Offer with
@@ -74,10 +82,8 @@ def _offer_from_part(session: Session, side: str, part: Part, price,
             f"{source.thing.unit} from offer {source.offer_id[:12]} "
             f"({_age(age)} ago)")
 
-    nonce = now * 1000 + sum(1 for o in session.book.offers(include_filled=True)
-                             if o.maker == maker)
     make = give if side == GIVE else want
-    offer = make(maker, thing, price, valid=valid, nonce=nonce, **ontology.pins,
+    offer = make(maker, thing, price, valid=valid, nonce=_next_nonce(session, maker, now), **ontology.pins,
                  **_guarantees(now, thing.concepts, side=side))
     _check_asset_categories(offer, ontology)
     _check_terms_meet(thing, ontology)
@@ -162,8 +168,8 @@ def _composed_offer(session: Session, parts: list[Part], price,
         raise ValueError("a composed want needs its price, last on the line "
                          "(there is no price memory for a composition)")
     valid = standing_validity(valid_text or _configured("valid"), session.now)
-    offer = want(session.maker, Parts(tuple(p.thing for p in parts)), price,
-                 valid=valid, **session.catalogue.pins,
+    offer = want(session.maker, Parts(tuple(p.thing for p in parts)), price, valid=valid,
+                 nonce=_next_nonce(session, session.maker, session.now), **session.catalogue.pins,
                  **_guarantees(session.now, tuple(t for p in parts for t in p.thing.concepts), side=WANT))
     _check_asset_categories(offer, session.catalogue)
     for part in parts:
@@ -485,13 +491,12 @@ def cmd_exercise(args, session, out):
         notes.append(f"exercising {oid[:12]} on {o.underlying[:12]}")
     kw = _guarantees(now, tuple(concepts), side=WANT)
     notes += unapplied(now, tuple(concepts), WANT)
-    nonce = now * 1000 + sum(1 for x in session.book.offers(include_filled=True) if x.maker == session.maker)
     lot = things[0] if len(things) == 1 else Parts(tuple(things))
     if len(things) > 1:
         notes.append(f"one composed want of {len(things)} parts: all or nothing, "
                      f"until the first window closes ({_iso(min(ends))})")
     offer = want(session.maker, lot, _number(price), valid=TimeWindow(now, min(ends)),
-                 nonce=nonce, **session.catalogue.pins, **kw)
+                 nonce=_next_nonce(session, session.maker, now), **session.catalogue.pins, **kw)
     return _publish_offer(session, offer, notes, False, out)
 
 

@@ -185,6 +185,11 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **A composed want has the same id on every run of a script** (the
+  2026-11 review's D1 F12). Its nonce was the wall clock where every
+  other offer's is the session's clock and the count of the maker's
+  offers, so under `set now` a script's composed wants changed id with
+  each run.
 - **`loop matches` lists the legs `loop loops` goes through** (the
   2026-11 review's D1 F13). It asked the offers with no reads and no
   gate, and matching refuses an option without a gate, so an option's

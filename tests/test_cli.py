@@ -1350,6 +1350,22 @@ def test_one_line_composed_want_is_the_same_block(stage):
     assert f"note     46.1,14.6±2km → geo({cell})" in out
 
 
+def test_a_composed_want_takes_its_nonce_from_the_sessions_clock(stage, tmp_path, monkeypatch):
+    """Under a set clock the same line makes the same offer: a simple
+    offer's nonce is the session's clock and the count of the maker's
+    offers. A composed want took the wall clock, so a script's ids changed
+    with every run (the 2026-11 review's D1 F12)."""
+    line = ["want", *TICKET, "+", *RIDE, "60"]
+    first = stage.ok(*line).strip().splitlines()[-1]
+    monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / 'again'}")
+    again = Runner()
+    assert again.ok(*line).strip().splitlines()[-1] == first
+    assert again.session.book.get(first).nonce == NOW * 1000
+    # and the same line a second time is another offer, as for a simple one
+    second = again.ok(*line).strip().splitlines()[-1]
+    assert second != first and again.session.book.get(second).nonce == NOW * 1000 + 1
+
+
 def test_clearing_is_the_verb_and_clear_its_alias(loop):
     assert loop("clearing")[0] == 1 and loop("clear")[0] == 1
     assert "loop clearing" in loop.ok("help") and "loop clear " not in loop.ok("help")
