@@ -554,6 +554,11 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     as now. Today a set with a summed leg is refused or not, and states
     one surplus or another, by the unit a maker counts in: the test is
     that one maker's amounts times any factor change neither.
+- **Left open on Peter's word (2026-12-04): question 71**, a rectangle
+  half the circle wide in another maker's record. None of its options:
+  the next discussion is whether the exact check becomes one ontodag
+  query (the review has the notes under 71; question 72 is the same
+  seam). Questions 72 to 85 have not been put yet.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
   only a finalized beat fills an offer, so a backdated book fills

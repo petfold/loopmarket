@@ -989,3 +989,9 @@ what made it urgent: `examples/delivery.loop` states 104.08%, 77.78% or
 104.94% in each. Peter asked whether that is a bug. It is: the rounds
 start every potential at 1 and stop at n + 1, which is enough only where
 no leg sums its gives.
+
+Question 71, left open: Peter liked none of its options and asked why
+ontodag does not do all the matching. The answer as it stands today is
+under the question in the review, with what a single engine for the
+exact check would take. Questions 72 to 85 were not put. Peter then
+asked for everything decided to be built.
