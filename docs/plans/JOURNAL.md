@@ -880,3 +880,9 @@ offer whose window has not opened yet is listed as expired and is one
 to keep. The test's first two-maker loop did not clear: bruno asked 10
 for what he gave and would pay 8 for what he wanted, and the per-node
 check refuses a maker who loses on his own scale. 600 tests.
+
+The chain run on question 60's commit had one failure, in a test the
+commit does not touch: `test_seal_and_open_round_trip` tampered with a
+sealed record by writing `00` over the last byte of its ciphertext, and
+one ciphertext in 256 ends in `00` already (15 of 3000 seals when
+counted). It flips a bit of that byte now.

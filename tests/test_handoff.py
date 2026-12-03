@@ -27,8 +27,9 @@ def test_seal_and_open_round_trip():
     assert open_(record, KEY_B) == "Via Cavour 12, 4th floor"
     with pytest.raises(Exception):
         open_(record, KEY_A)                       # not the recipient
+    flipped = format(int(record["ct"][-2:], 16) ^ 1, "02x")    # not a fixed byte: one ciphertext in 256 ends in it
     with pytest.raises(Exception):
-        open_(dict(record, ct=record["ct"][:-2] + "00"), KEY_B)   # tampered
+        open_(dict(record, ct=record["ct"][:-2] + flipped), KEY_B)   # tampered
     assert seal("x", public_key_of(KEY_B)) != seal("x", public_key_of(KEY_B))
 
 
