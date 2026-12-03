@@ -173,6 +173,26 @@ def _text(value, what: str, *, empty: bool = True) -> str:
     return value
 
 
+#: The most characters one description may hold: the concepts of one
+#: thing in total, and likewise an acceptance's categories, a credential's
+#: or a required leg's category and a statement's (question 63). The
+#: catalogue compares the constraints of a description with each other, so
+#: a matching pass costs far more than in proportion to a description's
+#: length, and one well-formed record of a few kilobytes cost every
+#: reader's every pass a quarter of a minute. Within the bound the
+#: costliest thing found costs a pass 0.4 s; the longest the grammar
+#: makes is about 350 characters. Every reader refuses a record over it,
+#: so it is a protocol number: raised only by a release.
+MAX_DESCRIPTION = 512
+
+
+def _bounded(names, what: str) -> None:
+    """Refuse a description over `MAX_DESCRIPTION` characters in all."""
+    total = sum(len(name) for name in names)
+    if total > MAX_DESCRIPTION:
+        raise ValueError(f"{what}: {total} characters, and a description is at most {MAX_DESCRIPTION}")
+
+
 def _whole(value, what: str) -> int:
     """`value` if it is a whole number a 64-bit field holds (a unix
     second, a nonce): an `int`, never a bool, a float or its spelling."""
@@ -311,6 +331,7 @@ class Thing:
         if q(self.qty) <= 0:
             raise ValueError("Thing qty must be positive")
         object.__setattr__(self, "concepts", tuple(sorted(set(concepts))))
+        _bounded(self.concepts, "a thing's concepts")
         if self.step is None:
             object.__setattr__(self, "step", 0 if self.divisible else self.qty)
         elif self.divisible is not None and self.divisible != (q(self.step) != q(self.qty)):
@@ -431,6 +452,7 @@ class Acceptance:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "concepts", _names(self.concepts, "an accepted asset's category"))
+        _bounded(self.concepts, "an accepted asset's categories")
         _text(self.unit, "an accepted asset's unit")
         object.__setattr__(self, "price", q(self.price))
         if not self.concepts or self.price <= 0:
@@ -598,6 +620,7 @@ class Credential:
 
     def __post_init__(self) -> None:
         _text(self.category, "a credential's category")
+        _bounded((self.category,), "a credential's category")
         object.__setattr__(self, "kinds", _names(self.kinds, "a statement kind"))
         object.__setattr__(self, "roots", _names(self.roots, "a trust root"))
         object.__setattr__(self, "min_bond", q(self.min_bond))
@@ -633,6 +656,7 @@ class RequiredLeg:
 
     def __post_init__(self) -> None:
         _text(self.category, "a required leg's category")
+        _bounded((self.category,), "a required leg's category")
         if not self.category or not isinstance(self.accept, Accept):
             raise ValueError("a required leg names a category and an acceptance of its giver")
 
@@ -809,6 +833,7 @@ class Statement:
             raise ValueError(f"unknown statement record version: {self.v!r}")
         for name in ("subject", "category", "issuer", "kind", "paid_by", "evidence", "scheme", "issuance"):
             _text(getattr(self, name), f"a statement's {name}")
+        _bounded((self.category,), "a statement's category")
         if isinstance(self.path, (str, bytes)):
             raise ValueError("a statement's path is a sequence of keys")
         try:

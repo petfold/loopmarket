@@ -350,6 +350,10 @@ Things to notice:
   a want is filled at its own quantity or not at all.
 - **A thing is a conjunction of catalogue categories.** `produce local
   weekly` means all three at once, in any order (the record sorts them).
+  All of a thing's terms together are at most 512 characters, the place
+  and the time among them as the block shows them; a line over that is
+  refused with the count. A route with both ends and both times at full
+  precision is about 350.
 - **The grammar is ontodag's, plus two conventions.** A bare word is a
   category; `head(param)` is a term in ontodag's spelling (quote the
   parentheses in a shell); a bare number *first* is the quantity and a

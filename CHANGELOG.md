@@ -43,6 +43,24 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   change, so until then this is held by matching, the clearing and
   every reader's re-check, and a challenger cannot convict it.
 
+- **A description is at most 512 characters** (the 2026-11 review's
+  R1-3; question 63, decided by Peter 2026-12-03). The catalogue compares
+  the constraints of a description with each other, so the cost of a
+  matching pass grows much faster than the description: one well-formed
+  give whose concept was `about(count(1) … count(400))`, 4.6 kB, added
+  15 s to every reader's every pass, and 1600 catalogue words as
+  separate concepts as much. Now the concepts of one thing total at most
+  512 characters (`schema.MAX_DESCRIPTION`), and so do the other
+  descriptions the catalogue compares: an acceptance's categories, a
+  bond's asset, a credential's or a required leg's category, a
+  statement's. `Thing` and the other constructors raise `ValueError`
+  over it, a record holding one is not read (the fold rejects it as
+  unreadable), and `loop give` and `want` refuse the line with the
+  count. The longest thing the grammar makes, a route with both ends and
+  both times at full precision, is about 350 characters. **An offer
+  already posted over the bound is no longer read by anyone.** No record
+  version changes.
+
 - **What an escrow holds counts only for a bond that names it** (the
   second piece of question 68, decided by Peter 2026-12-04). A reader
   with an escrow set asks it by offer id, and `LoopEscrow` keeps a

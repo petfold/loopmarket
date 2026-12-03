@@ -147,6 +147,13 @@ that reaches one node on two paths (`federation.node_met_twice`), before
 reading a record of it, so each record a reader reads cost its writer a
 blob of its own. No cap on a book's records was set: a flooder who pays
 per record is this entry's case as before.)*
+*(2026-12-04, question 63: nor did it hold for a matching pass. The
+catalogue compares the constraints of one description with each other,
+so a single well-formed give of 4.6 kB cost every reader's every pass
+15 s. A description is now at most 512 characters, at the constructors
+and so where a record is read (`schema.MAX_DESCRIPTION`); the costliest
+thing found within it costs a pass 0.4 s, about 400 honest gives.
+Bringing that cost down is ontodag's piece.)*
 
 **Residual.** Pollution of anything not settlement-weighted; the
 announcement layer is floored only by sub-cent registry events and GSOC

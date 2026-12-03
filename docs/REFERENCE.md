@@ -91,11 +91,24 @@ matching rule: within `available` (the whole quantity when not given), not below
 (nothing, below the floor, or under one step). Raises
 `ValueError` on empty concepts, a concept or unit that is not text or
 holds a control character (a tab, a newline, an escape, a line
-separator), non-positive qty, a step or floor outside
+separator), concepts that total more than `MAX_DESCRIPTION` characters
+(512, below), non-positive qty, a step or floor outside
 `[0, qty]`, a floor off the step, or `divisible` disagreeing with `step`.
 `.to_record(v)`: v1–v3 `{"concepts","qty","unit","divisible"}` with the
 numbers as stored; v4 `{"concepts","qty","unit","step","min"}` with `rat`
 strings.
+
+`schema.MAX_DESCRIPTION = 512` is the most characters one description
+may hold: the concepts of one thing in total (each part of a `Parts` is
+a thing, and so is a bond's asset), and likewise an `Acceptance`'s
+categories, a `Credential`'s or a `RequiredLeg`'s category and a
+`Statement`'s. The catalogue compares a description's constraints with
+each other, so the cost of a matching pass grows much faster than the
+description, and one well-formed record of a few kilobytes cost every
+reader's every pass a quarter of a minute (the 2026-11 review's question
+63). The constructors refuse a longer one with `ValueError`, and so a
+record that holds one is not read. A protocol number: every reader
+shares it, and a release raises it.
 
 ### `Parts(parts: tuple[Thing, ...])`
 Frozen. A composed want: at least two things wanted together, all or
@@ -187,7 +200,7 @@ quantity, and a floor are v4 forms.
 | `.composed` / `.parts` | a want of several parts; the things this offer is about — one for a give or a simple want, several for a composed want |
 | `.amount` / `.unit_price` | the price of the lot, exact; scale units per thing-unit, exact (`Fraction`; not for a composed want) |
 | `.to_record()` | dict, **in the offer's native version** (a v1 offer re-encodes as v1 — version is identity, U2) |
-| `Offer.from_record(rec)` | classmethod; dispatches on `rec["v"]`; the one way a v1 or v2 offer is made. **Raises `ValueError`, and nothing else, for every record it does not read**: an unknown version, a missing field, a field of another type than the code reads it as (text for the names, whole numbers within 64 bits for the nonce and the times, `exact` numbers from v4, JSON numbers before), a name with a control character, and a record that is not the canonical bytes of the offer it reads as (a field left out for its default, a key the version does not define, a number or a list spelled another way). What it returns re-encodes to `rec` byte for byte, so a book never holds under `offer/<id>` bytes that do not hash to `<id>` |
+| `Offer.from_record(rec)` | classmethod; dispatches on `rec["v"]`; the one way a v1 or v2 offer is made. **Raises `ValueError`, and nothing else, for every record it does not read**: an unknown version, a missing field, a field of another type than the code reads it as (text for the names, whole numbers within 64 bits for the nonce and the times, `exact` numbers from v4, JSON numbers before), a name with a control character, a description over `MAX_DESCRIPTION` characters (a thing's concepts in total, an acceptance's categories, a credential's or a required leg's category), and a record that is not the canonical bytes of the offer it reads as (a field left out for its default, a key the version does not define, a number or a list spelled another way). What it returns re-encodes to `rec` byte for byte, so a book never holds under `offer/<id>` bytes that do not hash to `<id>` |
 | `.canonical_bytes()` | recordstore canonical JSON of `to_record()` |
 | `.offer_id` | SHA-256 hex of `canonical_bytes()` — the content address |
 

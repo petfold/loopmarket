@@ -288,6 +288,51 @@ def test_a_name_holds_no_control_character():
     assert Thing(("transport(from(a) to(b))", "zürich", "東京")).concepts       # spaces and letters are names
 
 
+def test_a_description_is_at_most_512_characters():
+    """Question 63 (the 2026-11 review's R1-3; Peter, 2026-12-03). The
+    catalogue compares the constraints of a description with each other,
+    so one well-formed give whose concept was `about(count(1) …
+    count(400))`, 4.6 kB, cost every reader's every matching pass a
+    quarter of a minute, and 1600 words as separate concepts as much. The
+    concepts of one thing total at most 512 characters, where a thing is
+    made and where a record is read; and so do the other descriptions the
+    catalogue compares: an acceptance's categories, a bond's asset, a
+    credential's and a required leg's category, a statement's."""
+    from loopmarket import schema
+    from loopmarket.schema import Accept, Acceptance, Bond, Credential, Parts, RequiredLeg, Statement
+    valid = dict(valid=TimeWindow(0, 2_000_000_000))
+    long = "about(" + " ".join(f"count({i})" for i in range(1, 401)) + ")"        # the finding's concept
+    words = tuple(f"word{i:04}" for i in range(65))                                # 65 × 8 = 520
+    fits = ("x" * 500, "y" * 12)                                                   # 512 exactly
+    assert Thing(fits).concepts == fits and Thing(words[:64])
+    assert Thing(("y" * 12,) * 3 + ("x" * 500,)).concepts == fits                  # a set: each concept once
+    for concepts in ((long,), words, ("x" * 501, "y" * 12), ("é" * 513,)):
+        with pytest.raises(ValueError, match="at most 512"):
+            Thing(concepts)
+    with pytest.raises(ValueError, match="at most 512"):
+        Parts((Thing(("apple",)), Thing((long,))))
+    for make in (lambda: Acceptance(words, "EUR", 1), lambda: Bond(Thing(words, 1, "EUR"), 1, "0xE"),
+                 lambda: Credential(long, ("attested",)), lambda: RequiredLeg(long, Accept(keys=("0xa",))),
+                 lambda: Statement(subject="0xa", category=long, issuer="0xb", kind="attested", as_of=1, until=2,
+                                   evidence="ee" * 32, path=("0xb",), paid_by="subject")):
+        with pytest.raises(ValueError, match="at most 512"):
+            make()
+    assert Acceptance(words[:64], "EUR", 1) and Credential("x" * 512, ("attested",))
+    # read from a record: refused like a wrong type, in a give, a want's part and a requirement
+    plain = give("mallory", Thing(("apple",), 3, "kg", step=0), 10, nonce=1, **valid).to_record()
+    parts = want("mallory", Parts((Thing(("apple",)), Thing(("pear",)))), 10, nonce=1, **valid).to_record()
+    v5 = _v5_record(**valid)
+    for record, path, value in ((plain, ("gives", "concepts"), [long]), (plain, ("gives", "concepts"), sorted(words)),
+                                (parts, ("wants", "parts", 1, "concepts"), [long]),
+                                (v5, ("requires", "accepts"), [[[long], "EUR", "1"]]),
+                                (v5, ("bond", "asset", "concepts"), [long])):
+        assert Offer.from_record(record)
+        with pytest.raises(ValueError, match="at most 512"):
+            Offer.from_record(_with(record, path, value))
+    assert Offer.from_record(_with(plain, ("gives", "concepts"), sorted(fits)))
+    assert schema.MAX_DESCRIPTION == 512
+
+
 def test_no_mutated_record_escapes_the_admission_errors(golden):
     """The fold rejects a single record when reading it raises ValueError,
     KeyError, TypeError or AttributeError; anything else rejects the whole

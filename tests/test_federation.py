@@ -912,3 +912,29 @@ def test_garbage_in_a_clearing_book_stops_no_reader_either():
         folded = OfferRegistry(RecordStore.at(manifest.book_root, blobs))
         assert len(list(folded.offers(now=NOW, include_filled=True))) == 6, trial
         _use(folded)
+
+
+def test_an_offer_whose_description_is_over_the_bound_is_in_no_readers_fold():
+    """Question 63 at the fold (the 2026-11 review's R1-3). Mallory's book
+    holds a good offer and a well-formed one, under its own id, whose one
+    concept is `about(count(1) … count(400))`: it folded, and every
+    reader's every matching pass then took a quarter of a minute longer.
+    It is one rejected record, and the rest folds."""
+    import hashlib
+
+    from loopmarket.schema import _canonical_bytes
+    blobs = MemoryBytesStore()
+    books = _maker_books(blobs)
+    good = give("mallory", Thing(("bicycle-repair",), unit="course"), 70, nonce=50, **W)
+    record = good.to_record()
+    record["gives"]["concepts"] = ["about(" + " ".join(f"count({i})" for i in range(1, 401)) + ")"]
+    assert len(record["gives"]["concepts"][0]) > 512
+    oid = hashlib.sha256(_canonical_bytes(record)).hexdigest()
+    mallory = OfferRegistry(RecordStore(blobs))
+    mallory.publish(good)
+    mallory.store.put(f"offer/{oid}", record)
+    mallory.commit()
+    books["mallory"] = mallory
+    m = _aggregator(blobs, "agg", books, ["amara", "bruno", "chen", "mallory"]).fold()
+    assert _rejections(m, blobs) == {f"mallory/offer/{oid}": "unreadable offer record"}
+    assert len(list(_open(m, blobs).offers(now=NOW))) == 7

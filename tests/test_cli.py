@@ -3543,3 +3543,20 @@ def test_a_reader_counts_what_its_escrow_holds_only_for_a_bond_that_names_it(loo
     monkeypatch.setattr(cli.clients, "_escrow_client", lambda session: Escrow())
     listed = Runner().ok("matches")
     assert "bruno gives apple" in listed and "chen gives" not in listed
+
+
+def test_a_line_whose_thing_is_over_the_bound_is_refused_with_the_number(env, tmp_path, monkeypatch):
+    """Question 63 at the prompt: the concepts of one thing total at most
+    512 characters, and `give` and `want` say so instead of publishing a
+    record no reader would take."""
+    od = tmp_path / "town.od"
+    _od_with_prelude(od, [("apple", [])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(od))
+    long = "about(" + " ".join(f"count({i})" for i in range(1, 80)) + ")"
+    assert len(long) > 512
+    run = Runner()
+    for verb in ("give", "want"):
+        code, out, err = run(verb, "apple", long, "5")
+        assert code == 1 and "a thing's concepts: " in err and "at most 512" in err, err
+    assert list(run.session.book.offers()) == []
+    run.ok("give", "apple", "about(" + " ".join(f"count({i})" for i in range(1, 9)) + ")", "5")

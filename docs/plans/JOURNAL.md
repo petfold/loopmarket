@@ -1027,3 +1027,13 @@ there and the address comes to them in `Reads.escrow` and the gate's
 the command line and anyone using them need say nothing more. Tests
 that pass a plain mapping or lambda as the holdings still pass: with no
 address known the old reading stands.
+
+Question 63, built: `schema.MAX_DESCRIPTION`, 512 characters for the
+concepts of one thing. Measured before writing it whether the thing is
+the only door: an acceptance's categories are compared by the same
+`satisfies`, and a want with one acceptance of 4.3 kB cost a pass 12.9 s
+(0.21 s at 1 kB). So the same number is on an acceptance's categories
+and on the single categories of a credential, a required leg and a
+statement. The first tests failed on the old code only because the
+constant was missing; they were reordered so that the old code fails on
+the behaviour (a long record that folds, a line that publishes).

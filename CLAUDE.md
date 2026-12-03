@@ -103,7 +103,8 @@ documents and enter here only when their enforcing code and tests land.
   change. `from_record` reads a record only if it is the canonical bytes
   of the offer it reads as, every field of its type, and raises
   `ValueError` otherwise (2026-11-27): a book holds under `offer/<id>`
-  only bytes that hash to `<id>`. v1 and v2 offers are read only: no constructor makes one and no
+  only bytes that hash to `<id>`. A description over 512 characters is
+  not read either (question 63). v1 and v2 offers are read only: no constructor makes one and no
   check matches one (review item 12). A loop record's version says how
   its potentials and surplus were reckoned (3: exactly; 1 and 2: by the
   rounds), and a reader re-derives each by its own. The golden corpus pins the bytes of
@@ -524,9 +525,6 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
 - **Decided as it stands (nothing to build):** *66*, a loop holds at
   most one option per underlying, and two holders clear in two loops.
 - **Decided, not built yet:**
-  - *63*: the concepts of one thing total at most 512 characters, held
-    where a thing is made and where a record is read; ontodag's cost of
-    comparing constraints is its own piece there.
   - *64*: the fold does not weigh the escrow's holdings (one fold for
     every reader). To build: the documents say what happens to a deposit
     declared and not paid in, with a chain and without; `watch` and
@@ -546,6 +544,15 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     that recorded the loop and "since the loop cleared" is that beat's
     time (`watch`, `countersign`); without one they stay the book's
     word, as question 54 left the date.
+- **Question 63, decided 2026-12-03 and built 2026-12-04: a description
+  is at most 512 characters** (`schema.MAX_DESCRIPTION`): the concepts
+  of one thing in total, and by the same rule an acceptance's
+  categories, a credential's, a required leg's and a statement's
+  category, which the catalogue compares the same way (found while
+  building; an acceptance of 4.3 kB cost a pass 13 s). Held by the
+  constructors, so a record over it is not read. A protocol number: a
+  release raises it. ontodag's cost of comparing constraints is its own
+  piece there, not designed.
 - **Question 68, decided and built 2026-12-04: `requires.escrows`
   names the escrows a maker accepts, by address.** A deposit meets the
   list only if its `escrow` is one of them, case apart
