@@ -78,7 +78,7 @@ install by hand.
 
 ```bash
 pip install -e ".[test]"              # (--break-system-packages or a venv)
-python3 -m pytest tests/ -v           # 579 tests (those that need the sig, chain or evm extra, or a live Bee node, are skipped without it)
+python3 -m pytest tests/ -v           # 580 tests (those that need the sig, chain or evm extra, or a live Bee node, are skipped without it)
 LOOP_HOME=$(mktemp -d) loop --catalogue examples/triangle.od < examples/triangle.loop   # P0 as a script
 PYTHONPATH=src python3 examples/demo_triangle.py     # the same, through the API
 PYTHONPATH=src python3 examples/demo_federation.py   # P1: books, fold, forgery, follower
@@ -183,7 +183,9 @@ checked sequence (each keeps every earlier revocation: recordstore 0.21.0's
 extension proofs) — an offer can be held for someone by an **option**
 (`loop option`, `exercise`, `holds`), one particular thing is named by
 **`item(h)`** with one open claim per maker, and cover and inspections
-compose with the thing as argument-only operators; the escrow releases a
+compose with the thing as argument-only operators (each under a
+catalogue that declares the head: `examples/triangle.od` does, the
+default catalogue of `loop setup` not yet); the escrow releases a
 held reservation only by a ruling or both parties (redeployed on Gnosis
 the same day), and the clearing contracts verify holds, item claims and
 statements on chain (`StatementVerifier` beside the leg verifier,

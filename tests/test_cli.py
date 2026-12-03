@@ -2949,6 +2949,31 @@ def test_set_takes_nothing_that_every_later_offer_refuses(loop, monkeypatch):
     assert "v4" in run.ok("want", "apple", "home", "6")
 
 
+def test_an_asset_the_catalogue_lacks_is_said_at_set_and_the_advice_names_the_catalogue(loop):
+    """The guide's `set default_asset 'xdai xDAI 1'` went through without
+    a word where the catalogue has no `xdai` (the default one has none),
+    and from then on every give and want was refused with advice that
+    failed or forked: `odag put xdai money` writes to odag's own store,
+    and nothing said that the word put into loop's catalogue makes it
+    another catalogue (the 2026-11 review's D1 F02)."""
+    run = loop
+    code, out, err = run("set", "default_asset", "doge DOGE 1")
+    assert code == 0 and err.startswith("note: doge is not in the catalogue: an offer that takes this default_asset")
+    code, out, err = run("set", "default_asset", "xdai xDAI 1")
+    assert code == 0 and err == ""
+    for key, value in (("require_accepts", "btc sat 1/2000; doge DOGE 1"), ("bond", "5DOGE doge 5"),
+                       ("require_credentials", "dentist-licensed attested")):
+        code, out, err = run("set", key, value)
+        assert code == 0 and err.count("is not in the catalogue") == 1, (key, err)
+        run.ok("set", key, "")
+    run.ok("set", "bond", "5")
+    run.ok("set", "default_asset", "doge DOGE 1")
+    code, out, err = run("give", "apple", "home", "5")
+    assert code == 1 and "asset category 'doge' is not in the catalogue" in err
+    assert "odag put doge money" not in err
+    assert f"`odag -f {os.environ['LOOP_CATALOGUE']} put doge PARENT` adds it to your catalogue alone" in err
+
+
 def test_a_setting_from_the_environment_is_read_by_the_same_rule(loop, monkeypatch):
     """What `set` refuses arrived unchecked by a flag or the environment
     (the review's R5b-22): an oracle no clearing accepts went into an

@@ -690,6 +690,16 @@ $ loop set bond 5                    # every give I publish is backed by 5 on my
 $ loop give vegetable-box farm 50    # → "bond 5xDAI xdai worth 5 …  requires point 20 …  v5"
 ```
 
+The asset's category is a word of the catalogue, like any other, and the
+tutorial's `market.od` has no `xdai` yet: `odag -f market.od put money`
+and `odag -f market.od put xdai money` add it (a deposit of `xdai` then
+meets an acceptance of `xdai` or of `money`). The default catalogue of
+§1.1 has `money` and `currency` and no `xdai`, and a word added to it
+makes it another catalogue, which nobody else pins: name the asset by a
+word it has there (`loop set default_asset 'money xDAI 1'`). `set` says
+when a category is not in the catalogue, and an offer that would carry
+it is refused.
+
 A give whose deposit does not cover a wanter's point *at her price for
 that asset* is never matched with her — fail closed, like vocabulary —
 and the clearing contract checks the same declaration. Nothing is
@@ -839,7 +849,29 @@ An **option** is a give of the right to take one of your offers later, at
 the price that offer already names (the v6 record, released in
 0.13.0; `docs/plans/options-and-cover.md`). You write it
 on your own open offer; the premium is what the option itself costs, on
-your scale (here in a catalogue with `flat` and a `rome` place):
+your scale (here in a catalogue with `flat`, a `rome` place and the
+`option` head).
+
+**The heads these sections use.** `option(...)`, `item(...)` (§7.4), an
+operator such as `transport(...)` (§9) and cover, `insure(...)`, are each
+a head the catalogue declares. `examples/triangle.od` declares them all,
+with the reasons, and the tutorial's `market.od` needs the same lines
+before the examples run:
+
+```console
+$ odag -f market.od put flat
+$ odag -f market.od put option graph-dimension          # §7.3
+$ odag -f market.od put item prefix-dimension           # §7.4
+```
+
+An operator needs its roles as well (`from` and `to`, `depart` and
+`arrive`); `examples/triangle.od` has those lines too.
+
+The default catalogue of §1.1 declares none of them: there `option`,
+`item` and `transport` are everyday words of its own, so under it these
+terms cannot be written yet, and `loop option` refuses and says why. How
+the heads reach the catalogue everyone shares is not settled.
+
 
 ```console
 $ loop give flat rome 900                  # the offer: a flat, one and indivisible, at 900

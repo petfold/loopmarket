@@ -185,6 +185,18 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **An asset the catalogue lacks is said when it is set** (the 2026-11
+  review's D1 F02). The guide's `set default_asset 'xdai xDAI 1'` went
+  through without a word where the catalogue has no `xdai` (the default
+  one has none), and every give and want after it was refused with the
+  advice `odag put xdai money`, which writes to odag's own store. `set`
+  notes a category the catalogue lacks, in `default_asset`, `bond`,
+  `require_accepts` and `require_credentials`; the refusal names the
+  catalogue loop reads and says what a word added to it does to its
+  root. The guide says which lines the tutorial's catalogue needs for
+  guarantees, options and items, and that the default catalogue has
+  `money` and no `xdai`, and none of the option, item and operator
+  heads (D1 F03).
 - **`loop status` says what the other commands say** (the 2026-11
   review's D1 F19). It printed `maker = (unset)` where the identity in
   force was the key's address, and counted the catalogue's root among

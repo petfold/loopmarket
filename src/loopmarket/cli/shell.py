@@ -25,7 +25,8 @@ from .claims import (cmd_answer, cmd_arbitrators, cmd_cases, cmd_claim, cmd_cont
 from .deposits import _escrow_act, cmd_collect, cmd_deposit, cmd_reservations
 from .drafts import cmd_discard, cmd_draft, cmd_drafts
 from .entry import cmd_exercise, cmd_give, cmd_offer, cmd_option, cmd_place, cmd_want, cmd_withdraw
-from .guarantees import check_guarantee
+from .grammar import _unknown_hint
+from .guarantees import check_guarantee, unknown_categories
 from .options import _premium_rule, _window_rule, cmd_holds
 from .registers import cmd_cred, cmd_register
 from .settings import (_ERR, _OUT, _OVERRIDES, _SETTINGS, _book_spec, _configured, _contract, _err, _kept, _out,
@@ -110,6 +111,14 @@ def cmd_set(args, session, out):
                 raise ValueError(f"{spec.strip()}: a book is rs:PATH or "
                                  f"swarm:TOPIC[@OWNER]")
     value, note = _kept(args.key, value), ""
+    if args.key in ("default_asset", "require_accepts", "bond", "require_credentials") and value:
+        try:
+            ontology = session.catalogue
+        except Exception:                      # noqa: BLE001 — a catalogue that cannot be read now: the offer says
+            ontology = None
+        for name in (unknown_categories(args.key, value, ontology) if ontology is not None else ()):
+            print(f"note: {name} is not in the catalogue: an offer that takes this {args.key} is refused "
+                  f"until it names a category that is there; {_unknown_hint(name, ontology.dag)}", file=_err())
     if args.key == "catalogue" and value:
         path = value[3:] if value.startswith("rs:") else "" if value.startswith("swarm:") else value
         if path and not os.path.exists(path):

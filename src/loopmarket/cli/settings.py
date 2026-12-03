@@ -84,7 +84,8 @@ _SETTINGS = {
         "LOOP_DEFAULT_ASSET", "", "--default-asset 'CATEGORY UNIT PRICE'",
         "the asset a bare-number `bond` deposits and a `require_point` with "
         "no `require_accepts` accepts, with MY price per unit on my scale — "
-        "e.g. `xdai xDAI 1.2` for the chain's gas token. No default "
+        "e.g. `xdai xDAI 1.2` for the chain's gas token; the category is a "
+        "word of the catalogue, and `set` says when it is not. No default "
         "(2026-09-29, Peter): the price is my own judgement, so a bare amount "
         "that needs it is refused until I state it; the record names the asset "
         "explicitly, and the protocol names none"),

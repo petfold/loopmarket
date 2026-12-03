@@ -13,7 +13,7 @@ import dataclasses
 import shlex
 
 from ..schema import GIVE, WANT, q
-from .grammar import parse_offer_tokens
+from .grammar import _unknown_hint, parse_offer_tokens
 from .settings import _configured, _contract
 from .spellings import _calendar_span, _seconds_or_zero, duration_s
 
@@ -303,13 +303,35 @@ def _check_asset_categories(offer, ontology) -> None:
             names += list(acc.concepts)
     for name in names:
         if name not in ontology.dag.nodes:
-            raise ValueError(f"asset category {name!r} is not in the catalogue: add it "
-                             f"(e.g. `odag put {name} money`), or set default_asset / require_accepts")
+            raise ValueError(f"asset category {name!r} is not in the catalogue, so no acceptance could "
+                             f"meet it: name the asset by a category that is there, in default_asset, "
+                             f"bond or require_accepts; {_unknown_hint(name, ontology.dag)}")
     for entry in (offer.requires.counterparty if offer.requires is not None else ()):
         # a statement answers it by a category below this one: none is below a word the catalogue lacks
         if entry.category not in ontology.dag.nodes:
             raise ValueError(f"credential category {entry.category!r} is not in the catalogue, so no "
-                             f"statement could answer it: add it, or change require_credentials")
+                             f"statement could answer it: change require_credentials; "
+                             f"{_unknown_hint(entry.category, ontology.dag)}")
+
+
+def unknown_categories(key: str, value: str, ontology) -> list[str]:
+    """The categories a guarantee setting names that the catalogue lacks:
+    an asset's, a required credential's. `set` takes the value, since the
+    catalogue in force at the next offer may be another, and says it: an
+    offer that takes the setting is refused until the word is there."""
+    if not value:
+        return []
+    if key == "default_asset":
+        named = list(_default_asset(value)[0])
+    elif key == "require_accepts":
+        named = [c for acc in _accepts(value) for c in acc.concepts]
+    elif key == "bond":
+        named = list(_deposit(value)[1].concepts) if _deposit(value)[1] is not None else []
+    elif key == "require_credentials":
+        named = [entry.category for entry in _credential_requirements(value)]
+    else:
+        return []
+    return [name for name in dict.fromkeys(named) if name not in ontology.dag.nodes]
 
 
 def _handover_lead(concepts, now: int) -> int | None:
