@@ -5,6 +5,7 @@ and the node's key is a throwaway keystore made in the test."""
 import io
 import json
 import os
+import re
 
 import pytest
 
@@ -59,6 +60,43 @@ def test_without_a_node_the_defaults_make_a_demo_ready_for_offers(fresh, monkeyp
     run = Runner()
     assert "give     apple" in run.ok("give", "apple", "5")      # ready for offers
     assert "give     piano-lesson" in run.ok("give", "piano-lesson", "100")
+
+
+def test_a_triangle_clears_in_the_default_catalogues_own_words(fresh, monkeypatch):
+    """Every other test types its offers under a catalogue of a dozen
+    words made for it. What a person has after `loop setup` is the default
+    one, some five thousand words nobody chose for a test, and the 2026-11
+    review found defects that show only there (R5a F1, F3). So the
+    triangle once in its words, places typed as a newcomer types them:
+    three makers, one loop, cleared, every offer under the root the setup
+    built."""
+    monkeypatch.setattr(setup, "node_status", lambda api: None)
+    chosen = setup.run_setup(io.StringIO(), defaults=True)
+    monkeypatch.setenv("LOOP_NOW", "2026-09-12T00:00:00Z")
+    run = Runner()
+    code, out, err = run.batch("""
+set confirm off
+place amara_flat 46.05,14.50+-5km
+place bruno_farm 46.10,14.55+-15km
+place chen_shop 46.06,14.51+-3km
+set maker amara
+give lesson amara_flat 100
+want fruit amara_flat 104
+set maker bruno
+give apple bruno_farm 50
+want repair bruno_farm 52
+set maker chen
+give repair chen_shop 80
+want teaching chen_shop 83
+loops
+clearing
+""")
+    assert code == 0, err
+    assert err.count("\n") == 1 and "adopted ontodag's prelude" in err     # the one note, of the first place
+    assert re.search(r"cleared [0-9a-f]{16}", out), out
+    assert out.count(f"pins     catalogue {chosen['catalogue_root'][:16]}") == 6
+    assert run.ok("offers") == ""                       # nothing is left open
+    assert run.ok("mine").count("\tfilled\n") == 2      # chen's two
 
 
 def test_the_default_catalogue_is_the_same_everywhere(tmp_path):

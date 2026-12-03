@@ -758,3 +758,60 @@ R5b-20 is fixed the same day: after a command that did not succeed the
 session reads its book again from the store, and the fixture of
 `tests/test_hostile_records.py` hands out the session's book as it is
 now instead of the object it had when the loop cleared.
+
+## 2026-12-03 (later): the review's §4 is down to the questions
+
+Peter: "Now we are below the usage limit, so continue." Every finding of
+`REVIEW_2026-11.md` §4 that needed no decision is fixed now, each with a
+test that failed before it; what is left waits on questions 58 to 85, or
+on Peter's word (PKG-1: 0.18.1 was never tagged).
+
+- **The command line** (R5b-20 to R5b-25, R5a F14 to F19): what a failed
+  command staged is not published by the next one; `handoff ID TEXT` says
+  when the handoff is already sealed; a setting is read by one rule,
+  whoever set it; a book that is only read is never created; `install.sh`
+  does nothing when its download is cut short; a guarantee that is set
+  and not applied is a note; a line with two places that share nothing,
+  and a spelling that made another offer, are refused; a draft is offered
+  as its line would be.
+- **The newcomer's findings** (D1 F01 to F19): the suite runs after
+  `pip install -e ".[test]"` and is collected with no optional package
+  (B1 says so now); `matches` asks the solver `loops` asks
+  (`SolverAgent.matches`); a composed want has the same id on every run;
+  `help` prints each setting under its name and flag; `set catalogue
+  market.od` names one file from every directory; `status` says what the
+  other commands say; an asset the catalogue lacks is said when it is
+  set.
+- **The documents** (§4.5): the guide's tutorial was run again under
+  registry 6.0 and every id in §2 to §7 is that run's; the reference's
+  signature headings are the code's; ROADMAP, ARCHITECTURE, CLAUDE.md's
+  map and the plans' status lines say what stands.
+- **Guards that came of it**: `tests/test_reference.py` (signature
+  headings and §17 against the code), and in `tests/test_docs.py` the
+  guide's first offer against what `loop` prints, README's index of plans
+  against `docs/plans/`, CLAUDE.md's map against the modules. The
+  triangle is typed once in the default catalogue's own words
+  (`tests/test_setup.py`). 586 tests.
+- **Questions 77 to 85** were written where a fix stopped at a decision
+  (the review's §3b): replacing a place, what `setup --defaults` may
+  send, withdrawing a held offer, the install script's pin, the case of
+  a category, the word for the chain's coin, how option, item and
+  operator heads reach the shared catalogue, whether the setup asks
+  where you are.
+
+Two things about the work itself. CI was red on two pushes of the
+morning for a reason the laptop could not show: GitHub's runner has an
+`odag` on its PATH (pip installs ontodag's), and the install tests'
+stand-in machine inherited it; the fixture now builds its PATH without
+any directory that holds one. And a pipe into `tail` hid pytest's exit
+code once, so a commit went through behind a line that said "1 failed":
+the failure was the README-count guard run on a subset of the files
+under `CI=1`, not a defect, but the gate is now pytest's own exit code
+(`set -o pipefail`) on the whole suite.
+
+Not done: the contracts' findings (R4) are still their reviewer's own
+reproduction on an interpreter written that night; PyPI's 0.18.0 installs
+with ontodag 0.35.1, which its `ontodag>=0.34.0` allows, so a fresh
+installation builds the default catalogue of ontodag 0.35 and not that of
+the 0.34 it was released with (the bound `<0.36.0` is in the repository,
+unreleased; a release is Peter's word).

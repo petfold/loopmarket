@@ -504,8 +504,9 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   checking catalogue's root (`matching.catalogue_fault`), as the
   contract does; `offers` and `mine` mark such an offer `open, another
   catalogue` and `show` says why. No `repost` command yet.
-- **The findings of §4, fixed on 2026-11-27**, each with a test that
-  failed before it (the tables name them; the journal has the night):
+- **The findings of §4 are fixed** (2026-11-27 and 2026-12-03) but for
+  those that wait on a question, each with a test that failed before it
+  (the tables name them; the journal has both sessions):
   - *admission*: an offer or statement record is read only if well typed
     and canonical (`Offer.from_record`, `Statement.from_record`,
     `schema.exact`; they raise only `ValueError`); an announcement that
@@ -530,7 +531,17 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     keep exact prices and state files are written whole; no listing or
     error prints a key or an RPC URL; `finalize` can be run again; `watch`
     reads every loop of an offer and, under a chain, only what a beat
-    recorded; three `setup` defects.
+    recorded; three `setup` defects. What a failed command staged is not
+    published by the next one; a setting is read by one rule, whoever set
+    it, and one that is set and not applied is a note; a book that is
+    only read is never created; a spelling that made another offer, and
+    a line with two places that share nothing, are refused; `matches`
+    asks the solver `loops` asks; a composed want has the same id on
+    every run of a script.
+  - *the documents* (§4.5): the guide's tutorial is of this software,
+    the reference's signatures are the code's, and ROADMAP, ARCHITECTURE
+    and the plans' status lines say what stands; the guards are under
+    "Running tests".
 - **The page's findings (§4.4), fixed on 2026-11-27** but for BR-4
   (question 62) and BR-7 (question 76): a book that does not read is
   left out of the page's fold; a change to the maker's book is taken
@@ -540,14 +551,17 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   path on Freedom's stand-in with the writes kept in memory, so it needs
   no postage; it was run in Chromium in both bridges. The published page
   is unchanged until its next feed update.
-- **Still open in §4**: what waits on questions 58 to 85, and the
-  documents (§4.5).
+- **Still open in §4**: what waits on questions 58 to 85, and PKG-1
+  (0.18.1 is the version everywhere and was never tagged: a release is
+  Peter's word).
 - **The contracts' findings are not in the repository** (it is public
   and they are deployed). They are on Peter's laptop,
   `~/claude-night-2026-11-13/reports/`, with every reviewer's full
   report and scripts; they need confirming on eth-tester.
-- Apart from those fixes and two open findings (R3-2, R3-5), the
-  findings were reproduced by their reviewer and not re-run since.
+- A fixed finding was reproduced by its test, which failed on the code
+  before. A finding that waits on a question, and each of the
+  contracts', is its reviewer's own reproduction unless its question
+  says it was run again.
 
 ## Conventions
 
