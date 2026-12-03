@@ -23,6 +23,31 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Changed
 
+- **A loop clears, and states the same surplus, in whatever unit a maker
+  counts** (the 2026-11 review's R2-15; question 70, decided by Peter
+  2026-12-04). A maker's scale is its own unit of account, so multiplying
+  all of one maker's amounts changes no trade. The potentials were found
+  by raising whoever is short for one round per maker and one more,
+  every maker starting at 1, and a set still rising then was refused.
+  Where a leg sums its gives (a composed leg, an aggregated one, a want
+  of parts) the least potentials can be a limit those rounds approach
+  for ever, and whether they do depended on the units:
+  `examples/delivery.loop` stated 104.08% as written, 77.78% with the
+  grocer's amounts times 11/10, 10.80% with them times 3/2, and was
+  refused with them doubled. It bears 104.94% in each. Now the limit is
+  solved for exactly (`Circulation.potentials`), and the surplus is the
+  bisection on that test. Nothing unsafe cleared before: where the
+  rounds settled the potentials were right and the surplus erred low.
+  **Loop record v3** states the exact potentials and surplus; a clearing
+  writes it, and `register_roots` no longer decides the version. Records
+  of versions 1 and 2 are re-derived by the rounds as before
+  (`potentials_by_rounds`, `surplus_by_rounds`,
+  `LoopProposal.to_record(by_rounds=True)`), so every clearing book and
+  the golden corpus keep re-deriving; the corpus gains two v3 records. A
+  composed loop found by this release states a surplus that an older
+  `loop` re-derives differently: readers of clearing books move with the
+  release. The contracts hold no surplus and check the posted potentials
+  leg by leg, so they are untouched.
 - **A batch stops at the first line that fails** (the 2026-11 review's
   R5b-17; question 61, decided by Peter 2026-12-03). `loop < script` ran
   every line and exited with its last command's code, so a refused

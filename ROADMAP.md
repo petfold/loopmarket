@@ -144,7 +144,10 @@ names its predecessors, so a cleared offer never clears again.
       2026-09-14: receipts arrive with sealed offers). The equal
       log-surplus *split* of [P2-clearing-pricing](docs/plans/P2-clearing-pricing.md)
       §2 is not the rule in force: fills clear at the wants' own
-      quantities and the potentials are the least feasible ones.
+      quantities and the potentials are the least feasible ones. Since
+      loop record v3 they are found exactly where a leg sums its gives,
+      so a loop clears, and states one surplus, in whatever unit a maker
+      counts (the 2026-11 review's question 70).
 - [x] **The contracts** (DONE 2026-09-15, 0.10.0; decided with Peter the
       same day: an optimistic beat with a structural verifier on chain,
       fills recorded by the contract): `TrieProofVerifier.sol`

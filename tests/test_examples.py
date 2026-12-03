@@ -58,7 +58,7 @@ def test_the_delivery_session_clears_its_composed_leg(tmp_path):
                    stdin=script)
     assert out.count("  offer_id ") == 9                                            # nine offers published
     cleared = out[out.index("\ncleared "):]
-    assert re.match(r"\ncleared [0-9a-f]{16}… surplus 104\.08%\n", cleared)
+    assert re.match(r"\ncleared [0-9a-f]{16}… surplus 104\.94%\n", cleared)
     assert re.search(r"grocer gives \S+ vegetable-box \+ courier gives .*transport\(small-item\)"
                      r" to buyer \(composed\)", cleared)
     for leg in ("mechanic gives bicycle-repair", "buyer gives", "to mechanic", "to courier"):

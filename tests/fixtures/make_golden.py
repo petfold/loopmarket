@@ -4,14 +4,16 @@
 key in the book, a tab, and the record's canonical bytes, each under a
 comment that says what it is. It holds offer records of every version, v1
 to v7, under the id each got; `loop/` records of each shape books hold
-(the 2026-08 loop record, whose legs name one `give`, and loop record v1
-and v2, whose legs name their `gives` and what was `taken`); and the
+(the 2026-08 loop record, whose legs name one `give`, loop record v1
+and v2, whose legs name their `gives` and what was `taken`, and loop
+record v3, whose potentials and surplus are exact); and the
 `fill/` records written with them, of `{"loop"}` alone and with
 quantities. Each scenario is written as the code of its time wrote it:
 the offers by the constructors, the loops by `BookClearing`, and what
-nothing writes any more, the v1 and v2 offers and the 2026-08 loop
-record, by the encodings spelled out below. Every book is in memory with
-fixed nonces and clocks, so the same code writes the same file.
+nothing writes any more, the v1 and v2 offers, the 2026-08 loop
+record and loop record v1 and v2, by the encodings spelled out below.
+Every book is in memory with fixed nonces and clocks, so the same code
+writes the same file.
 
 `tests/test_golden_records.py` reads every record back, recomputes its id
 and re-encodes it to the same bytes. If that fails, a change would make
@@ -41,6 +43,7 @@ from loopmarket import (
     Offer, OfferRegistry, Ontology, Parts, RequiredLeg, Requires, SolverAgent, Thing,
     TimeWindow, find_circulations, give, want,
 )
+from loopmarket.beat import proposal_from_record, snapshot_of
 from loopmarket.matching import candidate_matches, composed_legs
 
 FIXTURE = os.path.join(HERE, "golden_records.txt")
@@ -110,6 +113,17 @@ def _clear(book, cat, now) -> None:
     receipts = agent.step(now=now)
     if not receipts or not all(r.accepted for r in receipts):
         raise RuntimeError(f"the scenario did not clear: {receipts}")
+
+
+def _as_cleared_by_rounds(book) -> None:
+    """The book's loops as a clearing wrote them from 2026-09-14 to
+    2026-12-04: loop record v1, or v2 with register pins, whose potentials
+    and surplus are what the rounds gave (`LoopProposal.to_record(
+    by_rounds=True)`). The fills are the same under every version."""
+    for key, rec in list(book.store.items("loop/")):
+        proposal = proposal_from_record(rec, snapshot_of(book, rec["book_root"]))
+        book.store.put(key, proposal.to_record(by_rounds=True))
+    book.commit()
 
 
 def _record_of_2026_08(book, offers, *, solver, found_at) -> None:
@@ -255,6 +269,7 @@ the fills name every give and its quantity.""")
         want("driver", Thing(("lesson",)), 31, nonce=7, **v),
     ])
     _clear(book, cat, now)
+    _as_cleared_by_rounds(book)
     corpus.book(book)
 
     corpus.section("""
@@ -265,11 +280,13 @@ shop to the door; the run is taken whole.""")
     cat.declare_handover(["geo", "time"])
     cat.declare_operator({"transport": ("from", "to")})
     cat.load({"vegetable-box": [], "transport": [], "bicycle-repair": [], "piano-lesson": []})
+    # the records name a place by its word alone, so where the catalogue
+    # puts `shop` and `door` is in none of them
     cat.dag.put("barcelona", ["geo"])
-    cat.dag.put("geo(sp3e)", ["barcelona"])
-    cat.dag.put("geo(sp3g)", ["barcelona"])
-    cat.dag.put("shop", ["geo(sp3e3)"])
-    cat.dag.put("door", ["geo(sp3g7)"])
+    cat.dag.put("geo(41.3..41.48,2.1..2.45)", ["barcelona"])
+    cat.dag.put("geo(41.3..41.48,2.5..2.8)", ["barcelona"])
+    cat.dag.put("shop", ["geo(41.36..41.39,2.16..2.19)"])
+    cat.dag.put("door", ["geo(41.36..41.39,2.6..2.63)"])
     s = dict(valid=TimeWindow(SEP + 14 * DAY))
     offers = [
         give("grocer", Thing(("vegetable-box", "shop")), 5, nonce=11, **s),
@@ -289,6 +306,7 @@ shop to the door; the run is taken whole.""")
         LoopProposal(find_circulations(legs)[0], book.store.root, cat.root, "t", now))
     if not receipt.accepted:
         raise RuntimeError(receipt.reason)
+    _as_cleared_by_rounds(book)
     corpus.book(book)
 
     corpus.section("""
@@ -308,6 +326,7 @@ each give's share recorded as taken.""")
         want("lift-c", Thing(("lesson",)), 61, nonce=30, **v),
     ])
     _clear(book, cat, now)
+    _as_cleared_by_rounds(book)
     corpus.book(book)
 
     corpus.section("""
@@ -369,6 +388,7 @@ roots the proposal pinned.""")
         LoopProposal(loops[0], root, cat.root, "t", now, register_roots=(register,)))
     if not receipt.accepted:
         raise RuntimeError(receipt.reason)
+    _as_cleared_by_rounds(book)
     corpus.book(book)
 
     corpus.section("""
@@ -389,12 +409,70 @@ the clinic's visit, and a v7 want.""")
     corpus.book(_book([dentist, option, later]))
 
 
+# -------------------------------------------------------------- loop record v3
+
+def loop_v3(corpus: Corpus) -> None:
+    corpus.section("""
+Loop record v3 (2026-12-04): the least potentials and the surplus they
+give, exactly. The delivery again with the grocer counting in units half
+the size: the same trades, which the rounds of v1 refused; its potentials
+are a limit the rounds approach and never reach.""")
+    now = SEP + 94 * DAY
+    cat = Ontology(OntoDAG())
+    cat.declare_roles({"from": "geo", "to": "geo"})
+    cat.declare_handover(["geo", "time"])
+    cat.declare_operator({"transport": ("from", "to")})
+    cat.load({"vegetable-box": [], "transport": [], "bicycle-repair": [], "piano-lesson": []})
+    cat.dag.put("rome", ["geo"])
+    cat.dag.put("geo(41.8..41.98,12.4..12.75)", ["rome"])
+    cat.dag.put("shop", ["geo(41.86..41.89,12.46..12.49)"])
+    cat.dag.put("door", ["geo(41.86..41.89,12.6..12.63)"])
+    s = dict(valid=TimeWindow(now - DAY, now + 30 * DAY))
+    offers = [
+        give("grocer", Thing(("vegetable-box", "shop")), 10, nonce=51, **s),
+        want("grocer", Thing(("bicycle-repair", "shop")), 12, nonce=52, **s),
+        give("courier", Thing(("transport", "from(rome)", "to(rome)")), 2, nonce=53, **s),
+        want("courier", Thing(("piano-lesson", "rome")), 5, nonce=54, **s),
+        want("buyer", Thing(("vegetable-box", "door")), 8, nonce=55, **s),
+        give("buyer", Thing(("piano-lesson", "door")), 4, nonce=56, **s),
+        give("buyer", Thing(("piano-lesson", "door")), 4, nonce=57, **s),
+        give("mechanic", Thing(("bicycle-repair", "rome")), 5, nonce=58, **s),
+        want("mechanic", Thing(("piano-lesson", "rome")), 5, nonce=59, **s),
+    ]
+    book = _book(offers)
+    _clear(book, cat, now)
+    corpus.book(book)
+
+    corpus.section("""
+Loop record v3 with the register roots the proposal pinned, which made a
+record v2 before: a simple cycle, whose surplus is the product of its
+rates under every version.""")
+    cat = Ontology(OntoDAG()).load({"dentistry": [], "lesson": []})
+    book = _book([
+        give("clinic", Thing(("dentistry",), 1, "visit"), 40, nonce=61, **s),
+        want("pat", Thing(("dentistry",), 1, "visit"), 21, nonce=62, **s),
+        give("pat", Thing(("lesson",)), 20, nonce=63, **s),
+        want("clinic", Thing(("lesson",)), 42, nonce=64, **s),
+    ])
+    agent = SolverAgent(registry=book, ontology=cat,
+                        clearing=BookClearing(book, cat, clock=lambda: now), solver_id="t")
+    root, loops = agent.find_loops(now=now)
+    if len(loops) != 1:
+        raise RuntimeError(f"expected one loop, found {len(loops)}")
+    receipt = BookClearing(book, cat, clock=lambda: now).submit(
+        LoopProposal(loops[0], root, cat.root, "t", now, register_roots=(("0x" + "11" * 20, "22" * 32),)))
+    if not receipt.accepted:
+        raise RuntimeError(receipt.reason)
+    corpus.book(book)
+
+
 def main() -> None:
     corpus = Corpus()
     v1_and_v2(corpus)
     v3(corpus)
     v4(corpus)
     v5_v6_v7(corpus)
+    loop_v3(corpus)
     corpus.write(FIXTURE)
     print(f"{FIXTURE}: {len(corpus.data)} records")
 

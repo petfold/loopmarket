@@ -350,9 +350,9 @@ def legs_from_record(rec: dict, book: OfferRegistry) -> tuple[Leg, ...]:
 def proposal_from_record(rec: dict, snapshot: OfferRegistry) -> LoopProposal:
     """The proposal a `loop/` record is the trace of, over the snapshot it
     pins — what a challenger re-derives and re-submits, byte for byte."""
-    if rec.get("v") not in (1, 2):
+    if rec.get("v") not in (1, 2, 3):
         raise ValueError(f"loop record v{rec.get('v')}: not a version this reader knows")
-    if (rec["v"] == 2) != ("register_roots" in rec):
+    if rec["v"] != 3 and (rec["v"] == 2) != ("register_roots" in rec):
         raise ValueError("a loop record v2 carries register_roots, v1 none")
     circ = Circulation(legs_from_record(rec, snapshot))
     if circ.loop_id != rec["loop_id"]:

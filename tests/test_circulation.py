@@ -624,3 +624,149 @@ def test_a_beat_that_was_posted_is_known_whatever_the_book_then_says(monkeypatch
     assert receipt.accepted and receipt.loop_id == exact.loop_id and receipt.reason == "beat 1"
     assert clearing.beats == {exact.loop_id: 1} and chain.posted[0].loop_id == exact.loop_id
     assert book.store.contains(f"loop/{exact.loop_id}")
+
+
+# --------------------------------------------------------------------------- #
+# Question 70 (decided by Peter 2026-12-04): exact potentials. A maker's scale
+# is its own unit of account, so what a set can bear does not depend on it.
+# --------------------------------------------------------------------------- #
+
+def _delivery(scale=None):
+    """`delivery_book`'s circulation, each maker's amounts times its own
+    factor: the same trades counted in other units."""
+    from fractions import Fraction
+    cat = city()
+    f = {m: Fraction((scale or {}).get(m, 1)) for m in ("grocer", "courier", "buyer", "mechanic")}
+    box = give("grocer", Thing(("vegetable-box", "shop")), 5 * f["grocer"], **V)
+    grocer_wants = want("grocer", Thing(("bicycle-repair", "shop")), 6 * f["grocer"], **V)
+    run = give("courier", Thing(("transport", "from(barcelona)", "to(barcelona)")), 2 * f["courier"], **V)
+    courier_wants = want("courier", Thing(("piano-lesson", "barcelona")), 5 * f["courier"], **V)
+    at_door = want("buyer", Thing(("vegetable-box", "door")), 8 * f["buyer"], **V)
+    lesson1 = give("buyer", Thing(("piano-lesson", "door")), 4 * f["buyer"], nonce=1, **V)
+    lesson2 = give("buyer", Thing(("piano-lesson", "door")), 4 * f["buyer"], nonce=2, **V)
+    repair = give("mechanic", Thing(("bicycle-repair", "barcelona")), 5 * f["mechanic"], **V)
+    mechanic_wants = want("mechanic", Thing(("piano-lesson", "barcelona")), 5 * f["mechanic"], **V)
+    offers = [box, grocer_wants, run, courier_wants, at_door, lesson1, lesson2, repair, mechanic_wants]
+    legs = (check_composition(at_door, (box, run), cat, now=NOW),
+            Leg.from_match(check_match(repair, grocer_wants, cat, now=NOW)),
+            Leg.from_match(check_match(lesson1, courier_wants, cat, now=NOW)),
+            Leg.from_match(check_match(lesson2, mechanic_wants, cat, now=NOW)))
+    assert all(leg is not None for leg in legs)
+    return cat, offers, Circulation(legs)
+
+
+def _balanced(circ, e, gain=1):
+    return all(leg.want.amount * e[leg.head]
+               >= gain * sum(leg.value_given(i) * e[g.maker] for i, g in enumerate(leg.gives))
+               for leg in circ.legs)
+
+
+def test_the_unit_a_maker_counts_in_changes_neither_the_clearing_nor_the_surplus():
+    """Question 70 (the 2026-11 review's R2-15). The potentials were found
+    by raising whoever is short for one round per maker and one more,
+    starting every maker at 1, and a set still rising then was refused.
+    Where a leg sums its gives the least potentials can be a limit the
+    rounds approach for ever, and whether they do depended on the units:
+    this set stated 104.08% as written, 77.78% with the grocer's amounts
+    times 11/10, and was refused with them doubled. It bears the same in
+    every unit."""
+    from fractions import Fraction
+    _cat, _offers, written = _delivery()
+    assert written.potentials() is not None
+    bears = written.surplus
+    assert Fraction(1049, 1000) < bears < Fraction(105, 100)            # 104.94%, not the rounds' 104.08%
+    for maker in ("grocer", "courier", "buyer", "mechanic"):
+        for factor in (Fraction(1, 1000), Fraction(1, 2), Fraction(11, 10), Fraction(3, 2), 2, 100):
+            _cat, _offers, circ = _delivery({maker: factor})
+            e = circ.potentials()
+            assert e is not None, (maker, factor)
+            assert min(e.values()) == 1 and _balanced(circ, e), (maker, factor)
+            assert circ.surplus == bears and circ.per_node_ok, (maker, factor)
+
+
+def test_potentials_that_are_a_limit_are_found_exactly_and_the_loop_clears():
+    """The review's example: the buyer pays 100 for the grocer's box (50)
+    and the courier's run (55), and gives a lesson priced 60 to the grocer,
+    who wants one for 50, and one priced 40 to the courier, who wants one
+    for 60. The least potentials are buyer 11/8, grocer 33/20, courier 1;
+    the rounds stand at 1.3264 and 1.5528 when they stop."""
+    from fractions import Fraction
+    cat = city()
+    box = give("grocer", Thing(("vegetable-box", "shop")), 50, **V, nonce=1)
+    grocer_wants = want("grocer", Thing(("piano-lesson", "barcelona")), 50, **V, nonce=2)
+    run = give("courier", Thing(("transport", "from(barcelona)", "to(barcelona)")), 55, **V, nonce=3)
+    courier_wants = want("courier", Thing(("piano-lesson", "barcelona")), 60, **V, nonce=4)
+    at_door = want("buyer", Thing(("vegetable-box", "door")), 100, **V, nonce=5)
+    lesson60 = give("buyer", Thing(("piano-lesson", "door")), 60, **V, nonce=6)
+    lesson40 = give("buyer", Thing(("piano-lesson", "door")), 40, **V, nonce=7)
+    circ = Circulation((check_composition(at_door, (box, run), cat, now=NOW),
+                        Leg.from_match(check_match(lesson60, grocer_wants, cat, now=NOW)),
+                        Leg.from_match(check_match(lesson40, courier_wants, cat, now=NOW))))
+    assert circ.potentials_by_rounds() is None and circ.surplus_by_rounds == -1
+    assert circ.potentials() == {"buyer": Fraction(11, 8), "grocer": Fraction(33, 20), "courier": Fraction(1)}
+    assert circ.feasible and Fraction(52, 1000) < circ.surplus < Fraction(53, 1000)        # 5.22%
+    # a gain it cannot bear has no potentials, however long the rounds would climb
+    assert circ.potentials(Fraction(102, 100)) is None and circ.potentials(Fraction(1017, 1000)) is not None
+    book = OfferRegistry(RecordStore(MemoryBytesStore()))
+    book.publish_many([box, grocer_wants, run, courier_wants, at_door, lesson60, lesson40])
+    book.commit()
+    receipt = BookClearing(book, cat, clock=lambda: NOW).submit(LoopProposal(circ, book.store.root, "", "s", NOW))
+    assert receipt.accepted, receipt.reason
+    assert book.store.get(f"loop/{circ.loop_id}")["potentials"] == {"buyer": "11/8", "courier": "1", "grocer": "33/20"}
+
+
+def test_an_aggregated_leg_bears_the_same_in_every_unit():
+    """A leg that sums its gives by quantity is the same arithmetic: two
+    farms' apples in one want, each farm paid by the buyer."""
+    from fractions import Fraction
+
+    def circulation(f1=1, f2=1, b=1):
+        f1, f2, b = Fraction(f1), Fraction(f2), Fraction(b)
+        g1 = give("f1", Thing(("apple",), 6, "kg", divisible=True), 6 * f1, nonce=1, **V)
+        g2 = give("f2", Thing(("apple",), 6, "kg", divisible=True), 8 * f2, nonce=2, **V)
+        w = want("b", Thing(("apple",), 10, "kg"), 12 * b, nonce=3, **V)
+        pay1, pay2 = give("b", Thing(("g1",)), 7 * b, nonce=4, **V), give("b", Thing(("g2",)), 4 * b, nonce=5, **V)
+        w1, w2 = want("f1", Thing(("g1",)), 6 * f1, nonce=6, **V), want("f2", Thing(("g2",)), 6 * f2, nonce=7, **V)
+        return Circulation((Leg(w, (g1, g2), (Fraction(6), Fraction(4))), Leg(w1, (pay1,)), Leg(w2, (pay2,))))
+
+    bears = circulation().surplus
+    assert bears > 0
+    seen = set()
+    for unit in ({"f1": 3}, {"f1": Fraction(1, 3)}, {"f2": 5}, {"f2": Fraction(1, 5)}, {"b": 100}, {"b": Fraction(1, 100)}):
+        circ = circulation(**unit)
+        seen.add(circ.potentials_by_rounds() is None)
+        assert circ.potentials() is not None and circ.surplus == bears, unit
+    assert seen == {True, False}            # the rounds alone answered by the unit
+
+
+def test_a_loop_record_is_re_derived_by_the_arithmetic_of_its_version():
+    """A clearing writes loop record v3: exact potentials and the surplus
+    they give. A record of version 1 or 2 states what the rounds gave, and
+    every clearing book written before must keep re-deriving (the golden
+    corpus pins one), so the fold reads each by its own version; and a
+    record cannot borrow the other's figure."""
+    cat, offers, circ = _delivery()
+    assert circ.surplus_by_rounds < circ.surplus
+    book = OfferRegistry(RecordStore(MemoryBytesStore()))
+    book.publish_many(offers)
+    book.commit()
+    clearing = BookClearing(book, cat, clock=lambda: NOW)
+    proposal = LoopProposal(circ, book.store.root, "", "s", NOW)
+    new, old = proposal.to_record(), proposal.to_record(by_rounds=True)
+    assert new["v"] == 3 and old["v"] == 1
+    assert new["surplus"] != old["surplus"] and new["legs"] == old["legs"]
+    assert clearing.recheck(new) is None and clearing.recheck(old) is None
+    assert clearing.recheck({**old, "surplus": new["surplus"]}) == "its surplus is not what its legs give"
+    assert clearing.recheck({**new, "surplus": old["surplus"]}) == "its surplus is not what its legs give"
+    assert clearing.recheck({**new, "v": 4}) == "its v is not what its legs give"
+    # a set the rounds refuse is no loop under versions 1 and 2, and one under 3
+    cat, offers, doubled = _delivery({"grocer": 2})
+    book = OfferRegistry(RecordStore(MemoryBytesStore()))
+    book.publish_many(offers)
+    book.commit()
+    clearing = BookClearing(book, cat, clock=lambda: NOW)
+    receipt = clearing.submit(LoopProposal(doubled, book.store.root, "", "s", NOW))
+    assert receipt.accepted, receipt.reason
+    rec = book.store.get(f"loop/{doubled.loop_id}")
+    assert rec["v"] == 3 and clearing.recheck(rec) is None
+    assert "no node potentials" in clearing.recheck({**rec, "v": 1})

@@ -117,7 +117,7 @@ def test_a_composed_want_clears_as_one_leg_with_quantities_in_the_fills():
     receipts = agent.step(now=NOW)
     assert [r.accepted for r in receipts] == [True], receipts
     rec = book.store.get(f"loop/{receipts[0].loop_id}")
-    assert rec["v"] == 1 and set(rec["potentials"]) == {"buyer", "theatre", "driver"}
+    assert rec["v"] == 3 and set(rec["potentials"]) == {"buyer", "theatre", "driver"}
     composed = [l for l in rec["legs"] if len(l["gives"]) == 2][0]
     assert composed["taken"] == ["2", "1"] and "rate" not in composed
     assert all(isinstance(l.get("rate", "1"), str) for l in rec["legs"]) and isinstance(rec["surplus"], str)

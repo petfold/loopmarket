@@ -2,7 +2,7 @@
 register's own book — `status/`, `revoked/`, `suspended/`, `accredit/` —
 announced under the `register` role and never folded into the offer book;
 a proposal pins every register its legs' requirements name as a trust root
-(`register_roots`, U4), the loop record carrying them as its v2; clearing
+(`register_roots`, U4), the loop record carrying them; clearing
 refuses a proposal missing one before any leg work (U3, U7). Absence under
 a pinned root is a proof anyone verifies without a store."""
 
@@ -105,15 +105,22 @@ def test_a_proposal_missing_a_named_registers_root_is_refused():
     pinned = LoopProposal(loop, book.store.root, cat.root, "t", NOW, ((ROOT, "ab" * 32),))
     verdict = clearing.rehearse(pinned)
     assert not verdict.accepted and verdict.reason.startswith("leg fails re-verification")   # the gate is R4's
-    # the loop record: v2 carries the pins, v1 (none) is as before
+    # the loop record carries the pins, and none where there is none; the
+    # records of before question 70 said which by their version, 2 or 1
     rec = pinned.to_record()
-    assert rec["v"] == 2 and rec["register_roots"] == {ROOT: "ab" * 32}
+    assert rec["v"] == 3 and rec["register_roots"] == {ROOT: "ab" * 32}
     back = proposal_from_record(rec, book)
     assert back.register_roots == ((ROOT, "ab" * 32),) and back.circulation.loop_id == loop.loop_id
     plain = bare.to_record()
-    assert plain["v"] == 1 and "register_roots" not in plain
+    assert plain["v"] == 3 and "register_roots" not in plain
+    old, old_plain = pinned.to_record(by_rounds=True), bare.to_record(by_rounds=True)
+    assert old["v"] == 2 and old["register_roots"] == rec["register_roots"]
+    assert old_plain["v"] == 1 and "register_roots" not in old_plain
+    assert proposal_from_record(old, book).register_roots == back.register_roots
     with pytest.raises(ValueError, match="carries register_roots"):
-        proposal_from_record(dict(plain, v=2), book)
+        proposal_from_record(dict(old_plain, v=2), book)
+    with pytest.raises(ValueError, match="not a version this reader knows"):
+        proposal_from_record(dict(plain, v=4), book)
 
 
 

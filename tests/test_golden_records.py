@@ -2,7 +2,7 @@
 loopmarket wrote them still read, under the ids they got, and re-encode to
 the same bytes (U2). Offer records of every version, v1 to v7; loop
 records of every shape a book holds, the 2026-08 loop record and loop
-record v1 and v2; and the fills written with them. Behaviour tests would
+record v1, v2 and v3; and the fills written with them. Behaviour tests would
 pass if an encoding changed on both sides at once; these pin the bytes
 (the 2026-10 review's suggestion 4, ontodag `docs/plans/REVIEW_2026-10.md`
 §7). The fixture is never regenerated to make this pass:
@@ -55,7 +55,7 @@ def test_the_fixture_is_canonical_and_covers_every_version_and_shape():
     kinds = {(rec["v"], "give" if rec["gives"]["type"] == "thing" else "want")
              for rec in _of("offer/").values()}
     assert kinds == {(v, kind) for v in range(1, 8) for kind in ("give", "want")}
-    assert {rec.get("v") for rec in _of("loop/").values()} == {None, 1, 2}
+    assert {rec.get("v") for rec in _of("loop/").values()} == {None, 1, 2, 3}
     fills = _of("fill/")
     assert any(rec == {"loop": rec["loop"]} for rec in fills.values())       # 2026-08: the loop alone
     assert any("gives" in rec for rec in fills.values())                     # a want's
@@ -89,21 +89,40 @@ def test_every_loop_reads_and_hashes_to_its_id():
 
 
 def test_versioned_loop_records_re_encode_with_their_fills():
-    """Loop record v1 and v2 are the trace of a proposal: rebuilt from the
+    """A versioned loop record is the trace of a proposal: rebuilt from the
     book as a challenger rebuilds it (`proposal_from_record`), the proposal
-    writes the same bytes and the same fills, key for key."""
+    writes the same bytes and the same fills, key for key. Versions 1 and
+    2 state the potentials and the surplus the rounds gave, version 3 the
+    exact ones (question 70), and each re-encodes in its own."""
     book = _book()
     fills = {k: v for k, v in CORPUS.items() if k.startswith("fill/")}
-    versioned = 0
+    versions = []
     for lid, rec in _of("loop/").items():
         if "v" not in rec:
             continue
         proposal = proposal_from_record(rec, book)
-        assert canonical_bytes(proposal.to_record()) == CORPUS[f"loop/{lid}"], lid
+        assert canonical_bytes(proposal.to_record(by_rounds=rec["v"] != 3)) == CORPUS[f"loop/{lid}"], lid
         written = {f"fill/{k}": canonical_bytes(v) for k, v in proposal.fills().items()}
         assert written == {k: v for k, v in fills.items() if json.loads(v)["loop"] == lid}, lid
-        versioned += 1
-    assert versioned >= 4
+        versions.append(rec["v"])
+    assert sorted(versions) == [1, 1, 1, 2, 3, 3]
+
+
+def test_the_composed_loops_surplus_is_its_versions():
+    """The corpus holds the delivery twice: cleared under v1, whose record
+    states what the rounds gave, and under v3 with the grocer counting in
+    units half the size, which the rounds refuse. The first re-derives
+    only by the rounds and the second only exactly, and the exact
+    arithmetic gives both the same surplus: the same trades."""
+    book = _book()
+    composed = {rec["v"]: Circulation(legs_from_record(rec, book)) for rec in _of("loop/").values()
+                if rec.get("v") and len(rec["nodes"]) == 4 and "courier" in rec["nodes"]}
+    old, new = composed[1], composed[3]
+    by_version = {rec["v"]: q(rec["surplus"]) for rec in _of("loop/").values()
+                  if rec.get("v") and len(rec["nodes"]) == 4 and "courier" in rec["nodes"]}
+    assert by_version[1] == old.surplus_by_rounds < old.surplus
+    assert by_version[3] == new.surplus == old.surplus
+    assert new.potentials_by_rounds() is None
 
 
 def test_every_fill_reads_and_the_registry_follows_it():

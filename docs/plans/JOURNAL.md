@@ -995,3 +995,17 @@ ontodag does not do all the matching. The answer as it stands today is
 under the question in the review, with what a single engine for the
 exact check would take. Questions 72 to 85 were not put. Peter then
 asked for everything decided to be built.
+
+Question 70, built. `Circulation.potentials` is exact: two rounds, then
+the limit of the legs that raised each maker last, by elimination over
+whole numbers, and a round to see whether anybody is still short. The
+least potentials are the same whenever the limit is taken, so the
+schedule was chosen by cost: with a round per maker first a set of 48
+makers took 11 s, with two rounds 3.7 s (1.5 s by the old rounds), and
+6 makers 0.03 s. An independent check, the plain iteration run long, on
+3000 random sets agreed everywhere. Loop record v3; versions 1 and 2
+re-derived by the rounds. `tests/fixtures/make_golden.py` had not run
+since ontodag made places rectangles (one scenario's catalogue was of
+geohash cells); with that catalogue as rectangles it writes the 249
+lines of before byte for byte and 65 new ones. `examples/delivery.loop`
+now clears at 104.94%.

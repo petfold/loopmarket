@@ -594,9 +594,10 @@ and `loop_id`/`surplus` agree with the `Loop` there.
 |---|---|
 | `.nodes` / `.offer_ids` / `.simple` | sorted makers; every offer id; all legs single-give |
 | `.as_loop()` | the `Loop`, when every leg is simple, each maker takes part once each way and the legs chain; else `None` |
-| `.potentials(gain=1.0)` | the least node potentials `e ≥ 1` with `want.price·e[buyer] ≥ gain·Σ give.price·e[giver]` on every leg — the clearing prices as the dual of §11 — or `None` when none exist; a Bellman–Ford-shaped fixpoint over the legs in sorted order (U6) |
+| `.potentials(gain=1)` | the least node potentials `e ≥ 1` with `want.price·e[buyer] ≥ gain·Σ give.price·e[giver]` on every leg — the clearing prices as the dual of §11 — or `None` when none exist. Exact: rounds over the legs in sorted order (U6), and where a leg that sums its gives keeps a maker rising, the limit by elimination over whole numbers. The answer does not depend on the unit a maker counts in (question 70) |
 | `.feasible` | potentials exist at gain 1 |
-| `.surplus` | `(1+t)^k − 1` for the largest uniform per-leg gain `t` with potentials (bisection); for a simple cycle exactly `Loop.surplus`; negative when infeasible |
+| `.surplus` | `(1+t)^k − 1` for the largest uniform per-leg gain `t` with potentials, by bisection on that exact test to 2⁻⁴⁰ of the gain (the largest gain is in general no rational); for a simple cycle exactly `Loop.surplus`; `-1` when infeasible |
+| `.potentials_by_rounds(gain=1)` / `.surplus_by_rounds` | the same by one round per maker and one more, a set still rising then having none: what loop records of versions 1 and 2 state, and so what re-derives them. For a set with a summed leg it can refuse what clears, and state less than the set bears, by the unit a maker counts in |
 | `.per_node_ok` | each maker's wants cover its gives on its own scale — `Loop.per_node_ok` over any shape |
 | `.loop_id` | a simple cycle's `Loop.loop_id`; else SHA-256 of the sorted leg keys |
 
@@ -615,10 +616,14 @@ budget. Simple cycles are found first by `ExchangeGraph` in the agent.
 `loop` is a `Loop` or a `Circulation` (`.circulation` lifts either).
 `register_roots` pins every register a leg's requirement names as a trust
 root, `((register id, root), ...)` (R3a; `register.named_registers`).
-`.to_record()` → the `loop/` record: every leg names `want`, `gives` (all
-of them) and `give` (the first — the 2026-08 shape's key, kept for
-readers); a simple leg carries its `rate`; a composed set carries the
-node `potentials`. A simple cycle's record is byte-identical to before.
+`.to_record(*, by_rounds=False)` → the `loop/` record, version 3: every
+leg names `want`, `gives` (all of them) and `give` (the first — the
+2026-08 shape's key, kept for readers); a simple leg carries its `rate`;
+the record carries the node `potentials` and the `surplus`, exact, and
+`register_roots` when the proposal pins a register. `by_rounds=True` is
+the record as versions 1 and 2 stated it (`potentials_by_rounds`,
+`surplus_by_rounds`; version 2 with register pins, 1 with none), which is
+what the fold holds such a record to.
 
 ### `Receipt(accepted, loop_id, reason="", book_root="")` — frozen
 `book_root` is the post-clearing root when accepted.
@@ -675,7 +680,9 @@ keeps this shape):
    new root
 
 `.rehearse(proposal)` runs the checklist without committing — what the
-challenger uses. `.balance_fault(loop)` is step 3 on its own.
+challenger uses. `.balance_fault(loop, *, by_rounds=False)` is step 3 on
+its own, `by_rounds` with the arithmetic of a loop record of version 1
+or 2.
 `.recheck(record, written=None, *, loop_id=None) -> reason | None`
 re-derives a cleared loop from its `loop/` record against this clearing's
 book with the same steps — every offer present, each leg's `verify_leg`,
@@ -1135,16 +1142,25 @@ legs, resolver and claim-period requirements, `claim_max` and an option's
 `Offer` entry; each re-encodes in its own version, so earlier ids never
 move (`tests/test_v5_record.py`, `tests/test_v6_record.py`).
 
-**Loop, record version 1** (`LoopProposal.to_record()`, 2026-09-14; version
-2 since 2026-09-29 when it pins `register_roots`):
+**Loop, record version 3** (`LoopProposal.to_record()`):
 legs in sorted `key` order, each naming its want, its gives and the
 quantity `taken` from each; a simple leg's exact `rate`; the node
 `potentials` (the clearing prices, public while offers are plaintext — P4
 §5 item 4; outside `loop_id`, which hashes the legs alone); all numbers
-`rat` strings. Readers of the 2026-08 shape find `give` (the first give).
+`rat` strings; `register_roots` when the proposal pins a register.
+Readers of the 2026-08 shape find `give` (the first give).
+
+The `potentials` are the least ones and the `surplus` is what they bear,
+exactly. Versions 1 (2026-09-14) and 2 (2026-09-29, with `register_roots`)
+have the same fields, and state the potentials and the surplus that one
+round per maker and one more gave: for a loop with a leg that sums its
+gives that can be less than the loop bears. A reader re-derives each
+record by the arithmetic of its version (`BookClearing.recheck`), so no
+clearing book written before stops re-deriving; a clearing writes
+version 3.
 
 ```json
-{"v": 1, "loop_id": "…", "solver": "loop-cli", "found_at": 1700000000,
+{"v": 3, "loop_id": "…", "solver": "loop-cli", "found_at": 1700000000,
  "book_root": "…", "ontology_root": "…", "surplus": "611/5000",
  "nodes": ["amara", "bruno", "chen"],
  "legs": [{"give": "<id>", "gives": ["<id>"], "taken": ["1"], "want": "<id>", "rate": "52/25"}, …],

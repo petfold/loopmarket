@@ -112,7 +112,7 @@ def test_a_licensed_dentist_passes_the_gate_and_the_loop_clears():
     receipts = agent.step(now=NOW)
     assert [r.accepted for r in receipts] == [True]
     rec = w.book.store.get(f"loop/{receipts[0].loop_id}")
-    assert rec["v"] == 2 and rec["register_roots"] == {ATTESTER: w.attester.root, CHAMBER: w.chamber.root}
+    assert rec["v"] == 3 and rec["register_roots"] == {ATTESTER: w.attester.root, CHAMBER: w.chamber.root}
 
 
 def test_each_failure_is_refused_with_its_step_named():

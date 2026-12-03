@@ -364,25 +364,64 @@ class Circulation:
             return None
         return Loop(tuple(Match(give=leg.gives[0], want=leg.want) for leg in order))
 
+    def _owed(self, gain) -> list[tuple[str, tuple[tuple[str, Fraction], ...]]]:
+        """Each leg as (its head, what it owes each giver for one unit of
+        that giver's potential, in units of the head's): `gain` times the
+        value given over the lot paid. Legs in sorted order (U6)."""
+        gain = q(gain)
+        return [(leg.head, tuple((g.maker, gain * leg.value_given(i) / leg.want.amount)
+                                 for i, g in enumerate(leg.gives)))
+                for leg in sorted(self.legs, key=lambda leg: leg.key)]
+
     def potentials(self, gain=1) -> dict[str, Fraction] | None:
         """The least node potentials e >= 1 with, for every leg, the lot
         the buyer pays times its potential covering `gain` times the sum
         of what each giver is owed (unit price times quantity taken) times
         theirs; None when no potentials exist (the set cannot clear at that
-        gain). Exact rationals (U9); legs visited in sorted order (U6)."""
-        gain = q(gain)
-        legs = sorted(self.legs, key=lambda leg: leg.key)
+        gain). Exact rationals (U9); legs visited in sorted order (U6).
+
+        Raising whoever is short, round after round, reaches them within
+        one round per maker where every leg has one give. A leg that sums
+        its gives can feed a maker's potential back to it through another's,
+        and the rounds then approach the least potentials for ever. So
+        where a maker is still short after two rounds, every maker is held
+        to the leg that raised it last, the limit of that is solved for
+        (`_limit`), and a round from there says whether anybody is short
+        still. No limit means no potentials. What a set can bear is
+        therefore the same in whatever unit a maker counts (question 70):
+        the rounds alone start every maker at 1, as if all units were at
+        par, and whether they arrive depends on that guess."""
+        rows = self._owed(gain)
+        e = {m: Fraction(1) for m in self.nodes}
+        held: dict[str, int] = {}
+        for _ in range(2):
+            if not _raise(rows, e, held):
+                return e
+        # Every limit is of another choice of legs and lies above the last,
+        # so no choice comes twice and this ends; the bound is for a set
+        # built to make it long (with one leg per head each limit takes
+        # another maker off 1), and a set that passes it is refused, never
+        # cleared. Two rounds first and one between limits: the least
+        # potentials are the same whenever the limit is taken, and rounds
+        # that climb cost more than a limit, their numbers growing longer
+        # with each (a set of 48 makers took three times as long with a
+        # round per maker first).
+        for _ in range(2 * (len(rows) + len(e)) + 1):
+            e = _limit(rows, e, held)
+            if e is None or not _raise(rows, e, held):
+                return e
+        return None
+
+    def potentials_by_rounds(self, gain=1) -> dict[str, Fraction] | None:
+        """The potentials as loop records of versions 1 and 2 were cleared:
+        one round per maker and one more, and a set still rising then has
+        none. It is what such a record states and so what re-derives it
+        (`BookClearing.recheck`); where it finds potentials they are
+        `potentials`' own."""
+        rows = self._owed(gain)
         e = {m: Fraction(1) for m in self.nodes}
         for _ in range(len(e) + 1):
-            changed = False
-            for leg in legs:
-                need = gain * sum((leg.value_given(i) * e[g.maker]
-                                   for i, g in enumerate(leg.gives)), Fraction(0)) \
-                    / leg.want.amount
-                if need > e[leg.head]:
-                    e[leg.head] = need
-                    changed = True
-            if not changed:
+            if not _raise(rows, e, {}):
                 return e
         return None
 
@@ -395,20 +434,32 @@ class Circulation:
         """The uniform per-leg gain the set can bear, compounded over its
         legs: (1 + t)^k - 1 for the largest t with potentials — which for a
         simple cycle is exactly the product of rates minus one, the P0
-        figure. Exact for a cycle; for a general set found by bisection in
-        exact arithmetic to 2^-40 of the gain, so every replica lands on the
-        same rational (U6). -1 when infeasible."""
+        figure. Exact for a cycle; for a general set the largest gain is in
+        general no rational, and it is found by bisection in exact
+        arithmetic to 2^-40 of the gain, so every replica lands on the
+        same rational (U6), in whatever units the makers count. -1 when
+        infeasible."""
+        return self._surplus(self.potentials)
+
+    @property
+    def surplus_by_rounds(self) -> Fraction:
+        """The surplus as loop records of versions 1 and 2 state it: the
+        largest gain at which the rounds settle (`potentials_by_rounds`),
+        which for a set with a summed leg can be below what it bears."""
+        return self._surplus(self.potentials_by_rounds)
+
+    def _surplus(self, potentials) -> Fraction:
         loop = self.as_loop()
         if loop is not None:
             return loop.surplus
-        if self.potentials() is None:
+        if potentials() is None:
             return Fraction(-1)
         lo, hi = Fraction(0), Fraction(1)
-        while self.potentials(1 + hi) is not None and hi < 10 ** 6:
+        while potentials(1 + hi) is not None and hi < 10 ** 6:
             hi *= 2
         for _ in range(40):
             mid = (lo + hi) / 2
-            if self.potentials(1 + mid) is not None:
+            if potentials(1 + mid) is not None:
                 lo = mid
             else:
                 hi = mid
@@ -445,6 +496,68 @@ class Circulation:
             return loop.loop_id
         return hashlib.sha256(
             "|".join(sorted(leg.key for leg in self.legs)).encode()).hexdigest()
+
+
+def _raise(rows, e: dict, held: dict) -> bool:
+    """One round: every head short of what its leg owes is raised to it,
+    in place, and `held` notes the leg that did it. False when nobody was
+    short."""
+    changed = False
+    for k, (head, owed) in enumerate(rows):
+        need = sum((c * e[m] for m, c in owed), Fraction(0))
+        if need > e[head]:
+            e[head], held[head], changed = need, k, True
+    return changed
+
+
+def _limit(rows, e: dict, held: dict) -> dict | None:
+    """Where the potentials come to rest with every maker in `held` kept
+    to the leg that raised it last and every other at 1: the solution of
+    x = A x + b over the held makers, by elimination in exact arithmetic.
+    None when there is none to rest at.
+
+    Each held maker stands at or below what its leg asks (it was set to
+    exactly that, and the others have only risen since), so the solution
+    lies at or above where they stand whenever I - A can be eliminated
+    with every pivot positive (its inverse is then non-negative). A pivot
+    that is not means the legs held feed back at least what they take in,
+    and then nothing balances them, these legs or the whole set: a
+    balancing set of potentials would have to sit still under legs that,
+    as they stand here, ask one of their makers for more."""
+    names = sorted(held)
+    at = {m: i for i, m in enumerate(names)}
+    n = len(names)
+    system = []                             # (I - A | b), a row per held maker, in whole numbers
+    for m in names:
+        row = [Fraction(0)] * (n + 1)
+        row[at[m]] = Fraction(1)
+        for giver, c in rows[held[m]][1]:
+            if giver in at:
+                row[at[giver]] -= c
+            else:
+                row[n] += c                 # a maker at 1
+        times = math.lcm(*(a.denominator for a in row))
+        system.append([int(a * times) for a in row])
+    # Fraction-free elimination (Bareiss): every division is exact, and the
+    # entry on the diagonal is the leading minor up to there, whose sign a
+    # row times a positive number did not move. Fractions here cost a
+    # greatest common divisor at every step, on numbers that grow.
+    before = 1
+    for i in range(n):
+        pivot = system[i][i]
+        if pivot <= 0:
+            return None
+        for j in range(i + 1, n):
+            row, lead = system[j], system[j][i]
+            for k in range(i + 1, n + 1):
+                row[k] = (row[k] * pivot - lead * system[i][k]) // before
+            row[i] = 0
+        before = pivot
+    x = [Fraction(0)] * n
+    for i in reversed(range(n)):
+        rest = sum((system[i][j] * x[j] for j in range(i + 1, n)), Fraction(0))
+        x[i] = (system[i][n] - rest) / system[i][i]
+    return {**e, **{m: x[at[m]] for m in names}}
 
 
 def find_circulations(legs: Iterable[Leg], *, min_surplus: float = 0.0,

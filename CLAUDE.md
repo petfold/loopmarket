@@ -104,7 +104,9 @@ documents and enter here only when their enforcing code and tests land.
   of the offer it reads as, every field of its type, and raises
   `ValueError` otherwise (2026-11-27): a book holds under `offer/<id>`
   only bytes that hash to `<id>`. v1 and v2 offers are read only: no constructor makes one and no
-  check matches one (review item 12). The golden corpus pins the bytes of
+  check matches one (review item 12). A loop record's version says how
+  its potentials and surplus were reckoned (3: exactly; 1 and 2: by the
+  rounds), and a reader re-derives each by its own. The golden corpus pins the bytes of
   every offer version and of the loop and fill records
   (`tests/fixtures/golden_records.txt`, read by
   `tests/test_golden_records.py`); it is never regenerated to make a test
@@ -549,11 +551,15 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     that recorded the loop and "since the loop cleared" is that beat's
     time (`watch`, `countersign`); without one they stay the book's
     word, as question 54 left the date.
-  - *70*: exact least potentials and the surplus they give, under a new
-    loop record version; older loop records are re-derived by the rounds
-    as now. Today a set with a summed leg is refused or not, and states
-    one surplus or another, by the unit a maker counts in: the test is
-    that one maker's amounts times any factor change neither.
+- **Question 70, decided and built 2026-12-04: exact potentials.** A
+  set clears, and states one surplus, in whatever unit a maker counts
+  (`Circulation.potentials`: two rounds, then the limit by elimination
+  where a summed leg keeps a maker rising). A clearing writes loop
+  record v3; versions 1 and 2 state what the rounds gave and are
+  re-derived by them (`potentials_by_rounds`, `to_record(by_rounds=True)`,
+  `recheck` by the record's version). Not bounded: the legs of one loop,
+  so a loop built of dozens of makers costs every reader's re-check
+  seconds, with the rounds as with the limit.
 - **Left open on Peter's word (2026-12-04): question 71**, a rectangle
   half the circle wide in another maker's record. None of its options:
   the next discussion is whether the exact check becomes one ontodag

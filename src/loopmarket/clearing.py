@@ -59,16 +59,25 @@ class LoopProposal:
         return self.loop if isinstance(self.loop, Circulation) \
             else Circulation.from_loop(self.loop)
 
-    def to_record(self) -> dict:
-        """The `loop/` record, version 1 (v4 day, 2026-09-14): every leg
-        names its want, its gives and the quantity `taken` from each, in
-        sorted leg order; a simple leg carries its exact rate; the record
-        carries the node potentials — the clearing prices as the dual of
-        §11, public while offers are plaintext (P4 §5 item 4, ruled
-        2026-09-14) and outside `loop_id`, which hashes the legs alone. All
-        numbers are `n/d` strings (U9). `give` is the first give, kept for
-        readers of the 2026-08 shape."""
+    def to_record(self, *, by_rounds: bool = False) -> dict:
+        """The `loop/` record: every leg names its want, its gives and the
+        quantity `taken` from each, in sorted leg order; a simple leg
+        carries its exact rate; the record carries the node potentials —
+        the clearing prices as the dual of §11, public while offers are
+        plaintext (P4 §5 item 4, ruled 2026-09-14) and outside `loop_id`,
+        which hashes the legs alone. All numbers are `n/d` strings (U9).
+        `give` is the first give, kept for readers of the 2026-08 shape.
+
+        Version 3 states the least potentials and the surplus they give,
+        exactly (question 70), and carries `register_roots` when the
+        proposal pins a register. `by_rounds` is the record as versions 1
+        and 2 stated it, the potentials and the surplus by the rounds
+        (`Circulation.potentials_by_rounds`), version 2 with register pins
+        and 1 with none: what the fold holds such a record to, since every
+        clearing book written before must keep re-deriving. A clearing
+        writes version 3."""
         circ = self.circulation
+        potentials = circ.potentials_by_rounds() if by_rounds else circ.potentials()
         legs = []
         for leg in sorted(circ.legs, key=lambda leg: leg.key):
             rec = {"give": leg.gives[0].offer_id,
@@ -79,20 +88,20 @@ class LoopProposal:
                 rec["rate"] = rat(leg.want.unit_price / leg.gives[0].unit_price)
             legs.append(rec)
         rec = {
-            "v": 2 if self.register_roots else 1,
+            "v": 3 if not by_rounds else 2 if self.register_roots else 1,
             "loop_id": circ.loop_id,
             "solver": self.solver,
             "found_at": self.found_at,
             "book_root": self.book_root,
             "ontology_root": self.ontology_root,
-            "surplus": rat(circ.surplus),
+            "surplus": rat(circ.surplus_by_rounds if by_rounds else circ.surplus),
             "nodes": list(circ.nodes),
             "legs": legs,
-            "potentials": {m: rat(e) for m, e in sorted(circ.potentials().items())},
+            "potentials": {m: rat(e) for m, e in sorted(potentials.items())},
         }
         if self.register_roots:
-            # loop record v2 (R3a): the register pins; a proposal with none
-            # writes v1, byte for byte as before
+            # the register pins (R3a); a proposal with none carries no such
+            # key, so a record without pins is byte for byte what it was
             rec["register_roots"] = {r: root for r, root in sorted(self.register_roots)}
         return rec
 
@@ -485,7 +494,7 @@ class BookClearing:
                         f"and {rat(left)} is left")
         return None
 
-    def balance_fault(self, loop) -> str | None:
+    def balance_fault(self, loop, *, by_rounds: bool = False) -> str | None:
         """Step 3: node potentials exist with the required gain (a simple
         cycle: product > 1), and every maker's want covers its give on its
         own scale (`per_node_ok`, while `require_per_node`): fills take the
@@ -493,11 +502,16 @@ class BookClearing:
         indivisible ones are (question 56). None when the loop balances.
         The fold's re-check asks the same of a loop whenever it was
         cleared: a rule that began at a date would be one a clearing book
-        dates itself before (THREATS T21)."""
-        if not loop.feasible:
+        dates itself before (THREATS T21). `by_rounds` is the arithmetic of
+        a loop record of version 1 or 2 (question 70): the rounds find
+        potentials only where there are some, so a record cannot clear by
+        its version what the exact arithmetic refuses."""
+        potentials = loop.potentials_by_rounds() if by_rounds else loop.potentials()
+        if potentials is None:
             return "no node potentials: the legs do not balance"
-        if loop.surplus < self.min_surplus:
-            return f"surplus {fixed(loop.surplus, 4)} below the minimum {fixed(self.min_surplus, 4)}"
+        surplus = loop.surplus_by_rounds if by_rounds else loop.surplus
+        if surplus < self.min_surplus:
+            return f"surplus {fixed(surplus, 4)} below the minimum {fixed(self.min_surplus, 4)}"
         if self.require_per_node and not loop.per_node_ok:
             return "no per-node surplus: a maker would give more than it gets on its own scale"
         return None
@@ -564,7 +578,10 @@ class BookClearing:
         faults = independence_faults(loop.legs, self.ontology)
         if faults:
             return faults[0]
-        reason = self.shared_fault(loop, now=now) or self.balance_fault(loop)
+        # a record of version 3 states the exact potentials and surplus,
+        # any other what the rounds gave (question 70)
+        by_rounds = record.get("v") != 3
+        reason = self.shared_fault(loop, now=now) or self.balance_fault(loop, by_rounds=by_rounds)
         if reason:
             return reason
         if any(leg.taken for leg in leg_records):
@@ -575,7 +592,7 @@ class BookClearing:
             # every fold where its book sorted first (the 2026-11 review's
             # R2-13). A record of the 2026-08 shape names no quantities and
             # carries none of these.
-            derived = LoopProposal(loop, "", "", "", 0, pinned).to_record()
+            derived = LoopProposal(loop, "", "", "", 0, pinned).to_record(by_rounds=by_rounds)
             for key in ("v", "surplus", "nodes", "legs", "potentials"):
                 if record.get(key) != derived[key]:
                     return f"its {key} is not what its legs give"

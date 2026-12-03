@@ -247,3 +247,68 @@ offer/27a6aeeec1bbc07f85f90ab87b53df3ee786878d6b0814db7922942602224338	{"arbitra
 offer/9368fa270e21ec8c36740603895b09996d2db949232742eadece13d7747ae9f3	{"arbitrator":"","bond":null,"claim_max":0,"contract_version":"","exercise":[1790726400,1791936000],"gives":{"concepts":["dentistry"],"min":"0","qty":"1","step":"1","type":"thing","unit":"visit"},"maker":"clinic","nonce":45,"ontology_root":"","oracle":"countersign","registry_version":"","requires":{"accepts":[],"oracles":[],"point":"0"},"underlying":"7e87b7876bb010654a107179de39457c704d24996242f47f57ac6256c3a5b0bb","v":6,"valid":[1790640000,1795910400],"wants":{"amount":"3","issuer":"clinic","type":"tokens"}}
 # v7 want by pat: dentistry time(2026-10)
 offer/a1e7c0ed19a3b9719d7f2c806d8886ffcbfae8a8905f398937bfd0143cc4ec9d	{"arbitrator":"","bond":null,"claim_max":0,"contract_version":"","exercise":null,"gives":{"amount":"25","issuer":"pat","type":"tokens"},"maker":"pat","nonce":46,"ontology_root":"","oracle":"countersign","registry_version":"","requires":{"accepts":[],"oracles":[],"point":"0","resolvers":{"clean_for":0,"issuance":[],"keys":["0x3333333333333333333333333333333333333333"],"min_deposit":"0","roots":[]}},"underlying":"","v":7,"valid":[1790640000,1795910400],"wants":{"concepts":["dentistry","time(2026-10)"],"min":"0","qty":"1","step":"1","type":"thing","unit":"visit"}}
+
+# Loop record v3 (2026-12-04): the least potentials and the surplus they
+# give, exactly. The delivery again with the grocer counting in units half
+# the size: the same trades, which the rounds of v1 refused; its potentials
+# are a limit the rounds approach and never reach.
+# v4 give by buyer: door piano-lesson
+offer/10f6ade88a41bbc0c83f947c3acd67ce55a00d34b8c9ba569e943785fe1924ca	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"concepts":["door","piano-lesson"],"min":"0","qty":"1","step":"1","type":"thing","unit":"unit"},"maker":"buyer","nonce":56,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"amount":"4","issuer":"buyer","type":"tokens"}}
+# v4 give by courier: from(rome) to(rome) transport
+offer/30fb5c64ab0c791292de50755501f98bd06135d3a8f16aa8605edf0e5e956b2b	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"concepts":["from(rome)","to(rome)","transport"],"min":"0","qty":"1","step":"1","type":"thing","unit":"unit"},"maker":"courier","nonce":53,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"amount":"2","issuer":"courier","type":"tokens"}}
+# v4 give by buyer: door piano-lesson
+offer/4417bb941f2addb46eb849cb4dab39fd38d68b5dce5ffb48a7a2161551fe5c39	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"concepts":["door","piano-lesson"],"min":"0","qty":"1","step":"1","type":"thing","unit":"unit"},"maker":"buyer","nonce":57,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"amount":"4","issuer":"buyer","type":"tokens"}}
+# v4 want by buyer: door vegetable-box
+offer/4ba25874254078b2b700cfd6178431e98c196e2f5aa6f2132150fd7392b048f6	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"amount":"8","issuer":"buyer","type":"tokens"},"maker":"buyer","nonce":55,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"concepts":["door","vegetable-box"],"min":"0","qty":"1","step":"1","type":"thing","unit":"unit"}}
+# v4 want by courier: piano-lesson rome
+offer/683aab65da6689b3c601f8f5aaf31e355e09e8b3864bc0e1b7cd651dd243ee48	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"amount":"5","issuer":"courier","type":"tokens"},"maker":"courier","nonce":54,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"concepts":["piano-lesson","rome"],"min":"0","qty":"1","step":"1","type":"thing","unit":"unit"}}
+# v4 give by grocer: shop vegetable-box
+offer/a7a59534c1b117b830e5a89ebd2d0055287c0e5ebe6792b31e3a75a29c37a869	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"concepts":["shop","vegetable-box"],"min":"0","qty":"1","step":"1","type":"thing","unit":"unit"},"maker":"grocer","nonce":51,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"amount":"10","issuer":"grocer","type":"tokens"}}
+# v4 want by mechanic: piano-lesson rome
+offer/b0d37be88e12d9dc58cd9ece3836a31f11d491717ba86b544869ecb53e4e117a	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"amount":"5","issuer":"mechanic","type":"tokens"},"maker":"mechanic","nonce":59,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"concepts":["piano-lesson","rome"],"min":"0","qty":"1","step":"1","type":"thing","unit":"unit"}}
+# v4 give by mechanic: bicycle-repair rome
+offer/ec7885406daafbd683f822ad312d7eb264d932ccc09f0cad1afe01ecc9ecc85b	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"concepts":["bicycle-repair","rome"],"min":"0","qty":"1","step":"1","type":"thing","unit":"unit"},"maker":"mechanic","nonce":58,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"amount":"5","issuer":"mechanic","type":"tokens"}}
+# v4 want by grocer: bicycle-repair shop
+offer/f5d124bec057553746e1f8c21e427a5138597960d32d6682992c12b32c676fb9	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"amount":"12","issuer":"grocer","type":"tokens"},"maker":"grocer","nonce":52,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"concepts":["bicycle-repair","shop"],"min":"0","qty":"1","step":"1","type":"thing","unit":"unit"}}
+# loop record v3: 4 legs, buyer, courier, grocer, mechanic
+loop/ee5ef5f975249213355e04193c43e2476525bfb6535de1750f593374bf50763a	{"book_root":"b1122301306d609526b5cc7dc534a031f3be8df488c9be2fff1f171f7e8e1f29","found_at":1796342400,"legs":[{"give":"10f6ade88a41bbc0c83f947c3acd67ce55a00d34b8c9ba569e943785fe1924ca","gives":["10f6ade88a41bbc0c83f947c3acd67ce55a00d34b8c9ba569e943785fe1924ca"],"rate":"5/4","taken":["1"],"want":"683aab65da6689b3c601f8f5aaf31e355e09e8b3864bc0e1b7cd651dd243ee48"},{"give":"4417bb941f2addb46eb849cb4dab39fd38d68b5dce5ffb48a7a2161551fe5c39","gives":["4417bb941f2addb46eb849cb4dab39fd38d68b5dce5ffb48a7a2161551fe5c39"],"rate":"5/4","taken":["1"],"want":"b0d37be88e12d9dc58cd9ece3836a31f11d491717ba86b544869ecb53e4e117a"},{"give":"a7a59534c1b117b830e5a89ebd2d0055287c0e5ebe6792b31e3a75a29c37a869","gives":["a7a59534c1b117b830e5a89ebd2d0055287c0e5ebe6792b31e3a75a29c37a869","30fb5c64ab0c791292de50755501f98bd06135d3a8f16aa8605edf0e5e956b2b"],"taken":["1","1"],"want":"4ba25874254078b2b700cfd6178431e98c196e2f5aa6f2132150fd7392b048f6"},{"give":"ec7885406daafbd683f822ad312d7eb264d932ccc09f0cad1afe01ecc9ecc85b","gives":["ec7885406daafbd683f822ad312d7eb264d932ccc09f0cad1afe01ecc9ecc85b"],"rate":"12/5","taken":["1"],"want":"f5d124bec057553746e1f8c21e427a5138597960d32d6682992c12b32c676fb9"}],"loop_id":"ee5ef5f975249213355e04193c43e2476525bfb6535de1750f593374bf50763a","nodes":["buyer","courier","grocer","mechanic"],"ontology_root":"","potentials":{"buyer":"25/16","courier":"5/4","grocer":"1","mechanic":"5/4"},"solver":"t","surplus":"5990959892534303751301954070229539083076214129/5708990770823839524233143877797980545530986496","v":3}
+# fill: v4 give by buyer: door piano-lesson
+fill/10f6ade88a41bbc0c83f947c3acd67ce55a00d34b8c9ba569e943785fe1924ca	{"loop":"ee5ef5f975249213355e04193c43e2476525bfb6535de1750f593374bf50763a","qty":"1"}
+# fill: v4 give by courier: from(rome) to(rome) transport
+fill/30fb5c64ab0c791292de50755501f98bd06135d3a8f16aa8605edf0e5e956b2b	{"loop":"ee5ef5f975249213355e04193c43e2476525bfb6535de1750f593374bf50763a","qty":"1"}
+# fill: v4 give by buyer: door piano-lesson
+fill/4417bb941f2addb46eb849cb4dab39fd38d68b5dce5ffb48a7a2161551fe5c39	{"loop":"ee5ef5f975249213355e04193c43e2476525bfb6535de1750f593374bf50763a","qty":"1"}
+# fill: v4 want by buyer: door vegetable-box
+fill/4ba25874254078b2b700cfd6178431e98c196e2f5aa6f2132150fd7392b048f6	{"gives":[{"offer":"a7a59534c1b117b830e5a89ebd2d0055287c0e5ebe6792b31e3a75a29c37a869","qty":"1"},{"offer":"30fb5c64ab0c791292de50755501f98bd06135d3a8f16aa8605edf0e5e956b2b","qty":"1"}],"loop":"ee5ef5f975249213355e04193c43e2476525bfb6535de1750f593374bf50763a"}
+# fill: v4 want by courier: piano-lesson rome
+fill/683aab65da6689b3c601f8f5aaf31e355e09e8b3864bc0e1b7cd651dd243ee48	{"gives":[{"offer":"10f6ade88a41bbc0c83f947c3acd67ce55a00d34b8c9ba569e943785fe1924ca","qty":"1"}],"loop":"ee5ef5f975249213355e04193c43e2476525bfb6535de1750f593374bf50763a"}
+# fill: v4 give by grocer: shop vegetable-box
+fill/a7a59534c1b117b830e5a89ebd2d0055287c0e5ebe6792b31e3a75a29c37a869	{"loop":"ee5ef5f975249213355e04193c43e2476525bfb6535de1750f593374bf50763a","qty":"1"}
+# fill: v4 want by mechanic: piano-lesson rome
+fill/b0d37be88e12d9dc58cd9ece3836a31f11d491717ba86b544869ecb53e4e117a	{"gives":[{"offer":"4417bb941f2addb46eb849cb4dab39fd38d68b5dce5ffb48a7a2161551fe5c39","qty":"1"}],"loop":"ee5ef5f975249213355e04193c43e2476525bfb6535de1750f593374bf50763a"}
+# fill: v4 give by mechanic: bicycle-repair rome
+fill/ec7885406daafbd683f822ad312d7eb264d932ccc09f0cad1afe01ecc9ecc85b	{"loop":"ee5ef5f975249213355e04193c43e2476525bfb6535de1750f593374bf50763a","qty":"1"}
+# fill: v4 want by grocer: bicycle-repair shop
+fill/f5d124bec057553746e1f8c21e427a5138597960d32d6682992c12b32c676fb9	{"gives":[{"offer":"ec7885406daafbd683f822ad312d7eb264d932ccc09f0cad1afe01ecc9ecc85b","qty":"1"}],"loop":"ee5ef5f975249213355e04193c43e2476525bfb6535de1750f593374bf50763a"}
+
+# Loop record v3 with the register roots the proposal pinned, which made a
+# record v2 before: a simple cycle, whose surplus is the product of its
+# rates under every version.
+# v4 give by pat: lesson
+offer/2232abe1e8e573aa6ee034df5f3e1fcae55fd0c4e9fd98dec747cc98e2e0e204	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"concepts":["lesson"],"min":"0","qty":"1","step":"1","type":"thing","unit":"unit"},"maker":"pat","nonce":63,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"amount":"20","issuer":"pat","type":"tokens"}}
+# v4 give by clinic: dentistry
+offer/81b4f511c0579ec0f401c49462fb2baa1083f184a4d7843c151467478983e5c7	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"concepts":["dentistry"],"min":"0","qty":"1","step":"1","type":"thing","unit":"visit"},"maker":"clinic","nonce":61,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"amount":"40","issuer":"clinic","type":"tokens"}}
+# v4 want by pat: dentistry
+offer/a733aa0e6c52ec2227351017dd8ea3fb23103ec2149d8aba9ec58986a45c1bcb	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"amount":"21","issuer":"pat","type":"tokens"},"maker":"pat","nonce":62,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"concepts":["dentistry"],"min":"0","qty":"1","step":"1","type":"thing","unit":"visit"}}
+# v4 want by clinic: lesson
+offer/be008655def4e831f18f161b956f0e797cc8ff2516c5c1b952b02c9e631dc977	{"arbitrator":"","bond":0.0,"contract_version":"","gives":{"amount":"42","issuer":"clinic","type":"tokens"},"maker":"clinic","nonce":64,"ontology_root":"","oracle":"countersign","registry_version":"","v":4,"valid":[1796256000,1798934400],"wants":{"concepts":["lesson"],"min":"0","qty":"1","step":"1","type":"thing","unit":"unit"}}
+# loop record v3: 2 legs, clinic, pat
+loop/90cc87b1a0cafe5f16ff5eb9b32fd2576df56415c27bf54b94d401f82a751d5f	{"book_root":"6cfad1611dabef8c60f7b47ddd9e9bc56cf8cb97ea2ceb2e3efb71fb188926b2","found_at":1796342400,"legs":[{"give":"2232abe1e8e573aa6ee034df5f3e1fcae55fd0c4e9fd98dec747cc98e2e0e204","gives":["2232abe1e8e573aa6ee034df5f3e1fcae55fd0c4e9fd98dec747cc98e2e0e204"],"rate":"21/10","taken":["1"],"want":"be008655def4e831f18f161b956f0e797cc8ff2516c5c1b952b02c9e631dc977"},{"give":"81b4f511c0579ec0f401c49462fb2baa1083f184a4d7843c151467478983e5c7","gives":["81b4f511c0579ec0f401c49462fb2baa1083f184a4d7843c151467478983e5c7"],"rate":"21/40","taken":["1"],"want":"a733aa0e6c52ec2227351017dd8ea3fb23103ec2149d8aba9ec58986a45c1bcb"}],"loop_id":"90cc87b1a0cafe5f16ff5eb9b32fd2576df56415c27bf54b94d401f82a751d5f","nodes":["clinic","pat"],"ontology_root":"","potentials":{"clinic":"1","pat":"40/21"},"register_roots":{"0x1111111111111111111111111111111111111111":"2222222222222222222222222222222222222222222222222222222222222222"},"solver":"t","surplus":"41/400","v":3}
+# fill: v4 give by pat: lesson
+fill/2232abe1e8e573aa6ee034df5f3e1fcae55fd0c4e9fd98dec747cc98e2e0e204	{"loop":"90cc87b1a0cafe5f16ff5eb9b32fd2576df56415c27bf54b94d401f82a751d5f","qty":"1"}
+# fill: v4 give by clinic: dentistry
+fill/81b4f511c0579ec0f401c49462fb2baa1083f184a4d7843c151467478983e5c7	{"loop":"90cc87b1a0cafe5f16ff5eb9b32fd2576df56415c27bf54b94d401f82a751d5f","qty":"1"}
+# fill: v4 want by pat: dentistry
+fill/a733aa0e6c52ec2227351017dd8ea3fb23103ec2149d8aba9ec58986a45c1bcb	{"gives":[{"offer":"81b4f511c0579ec0f401c49462fb2baa1083f184a4d7843c151467478983e5c7","qty":"1"}],"loop":"90cc87b1a0cafe5f16ff5eb9b32fd2576df56415c27bf54b94d401f82a751d5f"}
+# fill: v4 want by clinic: lesson
+fill/be008655def4e831f18f161b956f0e797cc8ff2516c5c1b952b02c9e631dc977	{"gives":[{"offer":"2232abe1e8e573aa6ee034df5f3e1fcae55fd0c4e9fd98dec747cc98e2e0e204","qty":"1"}],"loop":"90cc87b1a0cafe5f16ff5eb9b32fd2576df56415c27bf54b94d401f82a751d5f"}
