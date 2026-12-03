@@ -656,7 +656,10 @@ class Requires:
     handover window, the last at lead 0; `accepts` the durable, escrowable
     asset categories it takes as compensation, each with its own price per
     unit; `oracles` the witness types accepted (empty: any); `escrows` the
-    escrow kinds accepted (empty: any). Matching refuses a leg that does
+    escrows accepted, each by its address (empty: any, and a deposit that
+    names none; question 68). An entry that is no address, as the kind
+    `contract` in records of before, names no escrow: the record reads and
+    nothing meets it. Matching refuses a leg that does
     not meet the requirement, fail-closed like vocabulary (U7). A deposit
     naming an escrow counts only up to what that contract holds
     (`meets(held=)`); one naming none is its declaration."""
@@ -690,7 +693,7 @@ class Requires:
         object.__setattr__(self, "accepts", tuple(a if isinstance(a, Acceptance) else Acceptance(*a)
                                                    for a in self.accepts))
         object.__setattr__(self, "oracles", _names(self.oracles, "a witness type"))
-        object.__setattr__(self, "escrows", _names(self.escrows, "an escrow kind"))
+        object.__setattr__(self, "escrows", _names(self.escrows, "an escrow"))
         object.__setattr__(self, "counterparty", tuple(
             sorted((c if isinstance(c, Credential) else Credential(*c) for c in self.counterparty),
                    key=lambda c: _canonical_bytes(c.to_record()))))

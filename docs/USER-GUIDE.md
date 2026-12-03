@@ -747,6 +747,17 @@ quiet claim period (anyone may settle), or now on the wanter's
 countersignature, and a giver who cancels pays the ladder's amount for
 that lead. Only a *contested* claim needs a ruling.
 
+Which escrow a giver's deposit must be in is yours to say, on your
+wants: `loop set require_escrows mine` accepts a deposit only in the
+escrow your own `escrow` setting names, and the want's record carries
+that address; `loop set require_escrows 0x… 0x…` names any others. A
+give whose deposit is in another escrow, or names none, is then not
+matched with your want. Left empty, a deposit in any escrow is accepted.
+A want posted earlier with `require_escrows contract` (the word was
+once documented as a kind of escrow) names no escrow, so nothing is
+matched with it; `loop show` says so, and the want has to be withdrawn
+and posted again.
+
 **Who rules: by default, one arbitrator both sides accept.** Name an
 arbitrator on your gives (`loop set arbitrator 0x…`): a key whose ruling
 is final, chosen by reputation or accreditation, as in commercial

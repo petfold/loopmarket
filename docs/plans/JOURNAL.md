@@ -1009,3 +1009,13 @@ since ontodag made places rectangles (one scenario's catalogue was of
 geohash cells); with that catalogue as rectangles it writes the 249
 lines of before byte for byte and 65 new ones. `examples/delivery.loop`
 now clears at 104.94%.
+
+Question 68, its first piece built. `meets` compares a deposit's escrow
+with the addresses in the want's list; the first version compared the
+words, and a bond whose escrow was the word `contract` then met a list
+saying `contract`, so only entries that are addresses count. At the
+prompt `require_escrows` takes addresses and `mine`. The `escrow`
+setting still takes a short `0x…` as a declaration nothing reads (a
+test sets `0xE`), and `mine` refuses such a one, since no deposit could
+be compared with it. The chain test's v5 book names a full address on
+both sides now; the contract reads only that an escrow is named.

@@ -297,10 +297,11 @@ def _v5_book():
     from loopmarket import Acceptance, Bond, Requires
     pins = dict(ontology_root="ab" * 32, registry_version=f"{MAJOR}.2", contract_version="0.1")
     EUR, SAT = Acceptance(("stablecoin-eur",), "EUR", 1), Acceptance(("btc",), "sat", "1/2000")
-    def dep(concepts, qty, unit, escrow="0xE"):
+    house = "0x" + "e5" * 20
+    def dep(concepts, qty, unit, escrow=house):
         return Bond(Thing(concepts, qty, unit), 45, escrow)
     buyer = want("b", Thing(("transport",), 1, "run"), 60, **V, **pins,       # above the 45 asked: the leg balances
-                 requires=Requires(point=50, accepts=(SAT, EUR), escrows=("contract",)))
+                 requires=Requires(point=50, accepts=(SAT, EUR), escrows=(house,)))
     rich = give("s", Thing(("transport",), 1, "run"), 45, **V, **pins, bond=dep(("stablecoin-eur",), 60, "EUR"))
     poor = give("p", Thing(("transport",), 1, "run"), 45, **V, **pins, bond=dep(("btc",), 30_000, "sat"))
     bare = give("n", Thing(("transport",), 1, "run"), 45, **V, **pins, v=5)

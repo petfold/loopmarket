@@ -130,8 +130,11 @@ accepts, oracles, escrows)`: the neutral point on a no-show on the maker's
 scale, the cancellation ladder `((lead_seconds, amount), ...)` descending
 to 0 (`.at(lead)` linear), the `Acceptance(concepts, unit, price)` entries
 naming the asset categories accepted as compensation each at the maker's
-price per unit, the witness types and escrow kinds accepted. A requirement
-or a deposit makes the offer v5; v4 re-encodes byte for byte.
+price per unit, the witness types accepted, and the escrows accepted,
+each by its address (empty: any escrow; an entry that is no address, as
+the word `contract` in a record of before 2026-12-04, names no escrow
+and is met by no deposit). A requirement or a deposit makes the offer
+v5; v4 re-encodes byte for byte.
 
 v6 (2026-09-29, R1): `Requires` gains `counterparty` (a tuple of
 `Credential(category, kinds, min_bond=0, roots=(), max_root_age=0)` — what
@@ -424,7 +427,9 @@ open offer `open, another catalogue`, and `loop show` prints the reason.
 
 ### `meets(mine, other, ontology, *, taken=None, whole=None, reads=None, held=None, gate=None, legs_checked=False) -> bool`
 Is `mine`'s `requires` met by `other`'s declarations (v5+, admissibility
-by declaration)? The witness type and escrow kind accepted; a neutral
+by declaration)? The witness type accepted; `other`'s deposit in one of
+the escrows `mine` names, the addresses compared without regard to case
+(a list with no address in it is met by nothing, U7); a neutral
 point covered by the share of `other`'s deposit reserved for this fill
 (`taken` of `whole`), its category under an accepted one through the
 catalogue, at the acceptance's price, counted up to `held` and less the
@@ -1491,7 +1496,7 @@ loop config (owner-readable, 0600); secrets print masked.
 | `bond` | `LOOP_BOND` | none | my deposit on every give: an amount on my scale (deposited as `default_asset` at my price) or `QTY[UNIT] CATEGORY... VALUE` (v5) |
 | `default_asset` | `LOOP_DEFAULT_ASSET` | none | the asset a bare `bond` deposits and a bare `require_point` accepts, with MY price per unit on my scale (`xdai xDAI 1.2`); the category is a word of the catalogue (`set` notes one that is not, here and in `bond`, `require_accepts` and `require_credentials`, and an offer that takes the setting is refused until it is); no default price — unset, a bare amount is refused |
 | `require_point`, `require_cancel`, `ladder` | `LOOP_REQUIRE_*`, `LOOP_LADDER` | none, none, `linear` | on every want: my neutral point on a no-show and on a far cancellation, on my scale, which the deposit of whoever gives to me must cover; the ladder's shape over the lead at posting (`linear`, `late`, `early`, `flat`). On a give they are not applied and the block says so: no deposit stands behind a want |
-| `require_accepts`, `require_escrows` | `LOOP_REQUIRE_*` | none | `CATEGORY... UNIT PRICE; ...` — the assets I accept as compensation at my prices; the escrow kinds I accept for a giver's deposit (on my wants) |
+| `require_accepts`, `require_escrows` | `LOOP_REQUIRE_*` | none | `CATEGORY... UNIT PRICE; ...` — the assets I accept as compensation at my prices; the escrows I accept for a giver's deposit (on my wants): addresses (`0x…`, 40 hex digits), or `mine` for the one `escrow` names, which is written into the record as its address; a deposit in another escrow, or in none, is not matched; empty: any |
 | `require_door` | `LOOP_REQUIRE_DOOR` | none | the door witness my wants require: `possession` (control of the key, the default meaning) or `photo` (possession plus the attested photo, which links the counterparty's face to their key — THREATS T19) |
 | `oracle` | `LOOP_ORACLE` | `countersign` | the witness my gives settle against: `countersign`, `possession`, `photo-match` (the approval block says what the photo reveals), or, for a registered item, `registry-transfer(ID)` — the title register's transfer (I4) |
 

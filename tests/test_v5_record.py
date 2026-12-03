@@ -80,10 +80,11 @@ def test_the_v5_record_round_trips_and_v4_is_untouched():
 
 def test_matching_reserves_the_deposit_per_fill_and_converts_once_on_private_scales():
     cat = _cat()
+    house = "0x" + "e5" * 20
     amara = want("amara", Thing(("transport",), 1, "run"), 40, **V,
-                 requires=Requires(point=50, accepts=(SAT, EUR), escrows=("contract",)))
-    rich = give("d1", Thing(("transport",), 1, "run"), 45, **V, bond=_deposit(("stablecoin-eur",), 60, "EUR", 45))
-    poor = give("d2", Thing(("transport",), 1, "run"), 45, **V, bond=_deposit(("btc",), 30_000, "sat", 45))
+                 requires=Requires(point=50, accepts=(SAT, EUR), escrows=(house,)))
+    rich = give("d1", Thing(("transport",), 1, "run"), 45, **V, bond=_deposit(("stablecoin-eur",), 60, "EUR", 45, house))
+    poor = give("d2", Thing(("transport",), 1, "run"), 45, **V, bond=_deposit(("btc",), 30_000, "sat", 45, house))
     unheld = give("d3", Thing(("transport",), 1, "run"), 45, **V, bond=_deposit(("stablecoin-eur",), 60, "EUR", 45, ""))
     bare = give("d4", Thing(("transport",), 1, "run"), 45, **V, v=5)
     legacy = give("d5", Thing(("transport",), 1, "run"), 45, **V)
@@ -97,7 +98,7 @@ def test_matching_reserves_the_deposit_per_fill_and_converts_once_on_private_sca
     # the category is the catalogue's: `money` accepts a stablecoin deposit, not the other way
     money = want("b", Thing(("transport",), 1, "run"), 40, **V, requires=Requires(point=50, accepts=(Acceptance(("money",), "EUR", 1),)))
     assert check_match(rich, money, cat, now=NOW) is not None
-    generic = give("d6", Thing(("transport",), 1, "run"), 45, **V, bond=_deposit(("money",), 60, "EUR", 45))
+    generic = give("d6", Thing(("transport",), 1, "run"), 45, **V, bond=_deposit(("money",), 60, "EUR", 45, house))
     assert check_match(generic, amara, cat, now=NOW) is None
     # reserved per fill: 100 kg with a 10 EUR deposit reserves 4 EUR for 40 kg
     farm = give("farm", Thing(("apple",), 100, "kg", step=5), 200, **V, bond=_deposit(("stablecoin-eur",), 10, "EUR", 8))
@@ -257,3 +258,39 @@ def test_reservations_for_a_cleared_loop_name_the_share_the_wanter_and_the_ladde
     leg = SimpleNamespace(circulation=SimpleNamespace(legs=(Leg(named, (plain,)),), loop_id="ab" * 32))
     with pytest.raises(ValueError, match="not a key address"):
         reservations_for(leg, escrow="0xescrow", resolver="0x" + "dd" * 20, claim_seconds=1, now=NOW)
+
+
+def test_an_escrow_requirement_names_the_escrows_it_accepts():
+    """Question 68 (the 2026-11 review's R1-10, decided by Peter
+    2026-12-04). `requires.escrows` was documented as the escrow kinds
+    accepted and never compared: any list, `contract`, `banana` or an
+    address, was met by a deposit naming any escrow at all, the giver's
+    own address too. It is the list of escrow addresses the maker
+    accepts, and a deposit meets it only if it names one of them. A
+    kind's word, which records of before carry, names no escrow, so it is
+    met by nothing (U7)."""
+    cat = _cat()
+    house, own = "0x" + "E5" * 20, "0x" + "b0" * 20
+
+    def asks(*escrows):
+        return want("amara", Thing(("transport",), 1, "run"), 40, **V,
+                    requires=Requires(point=50, accepts=(EUR,), escrows=escrows))
+
+    def backed(escrow):
+        return give("d1", Thing(("transport",), 1, "run"), 45, **V,
+                    bond=_deposit(("stablecoin-eur",), 60, "EUR", 45, escrow))
+
+    assert check_match(backed(house), asks(house), cat, now=NOW) is not None
+    assert check_match(backed(house.lower()), asks(house), cat, now=NOW) is not None    # an address, in any case
+    assert check_match(backed(own), asks(house), cat, now=NOW) is None                  # an escrow of its own choosing
+    assert check_match(backed("x"), asks(house), cat, now=NOW) is None
+    assert check_match(backed(""), asks(house), cat, now=NOW) is None
+    assert check_match(backed(own), asks(house, own), cat, now=NOW) is not None         # either of two
+    for word in ("contract", "banana"):
+        for escrow in (house, own, word, ""):
+            assert check_match(backed(escrow), asks(word), cat, now=NOW) is None, (word, escrow)
+    # no list: any deposit, held or declared, as before
+    assert check_match(backed(own), asks(), cat, now=NOW) is not None
+    assert check_match(backed(""), asks(), cat, now=NOW) is not None
+    assert meets(asks(house), backed(house), cat, taken=1, whole=1)
+    assert not meets(asks(house), backed(own), cat, taken=1, whole=1)

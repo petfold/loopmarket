@@ -178,7 +178,7 @@ def _guarantees(now: int, concepts=(), side: str = GIVE) -> dict:
         accepts = []                               # on a give an acceptance prices the resolver's floor alone
     if point and not accepts:                      # a point with nothing named accepts the default asset
         accepts.append(Acceptance(*default_asset()))
-    escrows = tuple(t for t in (_configured("require_escrows") or "").split() if t) if asks else ()
+    escrows = _escrows(_configured("require_escrows")) if asks else ()
     oracles = _door(_configured("require_door")) if side == WANT else ()
     if side == WANT:
         oracles += tuple(f"registry-transfer({r})" for r in (_configured("require_transfer") or "").split())
@@ -289,12 +289,40 @@ _READERS = {
     "default_asset": _default_asset,
     "bond": _deposit,
     "require_accepts": _accepts,
+    "require_escrows": lambda text: _escrows(text),
     "require_resolvers": _resolver_acceptance,
     "require_credentials": _credential_requirements,
     "require_point": lambda text: _amount("require_point", text),
     "require_cancel": lambda text: _amount("require_cancel", text),
     "deductible": lambda text: _amount("deductible", text),
 }
+
+
+def _escrows(text: str | None) -> tuple[str, ...]:
+    """`require_escrows` as the record's list: each escrow by its address,
+    `mine` standing for the one the `escrow` setting names. Anything else
+    is refused here: the record would carry it, and an entry that is no
+    address names no escrow, so the want would sit unmatched without a
+    word (as `contract` did, which was once documented as a kind)."""
+    from ..escrow import is_address
+    out = []
+    for word in (text or "").split():
+        if word == "mine":
+            mine = _escrow_address()
+            if not mine:
+                raise ValueError("require_escrows mine: no escrow is set — `set escrow chain:RPC@CONTRACT` "
+                                 "first, or name the escrow by its address")
+            if not is_address(mine):
+                raise ValueError(f"require_escrows mine: the escrow set is {mine}, which is no address "
+                                 f"(0x… and 40 hex digits), so no deposit could be compared with it")
+            out.append(mine)
+        elif is_address(word):
+            out.append(word)
+        else:
+            raise ValueError(f"require_escrows {word}: an escrow is accepted by its address (0x… and 40 hex "
+                             f"digits), or `mine` for the one `escrow` names"
+                             + (" — a kind is not compared with anything" if word == "contract" else ""))
+    return tuple(out)
 
 
 def _escrow_address() -> str:

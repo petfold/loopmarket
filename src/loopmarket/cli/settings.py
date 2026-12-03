@@ -214,9 +214,10 @@ _SETTINGS = {
         "unit on my scale: `CATEGORY... UNIT PRICE; ...` (e.g. "
         "`btc sat 1/2000; stablecoin-eur EUR 1`)"),
     "require_escrows": _Setting(
-        "LOOP_REQUIRE_ESCROWS", "", "--require-escrows KINDS",
-        "escrow kinds I accept for the deposit of whoever gives to me (e.g. "
-        "contract), on my wants; empty: any"),
+        "LOOP_REQUIRE_ESCROWS", "", "--require-escrows ESCROWS",
+        "the escrows I accept for the deposit of whoever gives to me, on my "
+        "wants: `mine` (the one `escrow` names) or addresses (0x…); a "
+        "deposit in any other escrow, or in none, is not matched; empty: any"),
     "require_door": _Setting(
         "LOOP_REQUIRE_DOOR", "", "--require-door possession|photo",
         "the door witness my wants require of the person at the handover: "

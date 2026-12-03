@@ -30,6 +30,7 @@ from loopmarket.schema import q
 
 NOW = 5_000
 EUR = Acceptance(("stablecoin-eur",), "EUR", 1)
+ESCROW = "0x" + "e5" * 20           # the escrow some wants accept, some deposits name
 CATEGORIES = {
     "goods": [], "produce": ["goods"], "small-item": ["goods"],
     "vegetable-box": ["produce", "small-item"], "fruit-box": ["produce", "small-item"],
@@ -136,12 +137,12 @@ def _guarantees(rng, v, giving: bool, gives_so_far, maker) -> dict:
         if giving:
             if rng.random() < 0.7:
                 kw["bond"] = Bond(Thing(("stablecoin-eur",), rng.choice([10, 40]), "EUR"),
-                                  rng.choice([10, 40]), rng.choice(["0xE", ""]))
+                                  rng.choice([10, 40]), rng.choice([ESCROW, ESCROW, "0x" + "b0" * 20, ""]))
             else:
                 kw["requires"] = Requires(oracles=("countersign",))
         else:
             kw["requires"] = Requires(point=rng.choice([0, 0, 5]), accepts=(EUR,),
-                                      escrows=rng.choice([(), (), ("contract",)]))
+                                      escrows=rng.choice([(), (), (ESCROW,)]))
     elif v == 6:
         if giving:
             kw["claim_max"] = rng.choice([3600, 3600, 1])

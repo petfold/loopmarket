@@ -3448,3 +3448,60 @@ def test_a_setup_that_stops_at_the_first_start_does_not_end_loop(env, monkeypatc
         assert said in err and "Traceback" not in err
         if "stopped" in said:
             assert "`loop setup` runs it again" in err
+
+
+def test_require_escrows_names_the_escrows_i_accept(loop, monkeypatch):
+    """Question 68 at the prompt. `require_escrows` took any words, and
+    the record carried them as "kinds" nothing compared. It takes the
+    escrows by address, `mine` for the one `escrow` names; a give whose
+    deposit is in another escrow is not matched with the want; and `show`
+    says why a want written with a kind's word meets nothing."""
+    from loopmarket.schema import Acceptance, Requires
+    house, own = "0x" + "E5" * 20, "0x" + "b0" * 20
+    run = loop
+    run.ok("set", "default_asset", "xdai xDAI 1")
+    run.ok("set", "require_point", "5")
+    code, _out, err = run("set", "require_escrows", "contract")
+    assert code == 1 and "by its address" in err and "`mine`" in err and "a kind is not compared" in err
+    code, _out, err = run("set", "require_escrows", "mine")
+    assert code == 1 and "no escrow is set" in err
+    code, _out, err = run("set", "require_escrows", "0x1234")
+    assert code == 1 and "by its address" in err
+    monkeypatch.setenv("LOOP_ESCROW", "0xE")
+    code, _out, err = run("set", "require_escrows", "mine")
+    assert code == 1 and "0xE, which is no address" in err
+    monkeypatch.setenv("LOOP_ESCROW", house)                    # a declaration: nothing reads it
+    run.ok("set", "require_escrows", "mine")
+    out = run.ok("want", "apple", "home", "11")
+    assert f"  escrow {house}  " in out
+    asked = next(o for o in run.session.book.offers() if o.kind == "want")
+    assert asked.requires.escrows == (house,)
+    run.ok("set", "require_escrows", f"{own} mine")
+    out = run.ok("want", "bicycle", "home", "11")
+    assert f"  escrow {house} {own}  " in out or f"  escrow {own} {house}  " in out
+    for key in ("require_point", "require_escrows"):
+        run.ok("set", key, "")
+    # bruno's deposit is in the escrow amara accepts, chen's in one of chen's own choosing
+    for maker, escrow in (("bruno", house), ("chen", own)):
+        monkeypatch.setenv("LOOP_MAKER", maker)
+        monkeypatch.setenv("LOOP_ESCROW", escrow)
+        giver = Runner()
+        giver.ok("set", "bond", "5")
+        assert f"in {escrow}" in giver.ok("give", "apple", "home", "10")
+        giver.ok("set", "bond", "")
+    monkeypatch.delenv("LOOP_ESCROW")
+    monkeypatch.setenv("LOOP_MAKER", "dana")
+    matches = Runner().ok("matches")
+    assert "bruno gives apple" in matches and "to amara" in matches and "chen gives" not in matches
+    # a want of before: its list says `contract`
+    old = want("erin", Thing(("apple",)), 12, valid=TimeWindow(0, NOW + 10 * 86_400), nonce=7,
+               ontology_root="", registry_version=REGISTRY_VERSION, contract_version=CONTRACT_VERSION,
+               requires=Requires(point=5, accepts=(Acceptance(("xdai",), "xDAI", 1),), escrows=("contract",)))
+    reader = Runner()
+    reader.session.book.publish(old)
+    reader.session.book.commit()
+    reader = Runner()
+    shown = reader.ok("show", old.offer_id[:12])
+    assert "escrow contract" in shown and "is no address" in shown and "re-posted" in shown
+    assert "to erin" not in reader.ok("matches")
+    assert "is no address" not in reader.ok("show", asked.offer_id[:12])

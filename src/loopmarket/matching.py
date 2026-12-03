@@ -51,6 +51,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Iterable, Iterator
 
+from .escrow import is_address
 from .ontology import Ontology
 from .reads import NO_READS, Reads, reads_of
 from .schema import GIVE, WANT, Offer, Thing, q
@@ -173,8 +174,9 @@ def admits(accept, key: str, **reads) -> bool:
 def meets(mine: Offer, other: Offer, ontology: Ontology, *, taken=None, whole=None,
           reads: Reads | None = None, held=None, gate=None, legs_checked: bool = False) -> bool:
     """Does `other`'s declaration meet `mine`'s requirement (v5; admissibility
-    by declaration, `P3-release-and-reclearing.md` §5d)? The witness type and
-    the escrow kind must be accepted; and when the neutral point is above
+    by declaration, `P3-release-and-reclearing.md` §5d)? The witness type
+    must be accepted, and the deposit's escrow be one of those my maker
+    names, by address (question 68); and when the neutral point is above
     zero, `other` must carry a deposit whose category falls under one my
     maker accepts (the catalogue decides, one-way: the deposit fits within
     the acceptance), in that entry's unit, whose quantity *reserved for this
@@ -237,8 +239,13 @@ def meets(mine: Offer, other: Offer, ontology: Ontology, *, taken=None, whole=No
     bond = other.bond if other.v >= 5 else None
     if bond is None:
         return False
-    if req.escrows and not bond.escrow:
-        return False                    # an escrow is required and none holds the deposit
+    if req.escrows and bond.escrow.lower() not in {e.lower() for e in req.escrows if is_address(e)}:
+        # the deposit is in none of the escrows my maker accepts: in none
+        # at all, or in one of the giver's own choosing. An entry that is
+        # no address (the kind `contract`, in records of before question
+        # 68) names no escrow, so a list of such is met by nothing (U7),
+        # not even by a deposit that spells the same word
+        return False
     qty = q(bond.asset.qty)
     if held is not None and bond.escrow:
         qty = min(qty, q(held.get(other.offer_id, 0)))

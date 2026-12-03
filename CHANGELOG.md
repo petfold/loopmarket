@@ -23,6 +23,26 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Changed
 
+- **`require_escrows` names the escrows I accept, by address** (the
+  2026-11 review's R1-10; question 68, decided by Peter 2026-12-04).
+  `requires.escrows` was documented as "the escrow kinds accepted" and
+  compared with nothing: a want listing `contract`, any other word, or
+  an address was met by every deposit that named any escrow at all, one
+  of the giver's own making included. Now the list holds escrow
+  addresses, and a give's deposit meets it only if its `escrow` is one
+  of them (compared without regard to case). At the prompt
+  `set require_escrows` takes addresses and `mine`, which stands for the
+  escrow the `escrow` setting names and is written into the record as
+  that address; any other word is refused with the fix named. **A want
+  already posted with `require_escrows contract`** keeps its record and
+  its id, but the word names no escrow, so no deposit meets it and
+  nothing is matched with it: `loop show` says so, and the want has to
+  be withdrawn and posted again. The record's shape and version do not
+  change. The contracts still check only that the deposit names an
+  escrow; comparing it with the want's list comes with their next
+  change, so until then this is held by matching, the clearing and
+  every reader's re-check, and a challenger cannot convict it.
+
 - **A loop clears, and states the same surplus, in whatever unit a maker
   counts** (the 2026-11 review's R2-15; question 70, decided by Peter
   2026-12-04). A maker's scale is its own unit of account, so multiplying

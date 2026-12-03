@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import sys
 
+from ..escrow import is_address
 from ..matching import catalogue_fault
 from ..registry import PartialLoopError
 from ..schema import Offer
@@ -70,6 +71,11 @@ def cmd_show(args, session, out):
     if fault and _state(fold, offer, now).startswith("open"):
         # what the fault says after the offer's id: the two roots, and that it needs re-posting
         print(f"  note     {fault.partition(' ')[2].partition(' ')[2]}", file=out)
+    named = offer.requires.escrows if offer.v >= 5 and offer.requires is not None else ()
+    if named and not any(is_address(e) for e in named) and _state(fold, offer, now).startswith("open"):
+        print(f"  note     it accepts a deposit only in the escrow `{' '.join(named)}`, which is no address "
+              f"and so names none: no give's deposit meets it, and nothing is matched with it until it "
+              f"is re-posted naming the escrow by its address (`set require_escrows mine`)", file=out)
     # options (2026-09-29): what may be held of it, and who would pay to hold it
     for o in _options_on(fold, offer, now):
         print(f"  option   {o.offer_id[:12]}: holdable until {_iso(o.exercise.end)} "

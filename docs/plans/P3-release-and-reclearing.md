@@ -261,7 +261,7 @@ a leg through this offer:
 | `ladder` | the cancellation cost over lead time: ordered `[[lead, amount], …]`, lead in seconds before the leg's handover window, amount ≤ `point`, linear between points, the last point at lead 0 (§5c); absent means `point` at every lead | seconds; her own scale |
 | `accepts` | the durable, escrowable asset categories she takes as compensation, each with her price per unit on her scale: `[[category, unit, price], …]` (§5) | catalogue term; asset unit; her own scale |
 | `oracles` | witness types she accepts; empty means any | names |
-| `escrows` | escrow contract kinds she accepts (§5a); medium term `"contract"` only; absent means any | names |
+| `escrows` | the escrow contracts she accepts, each by its address, compared with the deposit's `escrow`; absent means any. (Accepted in 2026-09 as "kinds", `"contract"` only, which nothing compared; since 2026-12-04 a kind's word names no escrow and is met by nothing: the 2026-11 review's question 68.) | addresses |
 
 **The giver's side — `bond`**, what it holds against its performance:
 
@@ -297,6 +297,9 @@ accept BTC or a euro stablecoin as compensation:
              "accepts": [["btc", "sat", "1/2000"], ["stablecoin-eur", "EUR", "1"]],
              "oracles": [], "escrows": ["contract"]}
 ```
+
+(The example is of 2026-09. Today the list would hold the escrow's
+address, and `["contract"]` is met by no deposit.)
 
 A driver whose `bond` is `{"asset": ["stablecoin-eur", "60", "EUR"], "value": "45", "escrow": "0x…"}`
 reserves the whole 60 EUR for this one-run fill; her point of 50 at 1 per
