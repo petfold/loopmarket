@@ -1,6 +1,7 @@
 """`install.sh`, run as `curl ... | bash` runs it: the script on standard
 input, a stand-in `uv` first on the PATH that writes down what it is asked
-and installs nothing, no Swarm node, no setup, a scratch home."""
+and installs nothing, no Swarm node, no setup, a scratch home, and no
+`odag` on the PATH until a test puts one there."""
 
 from __future__ import annotations
 
@@ -26,9 +27,20 @@ esac
 """
 
 
+def _path_with_no_odag() -> str:
+    """The PATH of whoever runs the tests, less each directory that holds
+    an `odag`: where ontodag is installed with pip (CI, a developer's venv
+    once activated) the script would name that one in every test."""
+    return os.pathsep.join(d for d in os.environ["PATH"].split(os.pathsep)
+                           if d and not (Path(d) / "odag").exists())
+
+
 @pytest.fixture
 def machine(tmp_path):
     """run(text, **env) -> (exit code, output, what uv was asked)."""
+    path = _path_with_no_odag()
+    if shutil.which("bash", path=path) is None or shutil.which("curl", path=path) is None:
+        pytest.skip("an odag is installed beside bash or curl: no PATH has them and not it")
     home, bin_ = tmp_path / "home", tmp_path / "bin"
     home.mkdir()
     bin_.mkdir()
@@ -42,11 +54,11 @@ def machine(tmp_path):
         done = subprocess.run(
             ["bash", "-s", "--", *args], input=text, capture_output=True, text=True, timeout=60,
             start_new_session=True,
-            env={"PATH": f"{bin_}:{os.environ['PATH']}", "HOME": str(home), "UV_ASKED": str(asked),
+            env={"PATH": f"{bin_}:{path}", "HOME": str(home), "UV_ASKED": str(asked),
                  "BEE_API": "http://127.0.0.1:1", "LOOP_SETUP": "0", **env})
         return done.returncode, done.stdout + done.stderr, asked.read_text().splitlines()
 
-    run.bin, run.home = bin_, home
+    run.bin, run.home, run.path = bin_, home, path
     return run
 
 
@@ -87,7 +99,7 @@ def test_an_odag_of_the_users_own_is_named_before_it_is_replaced(machine):
     own.mkdir(parents=True)
     (own / "odag").write_text("#!/bin/sh\n")
     (own / "odag").chmod(0o755)
-    code, said, asked = machine(SCRIPT.read_text(), PATH=f"{machine.bin}:{own}:{os.environ['PATH']}")
+    code, said, asked = machine(SCRIPT.read_text(), PATH=f"{machine.bin}:{own}:{machine.path}")
     assert code == 0 and f"an odag is already installed at {own / 'odag'}" in said, said
     assert said.index("an odag is already installed") < said.index("installing loopmarket")
     # the odag an earlier run of this script installed is loop's own: no word
@@ -97,7 +109,7 @@ def test_an_odag_of_the_users_own_is_named_before_it_is_replaced(machine):
     (tool / "odag").chmod(0o755)
     (own / "odag").unlink()
     (own / "odag").symlink_to(tool / "odag")
-    code, said, asked = machine(SCRIPT.read_text(), PATH=f"{machine.bin}:{own}:{os.environ['PATH']}")
+    code, said, asked = machine(SCRIPT.read_text(), PATH=f"{machine.bin}:{own}:{machine.path}")
     assert code == 0 and "odag is already installed" not in said, said
 
 
