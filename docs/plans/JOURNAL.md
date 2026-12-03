@@ -981,3 +981,11 @@ copy of a cleared loop under a name that sorts first displaces both
 fields in every fold, and its date can be anywhere inside the offers'
 windows. The date is the one that does harm today: it is "since the loop
 cleared" for a register transfer in `watch` and `countersign`.
+
+Question 70, decided: exact potentials under a new loop record version,
+built with the other decided questions. The run before it was put found
+what made it urgent: `examples/delivery.loop` states 104.08%, 77.78% or
+10.80%, or is refused, by the unit one maker counts in, and can bear
+104.94% in each. Peter asked whether that is a bug. It is: the rounds
+start every potential at 1 and stop at n + 1, which is enough only where
+no leg sums its gives.

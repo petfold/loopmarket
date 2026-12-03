@@ -549,6 +549,11 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     that recorded the loop and "since the loop cleared" is that beat's
     time (`watch`, `countersign`); without one they stay the book's
     word, as question 54 left the date.
+  - *70*: exact least potentials and the surplus they give, under a new
+    loop record version; older loop records are re-derived by the rounds
+    as now. Today a set with a summed leg is refused or not, and states
+    one surplus or another, by the unit a maker counts in: the test is
+    that one maker's amounts times any factor change neither.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
   only a finalized beat fills an offer, so a backdated book fills
