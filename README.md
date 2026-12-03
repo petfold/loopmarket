@@ -110,7 +110,7 @@ core pack: 4m25s, every check true). New here? Start with the
 **[User Guide](docs/USER-GUIDE.md)** (a tutorial at the command line,
 with the API alongside), then the **[Reference Manual](docs/REFERENCE.md)**
 (commands, settings, API, record formats, invariants). `loop help` is the
-one-screen version; the design record with its reasons is
+short version; the design record with its reasons is
 [`docs/plans/cli.md`](docs/plans/cli.md).
 
 Candidates come from one engine, ontodag's **parametric dimensions**:

@@ -9,6 +9,7 @@ import io
 import os
 import shlex
 import sys
+import textwrap
 
 from ontodag import dimensions as _dims
 from ontodag import surface as _surface
@@ -238,11 +239,22 @@ Settings (flag > $LOOP_* > ~/.loopmarket/config > ~/.ontodag/config > default):
 """
 
 
-def cmd_help(args, session, out):
-    out.write(HELP_TEXT)
+def _settings_help() -> str:
+    """Every setting: its name and flag on one line, its text wrapped
+    under them. Not one row each: no column is wide enough for the longest
+    flag that leaves the shortest text room."""
+    lines = []
     for key in sorted(_SETTINGS):
         s = _SETTINGS[key]
-        out.write(f"  {key:<11}{s.flag:<18}{s.help}\n")
+        lines.append(f"  {key}  {s.flag}")
+        lines += textwrap.wrap(s.help, 80, initial_indent="      ", subsequent_indent="      ",
+                               break_long_words=False, break_on_hyphens=False)
+    return "\n".join(lines) + "\n"
+
+
+def cmd_help(args, session, out):
+    out.write(HELP_TEXT)
+    out.write(_settings_help())
     return 0
 
 

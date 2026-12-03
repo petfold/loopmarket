@@ -1103,11 +1103,22 @@ def test_help_starts_with_the_user_guide(env):
     assert first == "User Guide: https://github.com/petfold/loopmarket/blob/main/docs/USER-GUIDE.md"
 
 
-def test_help_lists_every_setting(env):
-    run = Runner()
-    out = run.ok("help")
-    for key in cli._SETTINGS:
-        assert f"  {key:<11}" in out
+def test_help_lists_every_setting_under_its_name_and_flag(env):
+    """One row a setting, padded for a short name and a short flag: half
+    the flags ran into their text (`--arbitrator ADDRESSthe arbitrator my
+    gives name`) and most rows ran off the screen (the 2026-11 review's D1
+    F14). A setting is its name and flag on one line, its text wrapped
+    under them."""
+    lines = Runner().ok("help").splitlines()
+    table = lines[next(i for i, line in enumerate(lines) if line.startswith("Settings (")) + 1:]
+    assert max(len(line) for line in table) <= 80
+    heads = [i for i, line in enumerate(table) if not line.startswith("      ")]
+    assert [table[i].split()[0] for i in heads] == sorted(cli._SETTINGS)
+    for i, end in zip(heads, heads[1:] + [len(table)]):
+        name, flag = table[i].split(None, 1)
+        s = cli._SETTINGS[name]
+        assert table[i].startswith(f"  {name}  ") and flag == s.flag
+        assert " ".join(line.strip() for line in table[i + 1:end]) == " ".join(s.help.split())
 
 
 def test_batch_skips_comments_and_reports_shell_errors(env):

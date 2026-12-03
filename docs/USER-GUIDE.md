@@ -1650,8 +1650,9 @@ something only from the moment it is published (BROWSER.md §5b).
 
 ## 12. Where to go next
 
-- **`loop help`** — every command and setting on one screen; the design
-  record with its reasons is [`docs/plans/cli.md`](plans/cli.md).
+- **`loop help`** — every command in a line or two, then every setting
+  with its flag; the design record with its reasons is
+  [`docs/plans/cli.md`](plans/cli.md).
 - **[REFERENCE.md](REFERENCE.md)** — every public class, function, record
   format and invariant, precisely, and the command line's grammar and
   settings tables.
