@@ -68,25 +68,64 @@ aggregator that cannot lie about what it folded.
       two sessions sharing nothing but the chain and the Bee node): the
       challenger read the announced set from Gnosis, opened the
       submitter's Swarm clearing book read-only and rebuilt beat 2's
-      evidence from it. A second *machine* remains untried.
+      evidence from it.
+- [x] The read path from a second machine (DONE 2026-10-11): a second
+      laptop with its own Bee node and nothing but the registry setting
+      folded a maker's offer announced on Gnosis from the first, to the
+      same book root byte for byte; a reader through the public gateway
+      does too (recordstore 0.22.3).
+- [x] Installation and the first start (DONE 2026-10-11, 0.17.0 ·
+      [plan](docs/plans/cli.md) §16): `install.sh` in one line, `loop
+      setup` (the catalogue, loop's own key, the book, postage and the
+      announcement, each spend only on a yes), and the `registry` setting
+      defaulting to the `LoopBookRegistry` above, so a fresh installation
+      reads the announced books.
+- [x] The market in a browser · [plan](docs/plans/BROWSER.md): the
+      read-only page (DONE 2026-10-12: the announced books folded by
+      loopmarket's own `Aggregator` in Pyodide, in Freedom Browser or any
+      browser), your offers from it through your own Bee node (DONE
+      2026-10-14: make, withdraw, announce), published with 0.18.0 on
+      2026-10-15 behind `loopmarket.gwei` and `loopmarket.eth`. Open:
+      drafts and the ledger, and publishing from a real Freedom.
 - [ ] Two-layer offer authenticity (U8) hardened beyond the demo path:
       detached signatures and fold-time `origin/` records as the plan
       specifies; the detached signature in EIP-712 typed-data form so a
       hardware wallet renders the offer's fields (added 2026-09-11).
-- [ ] The three upstream asks in [cli.md §11](docs/plans/cli.md):
-      coordinate input for `geo`, relative time in `time(...)`, a public
-      store opener — each deletes a loopmarket-only behaviour.
-- [ ] **Before a public launch** (the review's item 17, 2026-10-10): announced
-      books folded live from a second machine, and ontodag accepting
-      coordinates for `geo` and relative times in `time(...)`, the first two
-      asks above (the third, a public store opener, came with ontodag
-      0.31). The P2 record-format freeze gates the launch too
-      (P3, below).
+- [x] The three upstream asks in [cli.md §11](docs/plans/cli.md), each
+      deleting a loopmarket-only behaviour: a public store opener (DONE
+      2026-10-10, ontodag 0.31, loopmarket 0.15.0), coordinate input for
+      `geo` and relative time in `time(...)` (DONE 2026-10-11, ontodag
+      0.32, loopmarket 0.16.0).
+- [x] The 2026-10 review's items for loopmarket (DONE 2026-10-10, 0.15.0;
+      ontodag's `docs/plans/REVIEW_2026-10.md` §8): the command line split
+      by area, durations in ontodag's units, an offer of another ontodag
+      major refused, every loop of a clearing book re-checked by the fold,
+      v1/v2 offers read and no longer made or matched, the phase gates
+      restated, and one candidate engine with the baseline solver kept
+      apart.
+- [ ] **Before a public launch** (the review's item 17, 2026-10-10): the
+      P2 record-format freeze (P3, below). Its other two items passed on
+      2026-10-11: announced books folded live from a second machine, and
+      ontodag's coordinates for `geo` and relative times in `time(...)`.
 
 ## P2 — verifiable clearing
 
 Design 2026-08-07; the record, the solver's objects and the contracts
 built 2026-09-13 to 2026-09-19 (0.5.0–0.11.0). What follows is what stands.
+
+**The contracts in use on Gnosis.** The addresses in the dated lines of
+this file are those of their day, kept as history; a new `BeatClearing`
+names its predecessors, so a cleared offer never clears again.
+
+| contract | address | since |
+|---|---|---|
+| `LoopBookRegistry` | `0xD4379E494a488411D964BebDb210C0bf628d97af` | 2026-09-14 |
+| `BeatClearing` (version pins by major) | `0x4A35ee6e86C266de94134BaD5523A8D7C8fA5cF4` | 2026-10-07 |
+| `LegVerifier` | `0x9E5A4D42B406119321C9d2C18A5064029DeFFD2b` | 2026-10-07 |
+| `StatementVerifier` | `0xAF3644Ff2eE6608D94c23EFC8F21f1f6218051b2` | 2026-10-07 |
+| `SealedBeat` | `0xfC5519dD267c8C398Cd29Fa1B9748078A180B5cE` | 2026-10-07 |
+| `LoopEscrow` | `0xddDB7276F705671673F0885aEf93B99b890Eb5A9` | 2026-09-29 |
+| factbond `Assertions` (the escrow's resolver) | `0x3c1B4C944398bcc30890d6A6c78f1F9AA2dFe270` | 2026-09-29 |
 
 - [x] **The v4 record** (DONE 2026-09-14, 0.8.0): exact rationals on the
       clearing path — U9 binding — `step` and `min` in place of
@@ -176,7 +215,8 @@ built 2026-09-13 to 2026-09-19 (0.5.0–0.11.0). What follows is what stands.
 
 **Built ahead of its gates**, on Peter's decisions from 2026-09-19: the
 escrow, the counterparty gate, registers, arbitrators, notices, cases,
-reputation, witness types and items (nine modules, 1,853 lines), with their
+reputation, witness types and items (nine modules, 1,853 lines on
+2026-10-10), with their
 contracts live on Gnosis, while factbond's Phase-0 simulation and the P2
 record-format freeze, the gates the plans set, had not passed. The
 review's item 17 (Peter, 2026-10-10) restates them for what they still
@@ -389,8 +429,9 @@ name factbond's redeployed `Assertions`. Hence:
    arbitrators`; `counterparty-gate.md` §7a); factbond's bonded ladder is
    the option.
 
-- [ ] **The counterparty gate** · [design](docs/plans/counterparty-gate.md)
-      — v6 `requires.counterparty` (category, kinds, deposit floor, trust
+- [x] **The counterparty gate** · [design](docs/plans/counterparty-gate.md)
+      (R1–R7 DONE 2026-09-29, the list above; R3b's chain half with the
+      clearing redeploy of that day) — v6 `requires.counterparty` (category, kinds, deposit floor, trust
       roots, maximum root age), `requires.legs`, `requires.resolvers`; one
       statement shape in a `cred/` sidecar with its own fold rule;
       registers as separately rooted transparency logs under a `register`
@@ -402,8 +443,10 @@ name factbond's redeployed `Assertions`. Hence:
       ending: factbond, 2026-09-28); the door
       scale and issuance sources as witness types through the roster; the
       rejection record enumerating every failing step. R1–R7.
-- [ ] **Options and cover** · [design](docs/plans/options-and-cover.md) —
-      v6 `underlying`, `exercise`, `claim_max`; `option/<P>/<loop>` records
+- [x] **Options and cover** · [design](docs/plans/options-and-cover.md)
+      (C1–C7 DONE 2026-09-29, the list above; open: D-1, a false
+      presentation reducing the payout, which is factbond's to build, and
+      pooled cover, below) — v6 `underlying`, `exercise`, `claim_max`; `option/<P>/<loop>` records
       under the cancellation ladder; `operator-argument` and composed
       cover; `claimOnly` reservations released only by ruling or
       two-signature settlement; `assign` to any key, `settle(split)`,
@@ -415,12 +458,15 @@ name factbond's redeployed `Assertions`. Hence:
       leg, so each policy is its own offer with its own deposit. A mutual
       plugs in as a maker on the existing interfaces, its rules its own
       code; a reference mutual is hansa's (CHARTER §E′).
-- [ ] **Items** · [design](docs/plans/items-and-ownership.md) — `item(h)`
+- [ ] **Items** · [design](docs/plans/items-and-ownership.md) (I1–I4
+      DONE 2026-09-29, the list above, on the prefix-kind stopgap; open:
+      I5, the inspection history, I6, lots and recall, and the
+      certificate-final inspection, ruled 2026-10-01) — `item(h)`
       on ontodag's identifier kind (an upstream ask); the per-maker rule;
       item claims as a clearing keyspace; certificate-final and independent
       `inspect` legs; `registry-transfer` at settlement; priced exclusivity
       in the bump after v6. I1–I6.
-- [ ] **Small escrow changes first** (plan §6 step 2): `claimOnly`,
+- [x] **Small escrow changes first** (plan §6 step 2): `claimOnly`,
       `assign`, `settle(split)`, `extendClaim`, per-leg claim seconds, the
       accepted-resolver check at `reserve`. **The contract half built
       2026-09-28 (E1)**, local EVM only: the four acts; the claim read in
@@ -428,10 +474,12 @@ name factbond's redeployed `Assertions`. Hence:
       and its least windows, one at a time; a retraction reopens; a close
       after the parties settled moves nothing; refused payouts credited for
       `collect` (THREATS T18: before, anyone could void a
-      factbond-resolved reservation by asserting and retracting). Still
-      open: per-leg claim seconds and the accepted-resolver check, which
-      read v6's `claim_max` and `requires.resolvers` (E2, after R1), and
-      the one redeploy (E3), paired with factbond's.
+      factbond-resolved reservation by asserting and retracting).
+      **Per-leg claim seconds and the accepted-resolver check**, which
+      read v6's `claim_max` and `requires.resolvers`, DONE 2026-09-29 (E2,
+      item 3 above, but for the catalogue's per-category default and cap),
+      and the one redeploy paired with factbond's the same day (E3, item
+      5).
 
 ## P4 — staged privacy · [plan](docs/plans/P4-privacy.md)
 
@@ -472,9 +520,11 @@ Not phases — they constrain every phase, and each is at design as of
       (`TrieProofVerifier.sol`, measured gas in §1); the doctrine fork
       (certificates versus U3 re-derivation) resolved in shape the same
       day — structural half on chain, semantic half optimistic.
-- [ ] [Threats](docs/plans/THREATS.md) — T1–T16; design 2026-08-07 with
-      dated edits 2026-08-21 and 2026-09-25 (T15 register liveness, T16
-      puppet third parties). T14 is closed in P1 above.
+- [ ] [Threats](docs/plans/THREATS.md) — T1–T21; design 2026-08-07 with
+      dated edits 2026-08-21, 2026-09-25 (T15 register liveness, T16
+      puppet third parties), 2026-09-28 and 2026-09-29 (T17 to T20) and
+      2026-11-27 (T21, a clearing book's own date). T14 is closed in P1
+      above.
 - [ ] [Commercial practice review](docs/plans/commercial-practice-review.md)
       — the plan read against what merchants, private courts and mutuals
       converged on; entered 2026-09-25, its amendments decided the same day.

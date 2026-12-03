@@ -2,7 +2,8 @@
 
 Status: design, 2026-09-23; corrected and decided 2026-09-25; entered
 loopmarket's plan corpus 2026-09-25 from the assurance drafts. Dn, A1–G5
-name decisions in `credentials-cover-and-options.md`. Proposed, from the conversation with Peter: an option is a **hold**
+name decisions in `credentials-cover-and-options.md`. **Built 2026-09-29** (C1 to C7, §8's table; cover's D-1, a false
+presentation reducing the payout, is not). Proposed, from the conversation with Peter: an option is a **hold**
 on a plain offer, written by clearing and lapsing with time (Peter's
 alternative, adopted); options and cover share **one model** with **two
 exercise routes** (clearing for a holder-triggered claim, settlement through

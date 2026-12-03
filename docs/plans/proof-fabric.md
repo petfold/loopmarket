@@ -1,6 +1,9 @@
 # loopmarket — the proof and certificate fabric
 
-Status: design, 2026-08-07. Decided here: recordstore's canonical-trie
+Status: design, 2026-08-07; the on-chain half built 2026-09-15
+(`TrieProofVerifier.sol`, §1's measured gas), and the doctrine fork below
+resolved in shape the same day: the structural half of a leg is verified
+on chain, the semantic half is optimistic. Decided here: recordstore's canonical-trie
 inclusion/absence proofs are the primary proof route in every phase, POT
 `ForkPathProof` demoted to a conditional on-chain mirror (ARCHITECTURE.md §8
 and CLAUDE.md's P2 roadmap line previously committed to POT and were revised

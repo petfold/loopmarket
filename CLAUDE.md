@@ -162,7 +162,7 @@ PYTHONPATH=src python3 examples/demo_triangle.py    # must find and clear 1 loop
 LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopmarket --catalogue examples/triangle.od < examples/triangle.loop
 ```
 
-- With every extra installed: about 570 tests in about 7 minutes, most of
+- With every extra installed: about 580 tests in about 7 minutes, most of
   it the chain tests on a local EVM (the `evm` extra). Without `evm` they
   skip (about 70, the rest in a minute).
 - **The README's test count is checked in CI only** (`tests/test_docs.py`
@@ -174,9 +174,10 @@ LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopm
   signature heading of `docs/REFERENCE.md` against the code and §17
   against the parser and the settings, and `tests/test_docs.py` holds the
   first offer of the guide's tutorial to what `loop` prints (under the
-  ontodag the release depends on). A changed signature, a new command or
-  setting, or a move of the registry version changes the document in the
-  same commit.
+  ontodag the release depends on), README's index of plans to
+  `docs/plans/` and this file's map of the code to the modules. A changed
+  signature, a new command, setting, module or plan, or a move of the
+  registry version changes the document in the same commit.
 - Extras: `[test]` for development; `[sig]` signatures and sealed
   handoffs; `[chain]` the on-chain clients; `[evm]` the local-EVM tests;
   `[swarm]` a Bee node. This Python is PEP 668 managed: use a venv or
@@ -185,7 +186,8 @@ LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopm
   `test_swarm_register.py`) skip unless `BEE_API` and `BEE_BATCH` are set; always pass a real batch, so nothing auto-buys.
   Those that write feeds need a throwaway `BEE_SIGNER`; they use
   timestamped topics, so reruns don't inherit an old book.
-- CI: `tests.yml` on every push (the suite without `evm`, plus pyflakes);
+- CI: `tests.yml` on every push to `main` and on pull requests (the suite
+  without `evm`, plus pyflakes);
   `chain.yml` every night at 03:17 UTC and on demand, and `publish.yml`
   before each release, both with `[test,sig,evm]` and factbond cloned
   beside the checkout. ontodag's release gate runs this suite (without
@@ -286,6 +288,12 @@ LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopm
   challenge, finalize, `filled`), finding a beat's evidence.
   `auction.py`: the sealed-proposal beat (`SealedBeat`: commit, reveal,
   outcome).
+- `browser.py`: what the market page asks, under Pyodide (`browser/`
+  holds the page): `MarketPage` (the fold of the announced books, the open
+  offers, saved searches) and `MakerBook` (an offer from a line, a
+  withdrawal, each taken once the book's feed reads back).
+- `_extras.py`: `MissingExtra`, what a missing optional dependency says:
+  the command that installs it.
 - `cli/` (and `__main__.py`): the `loop` command line, a package by area.
   `settings` (the settings table, the config files, the output streams),
   `stores` (`Session`: my book, the fold, the catalogue and the personal
@@ -654,13 +662,14 @@ names.
   Python 3.14 package and its source build fails ("Expected exactly one
   LICENSE file in cffi distribution"), so on Ubuntu 26.04's Python the
   `swarm` and `sig` extras do not install; the user guide's §1 gives the
-  workaround (`uv tool install --python 3.12 "loopmarket[swarm,chain]"`).
+  workaround (`uv tool install --python 3.12 --with-executables-from
+  ontodag "loopmarket[swarm,chain,sig]"`).
   The fix is merged upstream (ofek/coincurve PR #225, "Prepare coincurve
-  22.0.0 for Python 3.14"), unreleased as of 2026-10-11; issue #219 asks
+  22.0.0 for Python 3.14"), unreleased as of 2026-12-03; issue #219 asks
   for the release, #223 is the build error. Peter, 2026-10-11: keep
   checking, and keep coincurve rather than any pure-Python secp256k1. When
-  a release supports 3.14: install `loopmarket[swarm,chain]` with pipx on
-  3.14, run the suite there, drop the guide's note and this entry.
+  a release supports 3.14: install `loopmarket[swarm,chain,sig]` with pipx
+  on 3.14, run the suite there, drop the guide's note and this entry.
 
 ## Starting a session
 

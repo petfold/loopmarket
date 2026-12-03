@@ -11,8 +11,12 @@ permanent reserve bid, *preconditioned* on the ExchangeGraph recall gap;
 permissionless solver entry bonded through the factbond pool; per-leg
 external-asset fees under the wash-loop inequality (U13). Open here: beat
 length, fairness-filter gaming materiality, null-reference edge cases,
-consistency-pool sybils, fee incidence. Everything below implies unbuilt
-code (decided 2026-08, lands with P2). Of the three moves that awaited
+consistency-pool sybils, fee incidence. Everything below was written
+before its code (decided 2026-08). **Built 2026-09-18 (0.11.0)**: §2 to §6
+in the commit-reveal form (`SealedBeat.sol`, `auction.py`: the cadence,
+one commitment per solver per beat, the numeraire-free score, the fairness
+filter with the baseline as reserve bid, the offer-disjoint selection).
+Not built: Shutter as the sealing, solver bonds, the spread leg. Of the three moves that awaited
 discussion-agenda sign-off, two were **ratified 2026-08-21 (agenda item
 3)**: `per_node_ok` superseded as policy (touches U3's checklist) and the
 baseline's promotion to reserve bid (changes U6's meaning) — the owner

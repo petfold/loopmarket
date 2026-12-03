@@ -8,7 +8,8 @@ the EVM chain Swarm settles on as the one announcement channel (GSOC
 dropped 2026-09-14, §4);
 the aggregator — anyone who folds the announced set — publishing the manifest tuple
 `{book_root, provenance_root, index_root, announcement_root}` (the
-fourth element added 2026-08-21); stamp TTL as the hard
+fourth element added 2026-08-21; `index_root` dropped 2026-09-12, so the
+manifest is three roots, §1); stamp TTL as the hard
 offer-lifetime bound, permissionless top-up as a solver-ecology mechanism;
 withdrawal as monotone tombstones; the shared-Swarm-book deployment demoted
 to a development tool (flagged); dead `idx/{c,t,g}` writes dropped from
@@ -19,8 +20,11 @@ economics; the announcement-layer spam floor.
 This is the per-maker-book work package: everything between today's
 shared-book demo (`tests/test_swarm_book.py`, settled live 2026-08-01) and
 a multi-writer network book a solver can read at solver speed. Everything
-below is unbuilt unless stated; record-format changes are marked "lands
-with the v2 bump". Companions: `ARCHITECTURE.md` §5,
+below was unbuilt on 2026-08-07 unless stated; record-format changes are
+marked "lands with the v2 bump". **P1 is done** (`ROADMAP.md` has each
+item with its date, the last on 2026-10-11: announced books folded from a
+second machine); the open problems above stay open, and the roadmap's one
+unticked P1 item is U8 hardened beyond the demo path. Companions: `ARCHITECTURE.md` §5,
 `docs/plans/proof-fabric.md` (pins, proofs), `docs/plans/P2-batch-auction.md`
 (fees), `docs/plans/THREATS.md` (T2, T8), `docs/plans/P4-privacy.md`,
 `docs/plans/ontodag-coupling.md` (derived-index discipline), and factbond's

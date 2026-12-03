@@ -79,7 +79,7 @@ install by hand.
 
 ```bash
 pip install -e ".[test]"              # (--break-system-packages or a venv)
-python3 -m pytest tests/ -v           # 583 tests (those that need the sig, chain or evm extra, or a live Bee node, are skipped without it)
+python3 -m pytest tests/ -v           # 585 tests (those that need the sig, chain or evm extra, or a live Bee node, are skipped without it)
 LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) loop --catalogue examples/triangle.od < examples/triangle.loop   # P0 as a script
 PYTHONPATH=src python3 examples/demo_triangle.py     # the same, through the API
 PYTHONPATH=src python3 examples/demo_federation.py   # P1: books, fold, forgery, follower
@@ -281,11 +281,13 @@ And two pairs more: **clearing** is the atomic commit that fixes obligations; **
 | [`P4-privacy.md`](docs/plans/P4-privacy.md) | Staged privacy: Tier 1 with zero new cryptography, the P2 format-freeze list, explicit dead/deferred rulings. |
 | [`ontodag-coupling.md`](docs/plans/ontodag-coupling.md) | The catalogue contract: dimension terms, unit families, match degrees, the upstream-vs-local tripwire table. |
 | [`cli.md`](docs/plans/cli.md) | The command line (designed 2026-09-11, **built 2026-09-12** as `loop`): ontodag's grammar plus quantity-first/price-last, every term the catalogue's, last-price memory, "declare in the direction you know" instead of a tolerance parameter, the approval block, batch scripts; what is still open (the upstream asks, §11). |
-| [`BROWSER.md`](docs/plans/BROWSER.md) | loopmarket in a browser: what runs under Pyodide as it is, what needs replacing (the catalogue, the book through ontodag's four calls on chunks, the registry through the wallet), the identity decided as one key from one wallet signature, what a page can't do (duties with deadlines). The page is built (`browser/`): it reads the market (2026-10-12) and, through your own node, publishes your offers and announces your book (2026-10-14); it runs in Freedom Browser. |
+| [`BROWSER.md`](docs/plans/BROWSER.md) | loopmarket in a browser: what runs under Pyodide as it is, what needs replacing (the catalogue, the book through ontodag's four calls on chunks, the registry through the wallet), the identity (one key, the same in every client: a random key in a plain file for now, a wallet signature or Swarm ID carrying that same key later), what a page can't do (duties with deadlines). The page is built (`browser/`): it reads the market (2026-10-12) and, through your own node, publishes your offers and announces your book (2026-10-14); it runs in Freedom Browser. |
 | [`catalogue-bootstrap.md`](docs/plans/catalogue-bootstrap.md) | Seeding and governing the shared catalogue: seed taxonomies, the import pipeline, norms as protocol rules. |
 | [`adoption-and-thickness.md`](docs/plans/adoption-and-thickness.md) | Where the first loops come from: launch verticals, the broker surface, bridge liquidity, thickness engineering. |
 | [`THREATS.md`](docs/plans/THREATS.md) | The threat register, T1–T21 (the fixed T1–T9 by expected damage to a young system, then dated additions — T19, biometric linkage at the door; T20, a resolver's stake thinner than it reads; T21, a clearing book's own date); mirrored in factbond. |
-| [`REVIEW_2026-11.md`](docs/plans/REVIEW_2026-11.md) | The review of 2026-11-13: eleven defects fixed (what a stranger's announced book could do to every reader's fold), questions 54 to 62 for Peter, and the findings not yet fixed, by area. Discussion draft. |
+| [`review-2026-10.md`](docs/plans/review-2026-10.md) | A pointer: the joint review of 2026-10 is in ontodag (`docs/plans/REVIEW_2026-10.md`); its items for loopmarket are decided and built (0.15.0). |
+| [`REVIEW_2026-11.md`](docs/plans/REVIEW_2026-11.md) | The review of 2026-11-13: what a stranger's announced book could do to every reader's fold, and the findings by area, each with its test or the question it waits on (§4). Questions 54 to 57 are decided; 58 to 85 are open, for Peter. |
+| [`JOURNAL.md`](docs/plans/JOURNAL.md) | The diary: what each session did, deployed and measured, with CLAUDE.md's own diary up to 2026-10-09 moved there unchanged. |
 | [swarm-da](https://github.com/petfold/swarm-da) (separate repo) | Memo, 2026-09-09: what building this book on Swarm taught about Swarm as a data-availability layer — the archival-DA opportunity, Bee's push-sync receipts as the half-built publication primitive, and what loopmarket sheds the day they are exposed and anchored. |
 
 **Phase ↔ document map.** P1 (federation): `P1-federated-book.md`,

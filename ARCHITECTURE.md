@@ -36,7 +36,7 @@ rationale; `CLAUDE.md` records the working rules derived from it.
   ┌───────┐  publish   ┌───────────────────────────────┐   snapshot(root)
   │ offer │──────────▶ │   offer book (recordstore)     │◀───────────────┐
   └───────┘            │  offer/ sig/ withdraw/ fill/   │                │
-                       │  loop/ handoff/                │                │
+                       │  loop/ handoff/ … (§5)         │                │
        ▲               │  canonical roots, snapshots,   │        ┌──────┴──────┐
        │ fills land    │  reconcile-merge, Swarm blobs  │        │ solver agent │
        │ atomically    └──────────────┬────────────────┘        │ (any number, │
@@ -95,7 +95,9 @@ canonical JSON; concept tuples sorted) and a content address
 (`offer_id = SHA-256(canonical_bytes)`). The Swarm reference a blob store
 assigns is a storage detail; the logical id is the application-layer key.
 `bond`, `oracle`, `arbitrator` ride in the encoding from day one (identity
-stability for P3) but are not yet enforced.
+stability for P3). A maker's requirement of them is enforced since
+2026-09-18/19: `matching.meets` fails closed on each, the clearing refuses
+a witness type it cannot verify, and the escrow holds the deposit (§10).
 
 **Update 2026-08-07 — authenticity and the v2 record (decided 2026-08;
 the record bump landed 2026-08-20).** The multi-writer book needs makers
@@ -412,10 +414,28 @@ One book = one recordstore keyspace = one root reference per version:
 offer/<offer_id>                the immutable offer record
 sig/<offer_id>                  detached maker signature (U8)
 withdraw/<offer_id>             1 — monotone tombstone
-fill/<offer_id>                 {"loop": <loop_id>}
+key/<address>                   a contact card, so anyone may seal to the key
+cred/<subject>/<statement_id>   a statement presented for the counterparty gate
+
+fill/<offer_id>                 {"loop", "qty"} for a give taken whole,
+                                {"loop", "gives": [{"offer", "qty"}]} for a want
+fill/<offer_id>/<loop_id>       {"loop", "qty"}: a partial fill of a divisible give
 loop/<loop_id>                  the cleared loop record
-handoff/<loop_id>/<offer_id>    sealed settlement text (handoff.py)
+option/<offer_id>/<loop_id>     a hold, written with an option's fill
+exercise/<offer_id>/<option loop>/<loop_id>     what an exercise took of it
+item/<h>/<maker>/<loop_id>      a maker's claim on one unique item
+
+handoff/<loop_id>/<offer_id>                    sealed settlement text (handoff.py)
+notice/<loop_id>/<offer_id>/<writer>            a sealed notice (notice.py)
+cure/<loop_id>/<offer_id>/<writer>              the answer to it
+case/<loop_id>/<offer_id>/<kind>/<to>/<writer>  a claim, answer or ruling (case.py)
 ```
+
+The first block is what a maker writes, the second what only a clearing
+writes (the fold rejects it in a maker book), the third what the parties
+of a cleared leg write into their own books: a handoff by the maker of
+the offer it stands beside, a notice, cure or case record under its
+writer's own key. `registry.py`'s docstring is the full layout.
 
 (No index: the `idx/{c,t,g}` prefixes retired 2026-09-12 — ontodag is
 the one intersection engine, §3.)
@@ -808,7 +828,9 @@ best-rate graph tops up when the cap cut it) plus the composed, parts and
 aggregated legs and their circulations → one packing under the offers'
 capacities (`selection.pack`) → proposals. Deliberately trust-poor in both directions:
 solves only against pinned roots (reproducible), and produces nothing that
-is believed (settlement re-derives). `run()` polls a live book. Multiple
+is believed (settlement re-derives). `find_loops` is the hunt alone,
+`matches` the pass's simple legs, and whoever wants a book watched calls
+`step()` again. Multiple
 agents against one book are safe by construction: first valid proposal
 wins, the rest are rejected on the `fill/` check.
 

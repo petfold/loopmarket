@@ -194,6 +194,17 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   and `OfferRegistry.loop_legs` are documented; a dozen small
   inaccuracies are corrected (`notice.fault`'s keyword is `key_`, the
   pins are gate 7, a beat pins the majors `"6"` and `"0"`).
+- **The roadmap, the architecture and the plans say what stands** (the
+  2026-11 review's D1 F11, ARCH-1 to ARCH-7, CLAUDE-1 to CLAUDE-4 and
+  PLAN-1 to PLAN-3). ROADMAP ticks what passed (the second machine, the
+  upstream asks, the counterparty gate, options and cover, the escrow's
+  changes), has lines for the October review's items, the installation
+  and the market page, and names the contracts in use on Gnosis.
+  ARCHITECTURE §5 lists the book's keys of today, §2 what is enforced,
+  §9 the solver's methods. README's index of plans has the journal and
+  the pointer to the October review, and eight plans' status paragraphs
+  say what is built since. Two tests hold the index to `docs/plans/` and
+  CLAUDE.md's map of the code to the modules.
 - **The guide's small errors** (the 2026-11 review's D1 F07, F08, F17,
   F18, F19). Installed by hand, `odag` was not on the PATH: the lines
   for uv and pipx now put it beside `loop`. The triangle line set

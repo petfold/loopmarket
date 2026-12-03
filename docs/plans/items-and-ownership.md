@@ -2,7 +2,8 @@
 
 Status: design, 2026-09-23; corrected and decided 2026-09-25; entered
 loopmarket's plan corpus 2026-09-25 from the assurance drafts. Dn, A1–G5
-name decisions in `credentials-cover-and-options.md`. Proposed: an inspection is worth something only if the delivered
+name decisions in `credentials-cover-and-options.md`. **Built 2026-09-29** (I1 to I4, the table of §7, on the prefix-kind
+stopgap; I5 and I6 are not). Proposed: an inspection is worth something only if the delivered
 item *is* the inspected one, so unique items get a content-addressed identity
 `item(h)`; **ownership is not a clearing concept** (Peter's revision of
 2026-09-23: "better to keep ownership out of loopmarket") — "not his to

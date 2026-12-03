@@ -5,13 +5,13 @@ Layout (one book = one RecordStore, one root reference per version):
     offer/<offer_id>                 -> the offer record (immutable value)
     sig/<offer_id>                   -> detached maker signature (U8, off-feed)
     handoff/<loop_id>/<offer_id>     -> sealed settlement text (handoff.py)
-    notice/<loop_id>/<offer_id>      -> a claimant's notice to the giver, sealed (R6, notice.py)
-    cure/<loop_id>/<offer_id>        -> the giver's answer to it, sealed (R6)
+    notice/<loop_id>/<offer_id>/<writer> -> a claimant's notice to the giver, sealed (R6, notice.py)
+    cure/<loop_id>/<offer_id>/<writer>   -> the giver's answer to it, sealed (R6)
     cred/<subject>/<statement_id>    -> {"statement": ..., "presentation": ...} — a statement about
                                         the book owner's key, presented for the counterparty gate
                                         (v6, R2, 2026-09-29; counterparty-gate.md §3.2)
-    case/<loop_id>/<offer_id>/<kind>/<to> -> a sealed claim, answer or ruling before one named
-                                        arbitrator, to one recipient (case.py, 2026-10-01)
+    case/<loop_id>/<offer_id>/<kind>/<to>/<writer> -> a sealed claim, answer or ruling before one
+                                        named arbitrator, to one recipient (case.py, 2026-10-01)
     key/<address>                    -> a contact card: a signature over a fixed message naming the
                                         address, so anyone may seal to the key (sigs.py, 2026-10-01)
     withdraw/<offer_id>              -> 1  (monotone tombstone: offer closed)

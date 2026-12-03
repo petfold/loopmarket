@@ -2,7 +2,8 @@
 
 Status: design, 2026-09-23; corrected and decided 2026-09-25; entered
 loopmarket's plan corpus 2026-09-25 from the assurance drafts. Dn, A1–G5
-name decisions in `credentials-cover-and-options.md`. Proposed: a wanter may require things of the counterparty (a
+name decisions in `credentials-cover-and-options.md`. **Built 2026-09-29** (R1 to R7, §9's table; the chain half of R3 with the
+clearing redeploy of that day). Proposed: a wanter may require things of the counterparty (a
 licence, independence, cover, an identity binding) as **categories** (Peter's
 choice), checked fail-closed by the matching gate like everything in v5's
 admissibility by declaration; the gate reads one **statement** shape whatever

@@ -1,7 +1,11 @@
 # loopmarket — release prices and re-clearing
 
 Status: direction set by Peter, 2026-09-18 (late evening), from his notes
-on bonds and cancellations; nothing built. Companion to
+on bonds and cancellations. Built since: the escrow as custody with a
+resolver (§5a, §5e), the ladder (§5c) and the v5 record (§5d) on
+2026-09-19, the escrow's four acts of §8 on 2026-09-28. Not built: a
+stranger's cancellation at the maker's price (§2) and the re-clear (§3,
+§4). Companion to
 `P3-guarantee-coupling.md` §3a (the slashed-bond doctrine, whose floors this
 document reinterprets), `P2-loop-selection.md` (whose packer the re-clear
 reuses), `P2-batch-auction.md` (the beat this extends past clearing) and

@@ -3,8 +3,9 @@
 Status (2026-10-14): the read-only page (§5, step 1) is built and runs in
 Freedom Browser. The maker's half of step 2, making, publishing and
 withdrawing offers under a key file through the person's own node, is
-built too (§5c), and so is announcing the book, though no announcement
-has been sent from the page yet. Drafts and the ledger are next.
+built too (§5c), and so is announcing the book: sent live once that day,
+on Peter's word, from the page maker key (§5c). Drafts and the ledger are
+next.
 
 Status (2026-11-13): Freedom built the request #647
 (`swarm_publishSingleOwnerChunk`, in its nightly of 2026-11-12), and the

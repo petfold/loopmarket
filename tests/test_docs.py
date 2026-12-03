@@ -67,3 +67,38 @@ def test_the_guides_first_offer_is_the_one_the_software_makes(env, monkeypatch):
     for start in ("  pins ", "  nonce ", "  offer_id "):
         printed = next(line for line in block if line.startswith(start))
         assert printed in guide, f"the guide does not print {printed!r}"
+
+
+def test_every_plan_is_in_the_readmes_index():
+    """CLAUDE.md sends a reader to the README for the index of
+    `docs/plans/`, so a plan the index leaves out is one nobody is sent
+    to (the 2026-11 review's PLAN-1: the journal and the pointer to the
+    October review were in neither)."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    missing = [plan.name for plan in sorted((root / "docs" / "plans").glob("*.md"))
+               if f"(docs/plans/{plan.name})" not in readme]
+    assert not missing, f"README's index of plans does not link: {missing}"
+
+
+def test_the_map_of_the_code_names_every_module():
+    """CLAUDE.md's "Map of the code" is where a session learns what is
+    where, and a module it leaves out is found only by accident (the
+    review's CLAUDE-3: `browser.py` and `_extras.py`). A module of the
+    command line is named there by its bare name."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    text = (root / "CLAUDE.md").read_text(encoding="utf-8")
+    start = text.index("## Map of the code")
+    section = text[start:text.index("\n## ", start + 1)]
+    package = root / "src" / "loopmarket"
+    wanted = [f"`{path.name}`" for path in sorted(package.glob("*.py")) if path.name != "__init__.py"]
+    wanted += [f"`solver/{path.name}`" for path in sorted((package / "solver").glob("*.py"))
+               if path.name != "__init__.py"]
+    wanted += [f"`{path.stem}`" for path in sorted((package / "cli").glob("*.py"))
+               if not path.name.startswith("__")]
+    missing = [name for name in wanted if name not in section]
+    assert not missing, f"CLAUDE.md's map of the code does not name: {missing}"
