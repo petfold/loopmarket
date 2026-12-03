@@ -185,6 +185,13 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **`install.sh` does nothing when its download is cut short** (the
+  2026-11 review's R5b-25). Under `curl ... | bash` a script of plain
+  commands ran whatever part of it had arrived. It is now functions and
+  one call on the last line. A uv already installed that is too old for
+  `--with-executables-from` is named, with the fix, before anything is
+  installed, and an `odag` of your own is named before loop's replaces
+  it.
 - **A book that is only read is never created** (the 2026-11 review's
   R5b-23). A peer's book, a register's or the one `challenge --book`
   names was opened as the session's own book is: a mistyped `rs:` path

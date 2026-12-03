@@ -15,6 +15,10 @@
 #
 # For testing: LOOPMARKET_REF=main installs from GitHub instead of PyPI, and
 # LOOP_SETUP=0 skips the setup at the end.
+#
+# Everything below is functions, and the one call is the last line: a
+# download cut short under `curl ... | bash` then runs nothing, where a
+# script of plain commands ran the part that had arrived.
 set -euo pipefail
 
 BEE_API="${BEE_API:-http://localhost:1633}"
@@ -38,7 +42,7 @@ find_uv() {
     return 1
 }
 
-if [ "${1:-}" = "--uninstall" ]; then
+uninstall() {
     if UV="$(find_uv)"; then "$UV" tool uninstall loopmarket || true; fi
     if [ -d "$LOOP_HOME_DIR" ]; then
         say "your settings, books and loop key are in $LOOP_HOME_DIR"
@@ -49,6 +53,24 @@ if [ "${1:-}" = "--uninstall" ]; then
         esac
     fi
     say "loop is uninstalled (uv stays; 'uv self uninstall' removes it if you installed it for loop)"
+}
+
+# An `odag` already on the PATH that is not the one an earlier run of this
+# script put there: where it is, or nothing.
+other_odag() {
+    local found real
+    found="$(command -v odag 2>/dev/null || true)"
+    [ -n "$found" ] || return 0
+    real="$(readlink -f "$found" 2>/dev/null || printf '%s' "$found")"
+    case "$real" in
+        "$("$UV" tool dir 2>/dev/null)/loopmarket/"*) ;;
+        *) printf '%s' "$found" ;;
+    esac
+}
+
+main() {
+if [ "${1:-}" = "--uninstall" ]; then
+    uninstall
     exit 0
 fi
 
@@ -57,6 +79,13 @@ if ! UV="$(find_uv)"; then
     say "installing uv, the tool that gives loop its own Python..."
     curl -LsSf https://astral.sh/uv/install.sh | sh
     UV="$(find_uv)" || { say "uv did not install; see https://docs.astral.sh/uv/"; exit 1; }
+fi
+# A uv found installed is used as it is, and an old one has no
+# --with-executables-from: asked here, where the answer can name the fix.
+if ! "$UV" tool install --help 2>/dev/null | grep -q -- '--with-executables-from'; then
+    say "the uv at $UV is too old for this installer (its 'tool install' has no --with-executables-from)"
+    say "update it ('$UV self update', or the way you installed it), then run this again"
+    exit 1
 fi
 
 # 2. a Swarm node? And which Pythons can run loop: any from 3.11; the Swarm
@@ -89,6 +118,12 @@ elif [ -n "$EXTRAS" ]; then
 else
     say "no installed Python can run loop (it needs 3.11 or later): fetching one for loop alone"
 fi
+# loop's odag is the ontodag version loop is built on, and one catalogue
+# is read by both; an odag of the user's own in uv's directory is replaced.
+OTHER="$(other_odag)"
+if [ -n "$OTHER" ]; then
+    say "an odag is already installed at $OTHER: loop installs the one of its own ontodag version beside loop, in $("$UV" tool dir --bin), replacing an odag there"
+fi
 say "installing $SPEC..."
 "$UV" tool install --force --python-preference system --python "$PYTHONS" \
     --with-executables-from ontodag "$SPEC"
@@ -104,3 +139,6 @@ if [ "${LOOP_SETUP:-1}" != "0" ]; then
     fi
 fi
 say "done. Open a new terminal (so loop is on your PATH), then:  loop give apple 5"
+}
+
+main "$@"

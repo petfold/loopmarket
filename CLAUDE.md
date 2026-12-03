@@ -158,7 +158,7 @@ PYTHONPATH=src python3 examples/demo_triangle.py    # must find and clear 1 loop
 LOOP_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopmarket --catalogue examples/triangle.od < examples/triangle.loop
 ```
 
-- With every extra installed: about 560 tests in about 7 minutes, most of
+- With every extra installed: about 570 tests in about 7 minutes, most of
   it the chain tests on a local EVM (the `evm` extra). Without `evm` they
   skip (about 70, the rest in a minute).
 - **The README's test count is checked in CI only** (`tests/test_docs.py`
@@ -462,7 +462,7 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
 - **Questions 58 to 62** for Peter (the review's §3): a place named
   with a catalogue word, which side `bond` is for, `export`/`import`, a
   batch's exit code, `?pyodide=`.
-- **Questions 63 to 80** (the review's §3b), added while the findings
+- **Questions 63 to 81** (the review's §3b), added while the findings
   were being fixed: each is where a fix stopped short of a decision.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
@@ -519,9 +519,9 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   path on Freedom's stand-in with the writes kept in memory, so it needs
   no postage; it was run in Chromium in both bridges. The published page
   is unchanged until its next feed update.
-- **Still open in §4**: what waits on questions 58 to 80, the documents
+- **Still open in §4**: what waits on questions 58 to 81, the documents
   (§4.5), and of the command line's low findings R5a F14, F16, F17 and
-  F19 and `install.sh` (R5b-25).
+  F19.
 - **The contracts' findings are not in the repository** (it is public
   and they are deployed). They are on Peter's laptop,
   `~/claude-night-2026-11-13/reports/`, with every reviewer's full
@@ -575,7 +575,9 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
 which a first `loop` on a terminal also starts: local first (a demo), and
 live when a Bee node runs and the user lets setup use its wallet. The
 script uses an installed Python that can run loop and fetches one through
-uv only when none can. The identity is loop's own key by default, the Bee
+uv only when none can; it is functions and one call on its last line, so
+a download cut short runs nothing (`tests/test_install.py` runs it
+against a stand-in uv). The identity is loop's own key by default, the Bee
 node's key an option, and setup offers to fund loop's key from the Bee
 wallet (question 35). odag's own store is left alone (it holds private
 places); `loop categories` looks through loop's catalogue, and the
