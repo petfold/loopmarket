@@ -961,3 +961,9 @@ the tutorial's `clearing` then says "cleared" and fills nothing.
 
 Question 66, decided: the refusal of two options on one underlying in
 one loop stands. Nothing to build.
+
+Question 67, decided: the pinned root on the register's chain now, the
+signed feed update with the next contract change. The reviewer's script
+gave the same answers on today's code. The review's bound on the walk
+back holds at clearing time only, which the record of the decision
+says.

@@ -534,6 +534,11 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     With it: the guide's typed tutorial starts with `set registry none`,
     and `clearing` under a chain says nothing is filled until a beat
     records it.
+  - *67*: a pinned register root must be on the register's own chain,
+    read from its tip by the clearing and by the fold's re-check, at a
+    cost that does not grow with the register's history (the register
+    keeps an index of its past roots). With the next contract change the
+    pin carries the register key's signed feed update.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
   only a finalized beat fills an offer, so a backdated book fills
