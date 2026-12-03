@@ -519,6 +519,8 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   Peter is deciding them in one round (2026-12-03) and the building
   comes after it; each decision is recorded under its question in the
   review, with what is to be built.
+- **Decided as it stands (nothing to build):** *66*, a loop holds at
+  most one option per underlying, and two holders clear in two loops.
 - **Decided, not built yet:**
   - *63*: the concepts of one thing total at most 512 characters, held
     where a thing is made and where a record is read; ontodag's cost of

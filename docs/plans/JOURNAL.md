@@ -958,3 +958,6 @@ Question 65, decided: `beat` gets a default, after the contracts'
 decisions. Run before it was put: the review's third option, a default
 only under the default registry, is its first for every newcomer, and
 the tutorial's `clearing` then says "cleared" and fills nothing.
+
+Question 66, decided: the refusal of two options on one underlying in
+one loop stands. Nothing to build.
