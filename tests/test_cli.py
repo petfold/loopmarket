@@ -999,6 +999,21 @@ def test_status_reports_roots_and_settings(loop):
     assert "categories = " in out
 
 
+def test_status_says_what_the_other_commands_say(loop, monkeypatch):
+    """`status` printed `maker = (unset)` where the identity in force was
+    the key's address, and counted the catalogue's root among its
+    categories, one more than `categories` says (the 2026-11 review's D1
+    F19)."""
+    import loopmarket.sigs
+    count = re.search(r"\((\d+) categories in all\)", loop.ok("categories", "--render")).group(1)
+    assert f"categories = {count}\n" in loop.ok("status")
+    monkeypatch.delenv("LOOP_MAKER")
+    assert "maker = (unset)\n" in loop.ok("status")
+    monkeypatch.setenv("BEE_SIGNER", "0x" + "11" * 32)
+    monkeypatch.setattr(loopmarket.sigs, "maker_address", lambda key: "0x" + "ab" * 20)
+    assert f"maker = 0x{'ab' * 20} (bee_signer's address)\n" in loop.ok("status")
+
+
 def test_set_is_durable_validated_and_fails_closed(env):
     run = Runner()
     code, out, err = run("set", "alias", "x")

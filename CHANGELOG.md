@@ -185,6 +185,10 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **`loop status` says what the other commands say** (the 2026-11
+  review's D1 F19). It printed `maker = (unset)` where the identity in
+  force was the key's address, and counted the catalogue's root among
+  the categories, one more than `loop categories` says.
 - **`loop set catalogue market.od` names one file from every directory**
   (the 2026-11 review's D1 F15). The config kept the path as typed and is
   read from every directory, so from the next one the catalogue was

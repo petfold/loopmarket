@@ -153,10 +153,16 @@ def cmd_status(args, session, out):
     print(f"catalogue = {session.catalogue_session.describe()}", file=out)
     ontology = session.catalogue
     print(f"catalogue root = {ontology.root or '(unpinned)'}", file=out)
-    print(f"categories = {len(ontology.dag.nodes)}", file=out)
+    # as `categories` counts them: the root is the catalogue, not a category
+    print(f"categories = {len(ontology.dag.nodes) - 1}", file=out)
     print(f"registry = {_shown(_configured('registry') or '') or '(none)'}", file=out)
     print(f"peers = {', '.join(_peer_specs()) or '(none)'}", file=out)
-    for key in ("maker", "terms", "valid", "confirm"):
+    try:                                       # the identity in force, as an offer would take it
+        maker = session.maker + ("" if _configured("maker") else " (bee_signer's address)")
+    except ValueError:
+        maker = "(unset)"
+    print(f"maker = {maker}", file=out)
+    for key in ("terms", "valid", "confirm"):
         print(f"{key} = {_configured(key) or '(unset)'}", file=out)
     print(f"now = {_iso(session.now)}"
           + ("" if _configured("now") else " (wall clock)"), file=out)
