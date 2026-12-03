@@ -202,8 +202,8 @@ $ odag -f market.od get mystery-goods                  # nothing: no such catego
 Invariant **U7: vocabulary fails closed.** An unknown category never
 matches — silent drift breaks loudly, by design — and `loop` refuses to
 publish an offer that names one (`loop: unknown category: mystery-goods —
-vocabulary fails closed (U7); `odag put mystery-goods PARENT` adds it to
-the catalogue`).
+vocabulary fails closed (U7); nothing near it`, and how to add the word
+to a catalogue of your own).
 
 A plain `.od` file has no root, so nothing can pin it: this is the
 development mode, where every unpinned offer matches every other. For
@@ -220,7 +220,7 @@ $ loop set catalogue rs:catalogue
 ```
 
 Offers written against it name its root, the dimension-registry version
-and the contract version (`pins catalogue 15bd12273eda41a1 registry 5.0
+and the contract version (`pins catalogue 15bd12273eda41a1 registry 6.0
 contract 0.7` in the block of §3). **A pinned catalogue refuses unpinned
 offers** during matching, and offers with mismatched pins never pair — the
 semantic ground cannot move under a committed loop. The rest of this guide
@@ -255,7 +255,7 @@ catalogue.satisfies(("mystery-goods",), ("mystery-goods",))     # False (U7)
 from recordstore import MemoryBytesStore, RecordStore
 pinned = Ontology.persistent(RecordStore(MemoryBytesStore()))
 pinned.load({"service": [], "lesson": ["service"]}); pinned.commit()
-pinned.pins   # {'ontology_root': '…', 'registry_version': '5.0', 'contract_version': '0.7'}
+pinned.pins   # {'ontology_root': '…', 'registry_version': '6.0', 'contract_version': '0.7'}
 ```
 
 ## 3. Your first offer
@@ -286,14 +286,14 @@ give     geo(46.005033..46.094967,14.435157..14.564843) piano-lesson
   price    100 (100/unit, on amara's scale)
   valid    2026-10-01T06:00:00Z .. 2026-10-31T06:00:00Z
            local 2026-10-01 08:00 CEST .. 2026-10-31 07:00 CET
-  pins     catalogue -  registry 5.0  contract 0.7  v4
+  pins     catalogue -  registry 6.0  contract 0.7  v4
   terms    bond 0  oracle countersign  arbitrator -
   nonce    1790834400000
-  offer_id c3c97515e0d2246a0607c3d594e3ebb92b6e541e5d6aa8130b9106a48597e5fa
+  offer_id 9a482b7fb4c3745566cdeac9ab4f6cb00e8c0cc9be19184a1de2b4f0a98a33b4
   note     default home
   note     home → geo(46.005033..46.094967,14.435157..14.564843)
 publish? [y/N] y
-c3c97515e0d2246a0607c3d594e3ebb92b6e541e5d6aa8130b9106a48597e5fa
+9a482b7fb4c3745566cdeac9ab4f6cb00e8c0cc9be19184a1de2b4f0a98a33b4
 ```
 
 **Nothing publishes unseen.** What you approve is the fully resolved
@@ -388,7 +388,7 @@ Things to notice:
 - **An omitted price is your last unit price** for the same side and the
   same bare categories, scaled by quantity, read from your own book, and
   marked in the block (`note price 100 reused: unit price 100/unit from
-  offer bf8da45985e6 (0min ago)`). No earlier offer means an error, never a
+  offer 7804271f3ab7 (0min ago)`). No earlier offer means an error, never a
   guess; in a script a reused price refuses the line unless `confirm` is
   `off`, because nobody saw it.
 - **Offers are immutable values with a content address.** Equal content
@@ -426,21 +426,21 @@ book SPEC` (or `-f SPEC` for one run) moves it, and §11 puts it on Swarm.
 ```console
 $ loop mine
 id            side  maker  qty     thing                                                                                                         price  state
-845f06b86d5f  want  amara  1 unit  geo(46.005033..46.094967,14.435157..14.564843) local produce weekly                                           104    open
-bf8da45985e6  give  amara  1 unit  geo(46.005033..46.094967,14.435157..14.564843) piano-lesson time(2026-10-05T00:00:00Z..2026-12-20T23:59:59Z)  100    open
-c3c97515e0d2  give  amara  1 unit  geo(46.005033..46.094967,14.435157..14.564843) piano-lesson                                                   100    open
+25d6882bb5e0  want  amara  1 unit  geo(46.005033..46.094967,14.435157..14.564843) local produce weekly                                           104    open
+7804271f3ab7  give  amara  1 unit  geo(46.005033..46.094967,14.435157..14.564843) piano-lesson time(2026-10-05T00:00:00Z..2026-12-20T23:59:59Z)  100    open
+9a482b7fb4c3  give  amara  1 unit  geo(46.005033..46.094967,14.435157..14.564843) piano-lesson                                                   100    open
 $ loop status
 book = rs:/home/you/.loopmarket/book
-book root = 38f634d18b5b5b06a8d2389fcaa2cb37b83bdf058e83df5c4c4a989ce8e3c376
+book root = b352e81a129444fdc32bd28c8102c000676fac3178c416ec421a4a2486797380
 offers = 3 (filled 0, withdrawn 0)
 catalogue = /home/you/market.od
 catalogue root = (unpinned)
-categories = 49
+categories = 50
 ...
 maker = amara
 terms = home
 ...
-$ loop withdraw bf8da45985e6                # the two-hour lesson: changed my mind
+$ loop withdraw 7804271f3ab7                # the two-hour lesson: changed my mind
 ```
 
 Three operations you'll want:
@@ -492,7 +492,7 @@ $ loop --maker bruno place farm 46.10,14.55+-15km
 $ loop --maker bruno give vegetable-box farm 50
 $ loop --maker bruno want bicycle-repair farm 52
 $ loop matches
-bruno gives geo(45.965101..46.234899,14.354977..14.745023) vegetable-box to amara (wants geo(46.005033..46.094967,14.435157..14.564843) local produce weekly) rate 2.08  4b08a35ec590>845f06b86d5f
+bruno gives geo(45.965101..46.234899,14.354977..14.745023) vegetable-box to amara (wants geo(46.005033..46.094967,14.435157..14.564843) local produce weekly) rate 2.08  1a6aae1ac602>25d6882bb5e0
 ```
 
 Bruno's box is a `vegetable-box`; Amara wants `produce local weekly`; the
@@ -549,11 +549,11 @@ $ loop --maker chen place shop 46.06,14.51+-3km
 $ loop --maker chen give bicycle-repair shop 80
 $ loop --maker chen want music-lesson shop 83
 $ loop matches
-amara gives geo(46.005033..46.094967,14.435157..14.564843) piano-lesson to chen (wants geo(46.03302..46.08698,14.4711..14.5489) music-lesson) rate 0.83  c3c97515e0d2>ec3f8610fd42
-bruno gives geo(45.965101..46.234899,14.354977..14.745023) vegetable-box to amara (wants geo(46.005033..46.094967,14.435157..14.564843) local produce weekly) rate 2.08  4b08a35ec590>845f06b86d5f
-chen gives bicycle-repair geo(46.03302..46.08698,14.4711..14.5489) to bruno (wants bicycle-repair geo(45.965101..46.234899,14.354977..14.745023)) rate 0.65  2671e0ebd2dc>e1f30a31b0ee
+amara gives geo(46.005033..46.094967,14.435157..14.564843) piano-lesson to chen (wants geo(46.03302..46.08698,14.4711..14.5489) music-lesson) rate 0.83  9a482b7fb4c3>15ca4f6dcf08
+bruno gives geo(45.965101..46.234899,14.354977..14.745023) vegetable-box to amara (wants geo(46.005033..46.094967,14.435157..14.564843) local produce weekly) rate 2.08  1a6aae1ac602>25d6882bb5e0
+chen gives bicycle-repair geo(46.03302..46.08698,14.4711..14.5489) to bruno (wants bicycle-repair geo(45.965101..46.234899,14.354977..14.745023)) rate 0.65  02ff7a1b46cf>a006e1551827
 $ loop loops
-loop 06ac98260fe109e2… surplus 12.22%
+loop b895b6a8d4763e96… surplus 12.22%
   chen gives bicycle-repair geo(46.03302..46.08698,14.4711..14.5489) to bruno (rate 0.65)
   bruno gives geo(45.965101..46.234899,14.354977..14.745023) vegetable-box to amara (rate 2.08)
   amara gives geo(46.005033..46.094967,14.435157..14.564843) piano-lesson to chen (rate 0.83)
@@ -601,17 +601,17 @@ not clear it):
 
 ```console
 $ loop clearing
-cleared 06ac98260fe109e2… surplus 12.22%
+cleared b895b6a8d4763e96… surplus 12.22%
   chen gives bicycle-repair geo(46.03302..46.08698,14.4711..14.5489) to bruno (rate 0.65)
   bruno gives geo(45.965101..46.234899,14.354977..14.745023) vegetable-box to amara (rate 2.08)
   amara gives geo(46.005033..46.094967,14.435157..14.564843) piano-lesson to chen (rate 0.83)
-book root 3f73a29119639b26fd9f31a9c8dc44d18e65b417256edff837a8e32d4d9d9e4a
+book root f2840cdcebe4ded4088ccaebc07aabc236502de3c5807982e95798235ab23b6e
 $ loop loops; echo $?
 1
-$ loop show c3c97515e0d2 | tail -1
+$ loop show 9a482b7fb4c3 | tail -1
   state    filled
-$ loop withdraw c3c97515e0d2
-loop: c3c97515e0d2 is filled: a cleared leg is an obligation
+$ loop withdraw 9a482b7fb4c3
+loop: 9a482b7fb4c3 is filled: a cleared leg is an obligation
 ```
 
 Six fills and one loop record landed under one root; a second search

@@ -185,6 +185,12 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **The guide's tutorial is of this software again** (the 2026-11
+  review's D1 F06). Since ontodag's registry 6.0 every offer pins `6.0`,
+  and the guide's blocks of §3 to §7 still printed `registry 5.0` with
+  the ids and roots that followed from it. They are the output of a run
+  under the guide's clock again, and a test holds the first offer of §3
+  to what `loop` prints.
 - **An asset the catalogue lacks is said when it is set** (the 2026-11
   review's D1 F02). The guide's `set default_asset 'xdai xDAI 1'` went
   through without a word where the catalogue has no `xdai` (the default

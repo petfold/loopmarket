@@ -46,8 +46,10 @@ loopmarket  →  ontodag (>=0.35.0,<0.36.0)  →  recordstore (>=0.26.0)  →  s
   at its boundary. `cli/stores.py` opens the catalogue through ontodag's
   public layer (`ontodag.open`, `ontodag.settings`, since 0.31) and still
   reads recordstore's private `_addressing_name`. Places are ontodag's
-  rectangles and time terms its relative times (0.32: registry 5.0,
-  contract 0.7, surface 0.2). **One ontodag minor at a time** (Peter,
+  rectangles and time terms its relative times (0.35: registry 6.0,
+  contract 0.7, surface 0.2; every offer pins the first two, so the
+  guide's tutorial blocks are of one registry, and
+  `tests/test_docs.py` holds its first offer to what `loop` prints). **One ontodag minor at a time** (Peter,
   2026-10-29, option A): a minor may move core, and with it the root of
   the default catalogue `loop setup` builds (prelude plus `core`), and
   an offer is matched and cleared only under the root it pins
