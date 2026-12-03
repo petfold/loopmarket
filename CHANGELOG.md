@@ -185,6 +185,13 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **A draft is offered as its line would be** (the 2026-11 review's R5a
+  F17). A composed draft took `valid(3d)` and was offered for the
+  setting's 30 days: it is refused, as on a simple draft. `offer NAME`
+  refuses a draft whose words the catalogue in force does not know (a
+  draft holds its terms resolved, and a new ontodag minor moves the
+  catalogue). And it reads the drafts again before writing them back:
+  a draft made in another terminal while the question waited was lost.
 - **A guarantee that is set and not applied is a note** (the 2026-11
   review's R5a F14). A `deductible` with no `bond`, a `require_cancel`
   with no `require_point`, and a `require_cancel` on an offer with no

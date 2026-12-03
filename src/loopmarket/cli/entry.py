@@ -281,17 +281,24 @@ def cmd_offer(args, session, out):
                          f"{session.maker}")
     price = _number(toks[1]) if len(toks) == 2 else _price(d)
     parts = [_part_from_record(r) for r in d["parts"]]
+    # A draft holds its terms resolved, under the catalogue of the day it
+    # was made; this one may be another (a new ontodag minor moves core).
+    for part in parts:
+        for concept in part.thing.concepts:
+            if not session.catalogue.known(concept):
+                raise ValueError(f"unknown category: {concept} — the draft {toks[0]} was made under "
+                                 f"another catalogue, and vocabulary fails closed (U7); draft it again")
     if len(parts) > 1:
         code = _offer_composed(session, parts, price, out)
-        if code == 0:
-            _write_drafts([x for x in drafts if x is not d])
-        return code
-    offer, notes, reused = _offer_from_part(session, d["side"], parts[0], price,
-                                            session.catalogue)
-    code = _publish_offer(session, offer, notes, reused, out,
-                          addresses=parts[0].addresses)
+    else:
+        offer, notes, reused = _offer_from_part(session, d["side"], parts[0], price,
+                                                session.catalogue)
+        code = _publish_offer(session, offer, notes, reused, out,
+                              addresses=parts[0].addresses)
     if code == 0:
-        _write_drafts([x for x in drafts if x is not d])
+        # read again: the question above may have waited, and writing back
+        # the list read before it lost a draft made meanwhile
+        _write_drafts([x for x in _read_drafts() if x != d])
     return code
 
 

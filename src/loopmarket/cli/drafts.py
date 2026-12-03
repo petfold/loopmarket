@@ -103,13 +103,17 @@ def cmd_draft(args, session, out):
             parsed = parse_want_line(toks)
         else:
             parsed = parse_offer_tokens(toks)
+        # composed or simple: taken and then left out, a composed draft
+        # typed with `valid(3d)` was offered for the setting's 30 days
+        no_validity = "a draft has no validity of its own — it gets the `valid` setting when offered"
         if isinstance(parsed, Composed):
+            if parsed.valid is not None:
+                raise ValueError(no_validity)
             parts = [_resolve_part(session, p, ontology) for p in parsed.parts]
             price = parsed.price
         else:
             if "valid" in parsed.heads:
-                raise ValueError("a draft has no validity of its own — it gets the "
-                                 "`valid` setting when offered")
+                raise ValueError(no_validity)
             parts = [_resolve_part(session, parsed, ontology, side)]
             price = parsed.price
     else:

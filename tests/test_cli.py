@@ -2954,6 +2954,33 @@ def test_a_guarantee_that_is_set_and_not_applied_is_a_note(loop, monkeypatch):
     assert "not applied" not in run.ok("give", "apple", "home", "5")
 
 
+def test_a_draft_is_offered_as_its_line_would_be(env, tmp_path, monkeypatch):
+    """The 2026-11 review's R5a F17. A composed draft took `valid(3d)` and
+    was offered for the setting's 30 days; `offer` wrote back the list of
+    drafts it had read before it asked, so a draft made meanwhile in
+    another terminal was gone; and a draft made under one catalogue was
+    offered under another that does not know its words."""
+    run = Runner()
+    code, out, err = run("draft", "pair", "want", "piano-lesson", "+", "music-lesson", "valid(3d)", "50")
+    assert code == 1 and "a draft has no validity of its own" in err
+    run.ok("draft", "a", "want", "piano-lesson", "12")
+    asked = cli.entry._confirm
+
+    def meanwhile(reused, out):                       # the second terminal, while the question waits
+        Runner().ok("draft", "b", "want", "music-lesson", "7")
+        return asked(reused, out)
+
+    monkeypatch.setattr(cli.entry, "_confirm", meanwhile)
+    run.ok("offer", "a")
+    monkeypatch.setattr(cli.entry, "_confirm", asked)
+    assert [line for line in run.ok("drafts").splitlines() if not line.startswith(" ")] == ["b  want music-lesson 7"]
+    _od_with_prelude(tmp_path / "other.od", [("ride", [])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(tmp_path / "other.od"))
+    code, out, err = Runner()("offer", "b")
+    assert code == 1 and "unknown category: music-lesson" in err and "draft it again" in err
+    assert Runner()("mine")[1].count("music-lesson") == 0
+
+
 def test_a_setup_that_stops_at_the_first_start_does_not_end_loop(env, monkeypatch, capsys):
     """The first `loop` at a terminal runs the setup. Ctrl-D at a question,
     or a node whose balance could not be read, ended `loop` in a traceback
