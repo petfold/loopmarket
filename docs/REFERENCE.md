@@ -1412,7 +1412,7 @@ loop config (owner-readable, 0600); secrets print masked.
 |---|---|---|---|
 | `book` | `LOOP_BOOK` | `rs:~/.loopmarket/book` | my writable book: `rs:PATH` (odag's on-disk layout) or `swarm:TOPIC` (signed with `bee_signer`) |
 | `catalogue` | `LOOP_CATALOGUE` | odag's active store | the store offers pin (any odag spec: `.od` file, `rs:PATH`, `swarm:NAME`) |
-| `peers` | `LOOP_PEERS` | none | read-only books folded into every answer: `rs:PATH`, `swarm:TOPIC@OWNER`; comma-separated. A trusted OR-set union today (U8 admission needs owners: the `fold` command) |
+| `peers` | `LOOP_PEERS` | none | read-only books folded into every answer: `rs:PATH`, `swarm:TOPIC@OWNER`; comma-separated; an `rs:PATH` that is no directory is an error (a book that is only read is never created). A trusted OR-set union today (U8 admission needs owners: the `fold` command) |
 | `maker` | `LOOP_MAKER` | none | my identity; unset with `bee_signer` set and `[sig]` installed ⇒ the key's address, and offers get detached signatures |
 | `terms` | `LOOP_TERMS` | none | terms added to every offer whose line does not already state that coordinate, e.g. `home now..+90d`; unset ⇒ anywhere, any time |
 | `valid` | `LOOP_VALID` | `30d` | how long offers stand (`A..` until withdrawn) |

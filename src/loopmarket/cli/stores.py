@@ -4,7 +4,8 @@ clock and the identity a command works with.
 `Session` opens everything lazily (odag's rule: `help` and `set` must work
 with the node down). `_open_book` is the one place a book spec becomes a
 book; a test replaces it here (`cli.stores._open_book`), and the other
-modules call it through this module."""
+modules call it through this module, by `_read_book` for a book they only
+read."""
 
 from __future__ import annotations
 
@@ -65,6 +66,19 @@ def _open_book(spec: str) -> OfferRegistry:
                 f"swarm:TOPIC@OWNER to follow someone else's")
         return swarm_offer_book(topic, signer=signer, **kw)
     raise ValueError(f"{spec}: a book is rs:PATH or swarm:TOPIC[@OWNER]")
+
+
+def _read_book(spec: str) -> OfferRegistry:
+    """A book this session only reads: a peer's, an announced one, a
+    register's, the one `challenge --book` names. An `rs:` path that is no
+    directory is refused. Opened as my own book is, it was created empty
+    and read without a word, so a mistyped path looked like a book with
+    nothing in it, and left a directory behind."""
+    if spec.startswith("rs:"):
+        path = os.path.abspath(os.path.expanduser(spec[3:]))
+        if not os.path.isdir(path):
+            raise ValueError(f"{spec}: no book there (no such directory)")
+    return _open_book(spec)
 
 
 def _addressing_of(registry: OfferRegistry) -> str:
@@ -174,7 +188,7 @@ class Session:
                 mine = ann.spec() == _book_spec() or (
                     ann.book == _book_spec() and ann.owner.lower() == (_announcer() or "").lower())
                 try:
-                    peer = self.book if mine else _open_book(ann.spec())
+                    peer = self.book if mine else _read_book(ann.spec())
                 except Exception as exc:                # the maker's postage, not our omission
                     if not _registry_is_default():
                         print(f"loop: {ann.owner}: {_redact(exc)}", file=_err())
@@ -211,7 +225,7 @@ class Session:
                 contested = rival_claims(provenance)
             self.rejections += unreadable
         for spec in specs:
-            folded.absorb(_open_book(spec))
+            folded.absorb(_read_book(spec))
         # the commit checks U11 with the rivals excused: asked without them
         # first, two rival clearing books under a chain ended every reader's
         # fold where they were to be recorded (the 2026-11 review's R5b-2)

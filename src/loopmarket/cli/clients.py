@@ -65,14 +65,14 @@ def _registers(session) -> dict:
         rid, sep, spec = pair.partition("=")
         if not sep or not rid or not spec:
             raise ValueError(f"registers entry {pair!r} is ID=SPEC")
-        out[rid] = Register(stores._open_book(spec).store)
+        out[rid] = Register(stores._read_book(spec).store)
     if _registry():
         from ..announce import REGISTER
         for ann in session.standing():
             if ann.role != REGISTER or ann.owner in out:
                 continue
             try:
-                out[ann.owner] = Register(stores._open_book(ann.spec()).store)
+                out[ann.owner] = Register(stores._read_book(ann.spec()).store)
             except Exception as exc:        # noqa: BLE001 — an unreadable register pins nothing
                 print(f"loop: register {ann.owner}: {exc}", file=_err())
     session._registers = out

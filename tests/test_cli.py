@@ -1890,9 +1890,9 @@ def test_a_fold_is_computed_under_the_books_addressing(env, tmp_path, monkeypatc
     mine, peer = swarm_book(tmp_path / "mine"), swarm_book(tmp_path / "peer")
     peer.publish(give("farm", Thing(("apple",), 3), 9, valid=TimeWindow(0))); peer.commit()
     monkeypatch.setattr(cli.stores, "_open_book",
-                        lambda spec: mine if spec == "rs:mine" else peer)
-    monkeypatch.setenv("LOOP_BOOK", "rs:mine")
-    monkeypatch.setenv("LOOP_PEERS", "rs:peer")
+                        lambda spec: mine if spec.endswith("mine") else peer)
+    monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / 'mine'}")
+    monkeypatch.setenv("LOOP_PEERS", f"rs:{tmp_path / 'peer'}")     # a book that is read is there to read
     fold = cli.Session().fold()
     assert cli._addressing_of(fold) == "swarm" and cli._addressing_of(peer) == "swarm"
     mine.absorb(fold); mine.commit()
@@ -2880,6 +2880,28 @@ def test_a_setting_from_the_environment_is_read_by_the_same_rule(loop, monkeypat
     assert code == 0 and err == ""
     monkeypatch.delenv("LOOP_MAKER")
     assert run.ok("set", "maker").strip() == "maker = amara"
+
+
+def test_a_book_that_is_only_read_is_never_created(loop, tmp_path, monkeypatch):
+    """A peer's book named by a mistyped `rs:` path was created empty and
+    read without a word (the review's R5b-23): `offers` showed my book
+    alone, exit 0, and left a directory behind. Only the session's own
+    book is made where there is none."""
+    run = loop
+    run.ok("give", "apple", "home", "5")
+    typo = tmp_path / "brunos-bok"
+    monkeypatch.setenv("LOOP_PEERS", f"rs:{typo}")
+    code, out, err = run("offers")
+    assert code == 1 and f"rs:{typo}: no book there" in err and not typo.exists()
+    monkeypatch.delenv("LOOP_PEERS")
+    monkeypatch.setenv("LOOP_REGISTERS", f"board=rs:{typo}")
+    with pytest.raises(ValueError, match="no book there"):
+        cli.clients._registers(run.session)
+    assert not typo.exists()
+    monkeypatch.delenv("LOOP_REGISTERS")
+    monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / 'a-new-book'}")     # my own: made by the first offer
+    Runner().ok("give", "apple", "home", "5")
+    assert (tmp_path / "a-new-book" / "root").exists()
 
 
 def test_a_setup_that_stops_at_the_first_start_does_not_end_loop(env, monkeypatch, capsys):

@@ -141,7 +141,7 @@ def _evidence_books(session, state: dict, spec: str | None):
     the beat is the feed-signing key that announces, U8) and then my own
     (I may be the submitter, or hold its fold)."""
     if spec:
-        return [stores._open_book(spec)]
+        return [stores._read_book(spec)]
     books = []
     if _registry():
         mine = sorted((ann for ann in session.standing()
@@ -149,7 +149,7 @@ def _evidence_books(session, state: dict, spec: str | None):
                       key=lambda ann: ann.role != "clearing")
         for ann in mine:
             try:
-                books.append(stores._open_book(ann.spec()))
+                books.append(stores._read_book(ann.spec()))
             except Exception as exc:            # noqa: BLE001 — their postage, not our omission
                 print(f"loop: {ann.owner}: {exc}", file=_err())
     books.append(session.book)

@@ -185,6 +185,12 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **A book that is only read is never created** (the 2026-11 review's
+  R5b-23). A peer's book, a register's or the one `challenge --book`
+  names was opened as the session's own book is: a mistyped `rs:` path
+  made an empty directory and read as a book with nothing in it. Such a
+  path is now an error that names it; an announced book that is not
+  there is a book not read, as before.
 - **`loop handoff ID TEXT` says when the handoff is already sealed** (the
   2026-11 review's R5b-21). It changed nothing and said nothing, and the
   counterparty went on reading the first text. It now names whom the
