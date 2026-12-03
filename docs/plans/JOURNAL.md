@@ -918,3 +918,16 @@ answered at the pinned address, and its offers matched the native fold
 a later step, a race in its page that the runtime's address only
 uncovered (a suggestion box hidden by a blur the field had come back
 from); fixed there as its own commit, and its check passes.
+
+From question 63 on Peter decides the questions in one round and the
+building comes after it ("record it but don't start implementing now").
+Each decision is recorded under its question in REVIEW_2026-11 with what
+is to be built, and listed in CLAUDE.md as decided and not built.
+
+Question 63, decided: both, with a bound of 512 characters on a thing's
+concepts in total. Run before it was put: the finding's example costs
+15 s a pass under the default catalogue (the review had 7 s under a
+small one); a thing of 1600 catalogue words costs 14 s by another path,
+ontodag's edge pruning; and the bound the review suggested, 512
+characters a concept and 32 concepts, lets through a record that costs
+103 s. The numbers are in the review.

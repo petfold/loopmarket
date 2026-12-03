@@ -516,6 +516,13 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   word of the default catalogue (`tests/test_setup.py`).
 - **Questions 63 to 85** (the review's §3b), added while the findings
   were being fixed: each is where a fix stopped short of a decision.
+  Peter is deciding them in one round (2026-12-03) and the building
+  comes after it; each decision is recorded under its question in the
+  review, with what is to be built.
+- **Decided, not built yet:**
+  - *63*: the concepts of one thing total at most 512 characters, held
+    where a thing is made and where a record is read; ontodag's cost of
+    comparing constraints is its own piece there.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
   only a finalized beat fills an offer, so a backdated book fills
