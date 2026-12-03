@@ -136,6 +136,23 @@ class SolverAgent:
         divisible give shared up to its remainder — exactly while the
         candidates are few, greedily beyond, in §8's total order (U6)."""
         now = int(_time.time()) if now is None else now
+        root, book, offers, available, reads, index = self._survey(now)
+        matches = list(candidate_matches(offers, self.ontology, now=now, reads=reads, index=index))
+        return self._select(root, book, offers, available, reads, index, matches, now)
+
+    def matches(self, *, now: int | None = None) -> list:
+        """The simple legs of one pass: every give that meets a want on
+        the pinned snapshot, under the reads and the gate `find_loops`
+        hunts with. What a listing of the feasible handoffs shows: asked
+        without them, a leg that needs the gate (an option's, a required
+        credential's) was in every loop and in no listing."""
+        now = int(_time.time()) if now is None else now
+        _root, _book, offers, _available, reads, index = self._survey(now)
+        return list(candidate_matches(offers, self.ontology, now=now, reads=reads, index=index))
+
+    def _survey(self, now: int) -> tuple:
+        """(book root, the snapshot, the offers still open, what is left of
+        each, the pass's reads, its index): steps 1 and 2."""
         chain_fills, escrow_held, escrow_free = self.reads.chain_fills, self.reads.escrow_held, self.reads.escrow_free
         root, book = self.registry.snapshot()
         offers = list(book.offers(now=now))
@@ -162,10 +179,13 @@ class SolverAgent:
             free = {oid: q(escrow_free(oid)) for oid in bonded}
         gate = self.gate(book, now=now, held=held, free=free)
         reads = self.reads.replace(available=available, held=held, gate=gate, free=free)
-        # one index for the pass: every search below asks it for the gives
-        # inside a want's cones instead of trying every give (review item 2)
-        index = DimensionIndex(self.ontology)
-        matches = list(candidate_matches(offers, self.ontology, now=now, reads=reads, index=index))
+        # one index for the pass: every search asks it for the gives inside
+        # a want's cones instead of trying every give (review item 2)
+        return root, book, offers, available, reads, DimensionIndex(self.ontology)
+
+    def _select(self, root, book, offers, available, reads, index, matches, now: int
+                ) -> tuple[str, list[Loop | Circulation]]:
+        """Steps 3 to 5: candidates over the matches, then the selection."""
         cycles, complete = enumerate_cycles(matches, max_legs=self.max_legs, limit=self.cycle_limit,
                                             min_surplus=self.min_surplus, budget=self.cycle_budget)
         candidates: dict[str, Loop | Circulation] = {c.loop_id: c for c in cycles}

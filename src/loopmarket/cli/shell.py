@@ -17,8 +17,8 @@ from .. import __version__
 from .._extras import MissingExtra
 from ..registry import PartialLoopError
 from .beats import cmd_beats, cmd_challenge, cmd_finalize
-from .book import (cmd_announce, cmd_announced, cmd_export, cmd_fold, cmd_import, cmd_matches, cmd_mine,
-                   cmd_offers, cmd_retract, cmd_show, cmd_status)
+from .book import (cmd_announce, cmd_announced, cmd_export, cmd_fold, cmd_import, cmd_mine, cmd_offers,
+                   cmd_retract, cmd_show, cmd_status)
 from .claims import (cmd_answer, cmd_arbitrators, cmd_cases, cmd_claim, cmd_contact_card, cmd_cure,
                      cmd_hold, cmd_notice, cmd_rule)
 from .deposits import _escrow_act, cmd_collect, cmd_deposit, cmd_reservations
@@ -29,7 +29,8 @@ from .options import _premium_rule, _window_rule, cmd_holds
 from .registers import cmd_cred, cmd_register
 from .settings import (_ERR, _OUT, _OVERRIDES, _SETTINGS, _book_spec, _configured, _contract, _err, _out, _redact,
                        _shown, _read_config, _want_limit, _write_config)
-from .solving import cmd_clearing, cmd_commit, cmd_loops, cmd_outcome, cmd_propose, cmd_reveal, cmd_sealed
+from .solving import (cmd_clearing, cmd_commit, cmd_loops, cmd_matches, cmd_outcome, cmd_propose, cmd_reveal,
+                      cmd_sealed)
 from .spellings import _looks_like_time, _seconds_or_zero, coords, looks_like_coords, parse_now, standing_validity
 from .stores import Session
 from .categories import cmd_categories

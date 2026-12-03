@@ -185,6 +185,12 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **`loop matches` lists the legs `loop loops` goes through** (the
+  2026-11 review's D1 F13). It asked the offers with no reads and no
+  gate, and matching refuses an option without a gate, so an option's
+  leg was in a loop and in no listing; an offer the chain had filled was
+  still listed. Both commands ask one solver now (`SolverAgent.matches`,
+  the simple legs of a pass).
 - **The suite runs after `pip install -e ".[test]"`** (the 2026-11
   review's D1 F01). `tests/test_handoff.py` made a signer's address while
   it was imported, so without the `sig` extra pytest stopped at

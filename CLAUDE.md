@@ -233,7 +233,8 @@ LOOP_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopmarket --catalogue examples
 - `selection.py`: `pack`, the set of loops worth most under the offers'
   capacities (exact up to `EXACT_UP_TO` items, greedy beyond).
 - `solver/agent.py`: `SolverAgent`: snapshot, match, candidates, select,
-  propose; `baseline_proposals`, the beat's reserve bid. The baseline
+  propose (`matches` is the pass's simple legs, what `loop matches`
+  lists); `baseline_proposals`, the beat's reserve bid. The baseline
   species, kept apart from the rest of loopmarket (B3); smarter species
   live outside this repo.
 - `clearing.py`: `LoopProposal`, `Receipt`, `BookClearing` (the production
@@ -284,11 +285,12 @@ LOOP_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopmarket --catalogue examples
   offer line, its terms and places, a resolved `Part`), `guarantees` (the
   guarantee settings as offer fields), `entry` (give, want, offer,
   withdraw, option, exercise, place), `drafts`, `options` (windows,
-  premiums, demand; `holds`), `book` (offers, show, matches, mine,
+  premiums, demand; `holds`), `book` (offers, show, mine,
   status, announce, retract, fold, export, import), `categories` (looking through
   the catalogue, near words), `setup` (the first start), `clients` (the clearing
   contract, the escrow, the sealed beat, the registers, and the `Reads`
-  they supply), `solving` (loops, clearing, propose, the sealed beat),
+  they supply), `solving` (matches, loops, clearing, propose, the sealed
+  beat),
   `beats` (beats, challenge, finalize), `deposits` (deposit,
   reservations, the escrow's acts), `registers` (cred, register),
   `claims` (contact cards, notices, cures, cases, arbitrators), `watch`

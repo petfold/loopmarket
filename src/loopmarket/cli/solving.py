@@ -1,7 +1,8 @@
-"""Finding and clearing loops: `loops` (found on a pinned snapshot, never
-cleared), `clearing` (the clearing house over the fold, its fills
-committed to my book), `propose` (the same, each loop posted as a beat),
-and the sealed-proposal beat: `commit`, `reveal`, `sealed`, `outcome`."""
+"""Finding and clearing loops: `matches` (the legs the hunt goes through),
+`loops` (found on a pinned snapshot, never cleared), `clearing` (the
+clearing house over the fold, its fills committed to my book), `propose`
+(the same, each loop posted as a beat), and the sealed-proposal beat:
+`commit`, `reveal`, `sealed`, `outcome`."""
 
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ import os
 from ..clearing import BookClearing
 from ..reads import Reads
 from ..registry import LegRecord
-from ..schema import fixed, q
+from ..schema import fixed, q, sig
 from ..solver import SolverAgent, baseline_proposals
 from . import clients
 from .clients import _chain_fills, _clearing_reads, _escrow_free, _escrow_held, _gate_reads, _reads, _sealed_client
@@ -19,19 +20,40 @@ from .settings import _err, _home_dir, _peer_specs, _read_json, _registry, _writ
 from .spellings import _calendar_span
 
 
+def _hunter(session, fold) -> SolverAgent:
+    """The solver `loops` and `matches` ask: the fold under the session's
+    reads and the counterparty gate's. One for both, so a listing shows
+    the legs the hunt goes through."""
+    reads = _reads(session)
+    if fold.chain_fills is not None:                   # the fold's reader, each offer asked once
+        reads = reads.replace(chain_fills=fold.chain_fills)
+    return SolverAgent(fold, session.catalogue, clearing=None, solver_id="loop-cli", min_surplus=0.0,
+                       reads=reads, span=_calendar_span, **_gate_reads(session))
+
+
 def cmd_loops(args, session, out):
     """Find on a pinned snapshot, print, never clear. Exit 1 when nothing
     is profitable, so `loop loops && loop clear` reads naturally."""
     fold = session.fold()
-    reads = _reads(session)
-    if fold.chain_fills is not None:                   # the fold's reader, each offer asked once
-        reads = reads.replace(chain_fills=fold.chain_fills)
-    agent = SolverAgent(fold, session.catalogue, clearing=None, solver_id="loop-cli", min_surplus=0.0,
-                        reads=reads, span=_calendar_span, **_gate_reads(session))
-    root, loops = agent.find_loops(now=session.now)
+    root, loops = _hunter(session, fold).find_loops(now=session.now)
     for loop in loops:
         _print_loop(loop, fold, out)
     return 0 if loops else 1
+
+
+def cmd_matches(args, session, out):
+    """Every give that meets a want in the fold, as the hunt reads them:
+    what is left of each offer, the chain's fills and the escrow's
+    holdings where they are set, and the gate, so an option's leg and a
+    leg behind a required credential are listed where they hold."""
+    rows = [f"{m.giver} gives {' '.join(m.give.thing.concepts)} to "
+            f"{m.receiver} (wants {' '.join(m.want.thing.concepts)}) "
+            f"rate {sig(m.rate)}  {m.give.offer_id[:12]}>{m.want.offer_id[:12]}"
+            for m in _hunter(session, session.fold()).matches(now=session.now)]
+    rows.sort()
+    for r in rows:
+        print(r, file=out)
+    return 0 if rows else 1
 
 
 def cmd_propose(args, session, out):

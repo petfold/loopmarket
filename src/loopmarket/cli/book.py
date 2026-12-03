@@ -1,5 +1,5 @@
 """Reading the book and the fold, and the announcement channel: `offers`,
-`show`, `matches`, `mine`, `status`, `announce`, `retract`, `announced`, `fold`, and
+`show`, `mine`, `status`, `announce`, `retract`, `announced`, `fold`, and
 the record streams `export` and `import`."""
 
 from __future__ import annotations
@@ -7,14 +7,14 @@ from __future__ import annotations
 import json
 import sys
 
-from ..matching import candidate_matches, catalogue_fault
+from ..matching import catalogue_fault
 from ..registry import PartialLoopError
-from ..schema import Offer, sig
+from ..schema import Offer
 from .options import _option_demand, _options_on
 from .render import _concepts, _num, _print_table, _row, _state, render_offer
 from .settings import _book_spec, _configured, _err, _peer_specs, _shown
 from .spellings import _iso
-from .stores import Session, _announcer, _resolve_id
+from .stores import _announcer, _resolve_id
 
 
 def cmd_mine(args, session, out):
@@ -74,24 +74,6 @@ def cmd_show(args, session, out):
                   f"{_num(w.tokens.amount)} on their scale): loop option {oid[:12]} --for {w.offer_id[:12]}",
                   file=out)
     return 0
-
-
-def _matches(session: Session):
-    now = session.now
-    fold = session.fold()
-    return list(candidate_matches(list(fold.offers(now=now)),
-                                  session.catalogue, now=now))
-
-
-def cmd_matches(args, session, out):
-    rows = [f"{m.giver} gives {' '.join(m.give.thing.concepts)} to "
-            f"{m.receiver} (wants {' '.join(m.want.thing.concepts)}) "
-            f"rate {sig(m.rate)}  {m.give.offer_id[:12]}>{m.want.offer_id[:12]}"
-            for m in _matches(session)]
-    rows.sort()
-    for r in rows:
-        print(r, file=out)
-    return 0 if rows else 1
 
 
 def _owner_for_announcing(session) -> str:

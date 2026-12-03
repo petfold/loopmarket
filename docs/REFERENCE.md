@@ -850,6 +850,7 @@ SolverAgent` does, on first use.
 | member | meaning |
 |---|---|
 | `.find_loops(*, now=None) -> (book_root, [Loop \| Circulation])` | snapshot → offers (the chain's fills and the escrow's holdings subtracted) → one `DimensionIndex` for the pass → matches → every simple cycle (`enumerate_cycles`) plus the composed, parts and aggregated legs, all four searches asking the one index → `selection.pack` |
+| `.matches(*, now=None) -> [Match]` | the simple legs of one pass: `candidate_matches` over the same snapshot, reads, gate and index as `find_loops` |
 | `.step(*, now=None) -> [Receipt]` | find, then propose each loop (pinning the snapshot root and `ontology.root`); appends to `.receipts` |
 
 `registers` (register id → `Register`), `span`, `register_latest` and
@@ -1348,7 +1349,7 @@ is required).
 | reader | `categories [WORD]` | what is above and below WORD in the catalogue, each word below with how many are below it (alone: the catalogue's top); in a pipe, `above\tNAME` and `below\tNAME\tCOUNT` lines; an unknown word is an error naming the near ones (question 36) |
 | | `offers [CATEGORY...]` | open offers in the fold, filtered through `satisfies`; the state of one that pins another catalogue root than this session's reads `open, another catalogue` (it matches nothing here until re-posted, question 57) |
 | | `show ID` | one offer as the approval block, plus `state`, and a `note` when it is open and pins another catalogue root |
-| | `matches` | every feasible handoff in the fold (exit 1: none) |
+| | `matches` | every feasible handoff in the fold, read as `loops` reads it: what is left of each offer, the chain's fills and the escrow's holdings where they are set, and the counterparty gate, so an option's leg and a leg behind a required credential are listed where they hold (exit 1: none) |
 | | `status` | book and catalogue specs and roots, counts, settings in force |
 | solver | `loops` | profitable loops on a pinned snapshot; prints, never clears (exit 1: none) |
 | clearing | `clearing` | `BookClearing` over the fold; with `peers`, my book first absorbs the fold; fills committed to my book (exit 1: nothing cleared). `clear` is an alias |

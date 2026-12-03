@@ -2387,6 +2387,33 @@ def test_an_option_is_written_held_and_exercised_from_the_command_line(env, tmp_
     assert code != 0 and "you hold no such option" in err
 
 
+def test_matches_lists_the_legs_the_hunt_goes_through(env, tmp_path, monkeypatch):
+    """`matches` asked the offers with no reads and no gate, and matching
+    refuses an option without a gate: the leg `loops` went through was in
+    no listing (the 2026-11 review's D1 F13). Both ask one solver now."""
+    _od_with_prelude(tmp_path / "flats.od",
+                     [("graph-dimension", ["dimension"]), ("option", ["graph-dimension"]),
+                      ("apartment", []), ("flat", ["apartment"]), ("cleaning", [])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(tmp_path / "flats.od"))
+    monkeypatch.delenv("LOOP_MAKER")
+    run = Runner()
+    run.ok("set", "maker", "lena")
+    flat = run.ok("give", "flat", "1000").strip().splitlines()[-1]
+    option = run.ok("option", flat[:12], "--until", "3d", "--premium", "20").strip().splitlines()[-1]
+    run.ok("want", "cleaning", "30")
+    run.ok("set", "maker", "mia")
+    want = run.ok("want", "option(apartment)", "30").strip().splitlines()[-1]
+    run.ok("give", "cleaning", "5")
+    assert "lena gives option(" in run.ok("loops")
+    listed = run.ok("matches").splitlines()
+    assert len(listed) == 2
+    leg = next(line for line in listed if line.startswith("lena gives option("))
+    assert "to mia (wants option(apartment))" in leg and leg.endswith(f"{option[:12]}>{want[:12]}")
+    # and what the hunt no longer goes through is no longer listed
+    run.ok("clearing")
+    assert run("matches")[0] == 1
+
+
 def test_several_options_are_exercised_as_one_composed_want(env, tmp_path, monkeypatch):
     """`exercise O1 O2 PRICE` (2026-09-29): the holder of two options — a
     flat from one maker, a car from another — wants both underlyings as one
