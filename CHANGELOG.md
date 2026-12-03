@@ -185,6 +185,13 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **The suite runs after `pip install -e ".[test]"`** (the 2026-11
+  review's D1 F01). `tests/test_handoff.py` made a signer's address while
+  it was imported, so without the `sig` extra pytest stopped at
+  collection and ran nothing; it skips now, as the six modules beside it
+  do, and a boundary test collects the suite with every optional package
+  hidden (B1). The README and the guide say that a test skips without
+  its extra.
 - **Spellings that made another offer are refused** (the 2026-11 review's
   R5a F19). `give 1e3 apple` was one of the unit `e3`; `٣kg apple ١٠٠`
   was three kilos for a hundred; `give 5kg apple 12,50` took a reused

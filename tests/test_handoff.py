@@ -8,6 +8,8 @@ import json
 import pytest
 from recordstore import MemoryBytesStore, RecordStore
 
+pytest.importorskip("coincurve", reason="sealed handoffs need the sig extra")
+
 from loopmarket import OfferRegistry, Thing, TimeWindow, give, want
 from loopmarket.federation import CLEARING, MAKER, Aggregator
 from loopmarket.handoff import open_, public_key_of, seal

@@ -71,7 +71,9 @@ loopmarket  →  ontodag (>=0.35.0,<0.36.0)  →  recordstore (>=0.26.0)  →  s
 
 - **B1** `import loopmarket`, the whole model (schema, ontology, matching,
   graph, solver, mock clearing) and the CLI work with no network, no Bee
-  node and no optional dependency.
+  node and no optional dependency, and the suite is collected with none:
+  a test module that needs an extra skips (`pytest.importorskip` before
+  it reaches for it).
 - **B2** One-way dependencies: loopmarket imports ontodag and recordstore,
   never the reverse. Swarm's clients (swarmfs, aiohttp, coincurve) and
   web3 load only inside the call paths that need them.

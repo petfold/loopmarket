@@ -1,6 +1,8 @@
 """Dependency boundaries (mirroring OntoDAG's B-tests; must always pass).
 
-B1  The model core imports and works with no network and no Bee node.
+B1  The model core imports and works with no network and no Bee node, and
+    the suite runs with no optional dependency (a test skips without its
+    extra).
 B2  Dependency direction is one-way: loopmarket -> ontodag -> recordstore.
     loopmarket never reaches around ontodag/recordstore to import Swarm
     machinery at module import time; Bee/feed code loads only inside
@@ -36,6 +38,28 @@ def test_b1_core_imports_offline():
         cwd=".", env={"PYTHONPATH": "src", "PATH": ""},
     )
     assert out.returncode == 0 and "ok" in out.stdout, out.stderr
+
+
+#: What the extras install (`sig`, `swarm`, `chain`, `evm`) and the page's
+#: check drives: none of it is there after `pip install -e ".[test]"`.
+OPTIONAL = ("coincurve", "swarmfs", "aiohttp", "cryptography", "web3", "eth_account", "eth_abi",
+            "eth_tester", "eth_keys", "eth_utils", "solcx", "playwright")
+
+
+def test_b1_the_suite_is_collected_with_no_optional_dependency():
+    """`pip install -e ".[test]"`, then pytest, as the README says: a test
+    module that needs an extra skips. One that reached for its extra while
+    it was imported stopped the run at collection, and no test ran at all
+    (the 2026-11 review's D1 F01)."""
+    code = (
+        "import sys\n"
+        f"for name in {OPTIONAL!r}: sys.modules[name] = None\n"
+        "import pytest\n"
+        "sys.exit(pytest.main(['--collect-only', '-q', '-p', 'no:cacheprovider', 'tests']))\n"
+    )
+    out = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True,
+                         cwd=SRC.parent.parent)
+    assert out.returncode == 0, out.stdout[-3000:] + out.stderr[-1000:]
 
 
 def test_b2_no_bee_modules_at_import():

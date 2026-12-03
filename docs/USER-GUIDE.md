@@ -131,7 +131,7 @@ To work on it:
 git clone https://github.com/petfold/loopmarket
 cd loopmarket
 pip install -e ".[test]"        # (--break-system-packages, or use a venv)
-python3 -m pytest tests/ -q    # everything green; the live tests skip without a Bee node
+python3 -m pytest tests/ -q    # everything green; a test skips without its extra (sig, chain, evm), the live ones without a Bee node
 ```
 
 Extras, when you need them:
