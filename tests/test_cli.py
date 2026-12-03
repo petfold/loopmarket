@@ -2904,6 +2904,27 @@ def test_a_book_that_is_only_read_is_never_created(loop, tmp_path, monkeypatch):
     assert (tmp_path / "a-new-book" / "root").exists()
 
 
+def test_a_line_with_two_places_that_share_nothing_is_refused(loop):
+    """`give apple HERE THERE 5` was published, and described nothing: a
+    thing is in the intersection of its terms, so the index files no such
+    give and no want at either place meets it (the review's R5a F16). The
+    person probably meant either, and nothing said the offer was dead."""
+    run = loop
+    listed = run.ok("mine")
+    for line in (("give", "1kg", "apple", "46.05,14.50±5km", "47.06,15.51±5km", "5"),
+                 ("give", "1kg", "apple", "today", "tomorrow", "5"),
+                 ("want", "1kg", "apple", "46.05,14.50±1km", "47.06,15.51±1km", "6"),
+                 ("want", "1kg", "apple", "home", "+", "1", "bicycle", "today", "tomorrow", "9")):
+        code, out, err = run(*line)
+        assert code == 1 and "share nothing" in err and "make two offers, one for each" in err, (line, err)
+    assert "geo(46.005033..46.094967,14.435157..14.564843) and geo(47.015033" in run(
+        "give", "1kg", "apple", "46.05,14.50±5km", "47.06,15.51±5km", "5")[2]
+    assert run.ok("mine") == listed                                       # nothing was published
+    # two places that overlap are one place, where they overlap; a place and a day are two heads
+    run.ok("give", "1kg", "apple", "46.05,14.50±5km", "46.06,14.51±5km", "5")
+    run.ok("give", "1kg", "apple", "home", "today", "5")
+
+
 def test_a_setup_that_stops_at_the_first_start_does_not_end_loop(env, monkeypatch, capsys):
     """The first `loop` at a terminal runs the setup. Ctrl-D at a question,
     or a node whose balance could not be read, ended `loop` in a traceback

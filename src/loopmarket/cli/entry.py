@@ -8,9 +8,11 @@ for `watch` to seal once the offer clears."""
 from __future__ import annotations
 
 import os
+import re
 import shlex
 import sys
 
+from ..dimensions import unfileable
 from ..ontology import Ontology
 from ..registry import PartialLoopError
 from ..schema import GIVE, WANT, Offer, Parts, Thing, TimeWindow, give, q, want
@@ -73,7 +75,24 @@ def _offer_from_part(session: Session, side: str, part: Part, price,
     offer = make(maker, thing, price, valid=valid, nonce=nonce, **ontology.pins,
                  **_guarantees(now, thing.concepts, side=side))
     _check_asset_categories(offer, ontology)
+    _check_terms_meet(thing, ontology)
     return offer, notes, reused
+
+
+def _check_terms_meet(thing: Thing, ontology: Ontology) -> None:
+    """Refuse a thing whose terms describe nothing together: two places
+    that share nothing, two days. A thing is at every place and time its
+    line names (ontodag files an item in the intersection of its terms),
+    so the index files no such give and no offer at either place meets
+    it; published, it sat unmatched without a word, where the person
+    probably meant either."""
+    why = unfileable(ontology, thing)
+    if why is None:
+        return
+    pair = re.search(r"under both (.+) and (.+): provably disjoint", why)
+    what = f"{pair[1]} and {pair[2]} share nothing" if pair else why
+    raise ValueError(f"{what}, and a thing is at every place and time its line names: "
+                     f"for either of them, make two offers, one for each")
 
 
 def _last_unit_price(session: Session, maker: str, side: str, concepts,
@@ -141,6 +160,8 @@ def _composed_offer(session: Session, parts: list[Part], price,
                  valid=valid, **session.catalogue.pins,
                  **_guarantees(session.now, tuple(t for p in parts for t in p.thing.concepts), side=WANT))
     _check_asset_categories(offer, session.catalogue)
+    for part in parts:
+        _check_terms_meet(part.thing, session.catalogue)
     notes = [f"part {i}: {note}" for i, p in enumerate(parts, 1) for note in p.notes]
     return offer, notes
 

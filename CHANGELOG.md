@@ -185,6 +185,12 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **A line with two places that share nothing is refused** (the 2026-11
+  review's R5a F16). `give apple HERE THERE 5` and `give apple today
+  tomorrow 5` were published and could meet nothing: a thing is in the
+  intersection of its terms, so the index filed no such give. The line
+  is refused with the two terms named; for either of them, make two
+  offers.
 - **`install.sh` does nothing when its download is cut short** (the
   2026-11 review's R5b-25). Under `curl ... | bash` a script of plain
   commands ran whatever part of it had arrived. It is now functions and

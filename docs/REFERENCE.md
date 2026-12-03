@@ -524,6 +524,7 @@ conjunction as the query, no set arithmetic on the answer.
 |---|---|
 | `DimensionIndex(ontology)` | files gives into a **deepcopy** of the catalogue (derived, per-solver, never merged/persisted) under exactly the terms they carry, plus a marker; build one per solver step and pass it to the searches as `index=` (the copy is its fixed cost) |
 | `.file(offer) -> bool` | index a give under its known concepts (an operator term as its category) and the marker; an unknown concept is left out (it only narrows a give); `False` for non-gives, retired v1/v2 offers and a conjunction ontodag refuses (it describes nothing) |
+| `unfileable(ontology, thing) -> str \| None` | ontodag's reason for refusing one item under all of `thing`'s terms (two provably disjoint terms of one head), or `None`: what `.file` answers for a give in a book, asked before a thing is offered (`loop give` and `want` refuse such a line) |
 | `.candidates(want, thing=None) -> set[str]` | the gives that may serve `thing` — the want's own thing, or one part of a composed want (a composed want with no part named gets none): `.cone(want, .query(thing))` |
 | `.query(thing) -> list[str] \| None` | the terms asked: categories and descriptive terms, an operator term as its category; handover coordinates are left to `check_match` (a give that *contains* the want's place sits above it, not in its cone); `None` when a concept is unknown (U7: nothing serves it) |
 | `.cone(want, terms) -> set[str]` | one `get([marker, *terms], items_only=True)`: the gives inside every cone of `terms`; none for a v1/v2 want |
@@ -1323,7 +1324,7 @@ is required).
 
 | role | command | does |
 |---|---|---|
-| maker | `give [QTY] CAT\|TERM... [PRICE]` | resolve, show the block, confirm, publish, commit, print the id |
+| maker | `give [QTY] CAT\|TERM... [PRICE]` | resolve, show the block, confirm, publish, commit, print the id. A thing is at every place and time its line names: two places that share nothing, or two days, are refused (for either, two offers); two that overlap are where they overlap |
 | | `want [QTY] CAT\|TERM... [PRICE]` | the other side |
 | | `withdraw ID` | tombstone one of my open offers (id or unique prefix); filled refuses |
 | | `option ID [--until T] [--premium X] [--for WANT]` | write an option on my open give: a give of `option(<its concepts>)` naming it as `underlying`, exercisable from now until T (a duration or an instant), priced at the premium; left out, the window is `option_window` of the lead and the premium `option_premium`'s (suggested from the book's demand by default), both shown with their reasons; `--for WANT` answers a want of an option on a thing like mine (checked to meet it); v6, its hold recorded on chain since the 2026-09-29 clearing contracts |

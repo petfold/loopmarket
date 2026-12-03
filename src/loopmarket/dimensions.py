@@ -76,6 +76,26 @@ from .schema import GIVE, Offer, Thing
 _MARKER = "loopmarket:offer"
 
 
+def _filing_terms(ontology: Ontology, thing: Thing) -> list[str]:
+    """The terms a thing is filed under: its known concepts, an operator
+    term as its category."""
+    return [ontology.operator_of(c) or c for c in thing.concepts if ontology.known(c)]
+
+
+def unfileable(ontology: Ontology, thing: Thing) -> str | None:
+    """ontodag's reason for refusing one item under all of `thing`'s terms
+    (two provably disjoint terms of one head: two places that share
+    nothing, two days), or None. The question `DimensionIndex.file`
+    answers for a give in a book, asked of a thing before it is offered:
+    what is refused here is never a candidate, so whoever publishes it
+    should hear so. On a copy of the catalogue, like the index."""
+    try:
+        ontology.dag.deepcopy().put("loopmarket:probe", _filing_terms(ontology, thing))
+    except ValueError as exc:
+        return str(exc)
+    return None
+
+
 class DimensionIndex:
     """Files gives into a derived catalogue copy; answers want candidates.
 
@@ -108,10 +128,8 @@ class DimensionIndex:
             return False
         if offer.offer_id in self._filed:
             return True
-        known = [self.ontology.operator_of(c) or c
-                 for c in offer.thing.concepts if self.ontology.known(c)]
         try:
-            self._dag.put(offer.offer_id, [*known, _MARKER])
+            self._dag.put(offer.offer_id, [*_filing_terms(self.ontology, offer.thing), _MARKER])
         except ValueError:
             return False
         self._filed.add(offer.offer_id)
