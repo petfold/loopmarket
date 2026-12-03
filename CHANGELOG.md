@@ -23,6 +23,16 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Changed
 
+- **`loop export` writes my open offers** (the 2026-11 review's R5a F6
+  and D1 F16; question 60, decided by Peter 2026-12-03). It wrote every
+  offer record of the book and nothing else, so `import` into a new book
+  brought a withdrawn offer and a filled one back open, and other makers'
+  offers along with mine. Now it writes my offers that are neither
+  withdrawn nor filled, their states read from the fold as `mine` reads
+  them. `import` publishes what a file holds, as before, and says when a
+  record is another maker's. Moving a book with its tombstones,
+  signatures and fills is not built.
+
 - **A deposit is a give's, and what asks one a want's** (the 2026-11
   review's R5a F14; question 59, decided by Peter 2026-12-03). `bond`,
   documented as "my deposit on every give", landed on wants as well, and

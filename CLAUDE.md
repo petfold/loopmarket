@@ -484,8 +484,12 @@ once, a register whose records do not read fails its statement, an
 empty offer id names no offer, a reused price and a long decimal stay
 exact (U9), and an item id followed by a newline is no whole id. Open:
 
-- **Questions 60 to 62** for Peter (the review's §3): `export`/`import`,
-  a batch's exit code, `?pyodide=`.
+- **Questions 61 and 62** for Peter (the review's §3): a batch's exit
+  code, `?pyodide=`.
+- **Question 60, decided and built 2026-12-03: `export` writes my open
+  offers**, neither withdrawn nor filled, by the fold; a withdrawal and
+  a fill do not travel with a record. Moving a book with its history
+  (tombstones, signatures, fills) waits until someone needs it.
 - **Question 59, decided and built 2026-12-03: a deposit is a give's.**
   `bond` and `deductible` go on gives, `require_point`, `require_cancel`
   and `require_escrows` on wants (on a give: a note), and `meets` counts
@@ -567,7 +571,7 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   path on Freedom's stand-in with the writes kept in memory, so it needs
   no postage; it was run in Chromium in both bridges. The published page
   is unchanged until its next feed update.
-- **Still open in §4**: what waits on questions 60 to 85, and PKG-1
+- **Still open in §4**: what waits on questions 61 to 85, and PKG-1
   (0.18.1 is the version everywhere and was never tagged: a release is
   Peter's word).
 - **The contracts' findings are not in the repository** (it is public

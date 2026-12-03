@@ -223,7 +223,7 @@ loop — the loopmarket command line (docs/plans/cli.md)
   loop sealed [BEAT]         the sealed beat's phase, window, committers and reveals
   loop status                roots, counts, settings in force
   loop set [KEY [VALUE]]     show / change a durable setting
-  loop export | import [FILE]   offers as JSON lines of canonical records
+  loop export | import [FILE]   my open offers as JSON lines of canonical records; publish such a file
   loop help | --version
 
 Grammar (ontodag's, plus two conventions): a bare word is a category; a

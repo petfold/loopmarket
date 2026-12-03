@@ -471,9 +471,12 @@ Three operations you'll want:
   haven't heard yet. Re-publishing identical content does not resurrect
   it; a fresh intention is a fresh offer. A filled offer cannot be
   withdrawn: a cleared leg is an obligation.
-- **`loop export` / `loop import [FILE]`** move offers as JSON lines of
-  their canonical records; ids survive the trip, because the record *is*
-  the identity.
+- **`loop export` / `loop import [FILE]`** move your open offers as JSON
+  lines of their canonical records; ids survive the trip, because the
+  record *is* the identity. A withdrawal and a fill are records of their
+  own and do not travel, so `export` leaves out what is withdrawn or
+  filled: imported into a new book it would be open again. Moving a book
+  with its history is not built.
 
 *The same in Python:*
 

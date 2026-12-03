@@ -873,3 +873,10 @@ Peter asked what a want's deposit would mean; the answer is recorded
 with the question (the taker's duties at the handover, not payment).
 Built on both levels, the settings and `meets`; the contracts read a
 requirement both ways and were not touched. 599 tests.
+
+Question 60, decided: the first option now. `export` is my offers that
+are neither withdrawn nor filled; validity is not asked, because an
+offer whose window has not opened yet is listed as expired and is one
+to keep. The test's first two-maker loop did not clear: bruno asked 10
+for what he gave and would pay 8 for what he wanted, and the per-node
+check refuses a maker who loses on his own scale. 600 tests.

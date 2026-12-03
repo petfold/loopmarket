@@ -17,17 +17,23 @@ from .spellings import _iso
 from .stores import _announcer, _resolve_id
 
 
+def _fold_or_mine(session):
+    """The book my offers' states are read from: the fold, and where the
+    books do not fold, my own book, with a line that says so."""
+    try:
+        return session.fold()                         # where a chain is set, its fills decide
+    except PartialLoopError as exc:
+        print(f"loop: the books do not fold ({exc}); read from my own book alone", file=_err())
+        return session._read_by_chain(session.book)
+
+
 def cmd_mine(args, session, out):
     """My offers, all states, read from the fold: the fill of a cleared
     offer is in the clearing's book or on the chain, never in mine, so my
     own book alone said `open` of a give `show` called filled. Where the
     books do not fold, my own book answers and a line says so."""
     now = session.now
-    try:
-        book = session.fold()                         # where a chain is set, its fills decide
-    except PartialLoopError as exc:
-        print(f"loop: the books do not fold ({exc}); read from my own book alone", file=_err())
-        book = session._read_by_chain(session.book)
+    book = _fold_or_mine(session)
     root = session.catalogue.root
     rows = [_row(o, now, book, root)
             for o in session.book.offers(include_filled=True)
@@ -170,7 +176,17 @@ def cmd_status(args, session, out):
 
 
 def cmd_export(args, session, out):
+    """My offers that are neither withdrawn nor filled, a canonical record
+    a line (question 60): what `import` may publish into another book
+    without reopening anything. A withdrawal and a fill do not travel with
+    a record, so a closed offer is left out; so is another maker's, which
+    no fold admits from my book without its maker's signature. States are
+    the fold's, as `mine` reads them. Not carried: the fills of a give
+    taken in part, which are known only where they are recorded."""
+    book = _fold_or_mine(session)
     for o in session.book.offers(include_filled=True):
+        if o.maker != session.maker or book.is_filled(o.offer_id) or book.is_withdrawn(o.offer_id):
+            continue
         print(json.dumps(o.to_record(), sort_keys=True,
                          separators=(",", ":")), file=out)
     return 0
@@ -203,4 +219,10 @@ def cmd_import(args, session, out):
     if offers:
         session.book.commit()
     print(len(offers), file=_err())
+    others = sorted({offer.maker for offer in offers if offer.maker != session.maker})
+    if others:
+        count = sum(offer.maker != session.maker for offer in offers)
+        print(f"loop: {count} of them {'is' if count == 1 else 'are'} another maker's "
+              f"({', '.join(others)}): a fold admits such an offer from my book only with its "
+              f"maker's signature, which a file does not carry", file=_err())
     return 0

@@ -937,6 +937,46 @@ def test_export_import_round_trip_keeps_ids(loop, tmp_path, monkeypatch):
     assert {o.offer_id for o in other.session.book.offers()} == ids
 
 
+def test_export_is_my_open_offers_so_an_import_reopens_nothing(loop, tmp_path, monkeypatch):
+    """Question 60 (Peter, 2026-12-03, option 1). `export` wrote every
+    offer record of the book and nothing else, so in a new book a
+    withdrawn offer and a filled one came back open, and another maker's
+    offers came along into mine. It writes my offers that are neither
+    withdrawn nor filled, by the fold, as `mine` reads them. `import`
+    still takes what a file holds, and says when a record is another
+    maker's: no fold admits that without its maker's signature, which a
+    file does not carry."""
+    run = loop
+    last = lambda out: out.strip().splitlines()[-1]                 # noqa: E731
+    kept = last(run.ok("give", "apple", "home", "5"))
+    gone = last(run.ok("give", "apple", "home", "9"))
+    sold = last(run.ok("give", "bicycle", "home", "7"))
+    paid = last(run.ok("want", "vegetable-box", "home", "12"))
+    run.ok("withdraw", gone[:12])
+    monkeypatch.setenv("LOOP_MAKER", "bruno")
+    theirs = [last(run.ok("give", "vegetable-box", "home", "10")), last(run.ok("want", "bicycle", "home", "11"))]
+    assert "cleared" in run.ok("clearing")
+    monkeypatch.setenv("LOOP_MAKER", "amara")
+    states = {r.split("\t")[0]: r.split("\t")[6] for r in run.ok("mine", "--raw").splitlines()}
+    assert states == {kept[:12]: "open", gone[:12]: "withdrawn", sold[:12]: "filled", paid[:12]: "filled"}
+    dump = run.ok("export")
+    assert [json.loads(line)["nonce"] for line in dump.splitlines()] == [run.session.book.get(kept).nonce]
+    assert all(oid[:12] not in dump for oid in theirs)
+    (tmp_path / "mine.jsonl").write_text(dump)
+    monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / 'moved'}")
+    moved = Runner()
+    code, out, err = moved("import", str(tmp_path / "mine.jsonl"))
+    assert code == 0 and err.strip() == "1"
+    assert [r.split("\t")[0::6] for r in moved.ok("mine", "--raw").splitlines()] == [[kept[:12], "open"]]
+    # a file with another maker's record: taken as before, and said
+    (tmp_path / "theirs.jsonl").write_text(
+        json.dumps(run.session.book.get(theirs[0]).to_record()) + "\n" + dump)
+    monkeypatch.setenv("LOOP_BOOK", f"rs:{tmp_path / 'mixed'}")
+    code, out, err = Runner()("import", str(tmp_path / "theirs.jsonl"))
+    assert code == 0 and err.splitlines()[0] == "2"
+    assert "1 of them is another maker's (bruno)" in err and "signature" in err
+
+
 def test_loops_and_clear_are_predicates(loop):
     assert loop("loops")[0] == 1
     assert loop("clear")[0] == 1
