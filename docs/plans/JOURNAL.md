@@ -931,3 +931,9 @@ small one); a thing of 1600 catalogue words costs 14 s by another path,
 ontodag's edge pruning; and the bound the review suggested, 512
 characters a concept and 32 concepts, lets through a record that costs
 103 s. The numbers are in the review.
+
+Question 64, decided: the fold is left as it is, with two additions to
+build. Run before it was put, the example held, and the review's own
+sentence on the chain did not: the contract compares declarations, so a
+leg whose deposit was never paid in is nobody's to convict, and
+`finalize` reserves nothing behind it.

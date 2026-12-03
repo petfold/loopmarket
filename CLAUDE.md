@@ -523,6 +523,10 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   - *63*: the concepts of one thing total at most 512 characters, held
     where a thing is made and where a record is read; ontodag's cost of
     comparing constraints is its own piece there.
+  - *64*: the fold does not weigh the escrow's holdings (one fold for
+    every reader). To build: the documents say what happens to a deposit
+    declared and not paid in, with a chain and without; `watch` and
+    `show` say when a fill of my want has no reservation behind it.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
   only a finalized beat fills an offer, so a backdated book fills
