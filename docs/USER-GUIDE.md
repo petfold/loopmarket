@@ -693,18 +693,26 @@ nothing names a locker or a public pickup place instead
 
 ### 7.2 Guarantees: a neutral point, a deposit, the escrow
 
-Since 0.11.0 an offer can *require* something of any counterparty and
-*declare* something about itself (the v5 record — admissibility by
-declaration, `docs/plans/P3-release-and-reclearing.md` §5d). Both are on
-your own scale; the protocol names no money:
+Since 0.11.0 a want can *require* a deposit of whoever gives to it, and a
+give can *declare* one (the v5 record — admissibility by declaration,
+`docs/plans/P3-release-and-reclearing.md` §5d). Both are on your own
+scale; the protocol names no money:
 
 ```console
 $ loop set default_asset 'xdai xDAI 1'   # MY price for the asset a bare amount means: 1 on my scale per xDAI (no default)
 $ loop set require_point 20          # a no-show costs me 20 on my scale: any give I take must be backed by that much
 $ loop set require_cancel 5          # a cancellation well ahead costs me 5 — the ladder in between is derived
 $ loop set bond 5                    # every give I publish is backed by 5 on my scale, deposited as default_asset at my price
-$ loop give vegetable-box bruno_farm 50    # → "bond 5xDAI xdai worth 5 …  requires point 20 …  v5"
+$ loop give vegetable-box bruno_farm 50    # → "bond 5xDAI xdai worth 5 …  v5"
+$ loop want bicycle-repair bruno_farm 52   # → "requires point 20 …  accepts xdai xDAI 1 …  v5"
 ```
+
+The deposit is the giver's and the requirement the wanter's: `bond` goes
+on your gives and `require_point` on your wants. A give's block notes
+that `require_point` was not applied to it, and a want carries no bond.
+A deposit of the *taker* (against a no-show at the door, or for a thing
+that comes back) is not built: nothing would hold or reserve it, so
+matching counts no deposit behind a want.
 
 The asset's category is a word of the catalogue, like any other, and the
 tutorial's `market.od` has no `xdai` yet: `odag -f market.od put money`

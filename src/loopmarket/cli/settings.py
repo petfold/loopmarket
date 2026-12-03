@@ -191,10 +191,12 @@ _SETTINGS = {
         "matched"),
     "require_point": _Setting(
         "LOOP_REQUIRE_POINT", "", "--require-point AMOUNT",
-        "my neutral point on a no-show, on my scale: what makes me whole — "
-        "payments to the leg's other counterparties, the substitute, the "
-        "inconvenience; a counterparty must reserve a deposit covering it "
-        "(admissibility by declaration, v5) or the leg is never matched"),
+        "my neutral point on a no-show, on my scale, on every want I publish: "
+        "what makes me whole — payments to the leg's other counterparties, "
+        "the substitute, the inconvenience; whoever gives to me must have a "
+        "deposit reserved covering it (admissibility by declaration, v5) or "
+        "the leg is never matched. Not applied to my gives: no deposit "
+        "stands behind a want"),
     "require_cancel": _Setting(
         "LOOP_REQUIRE_CANCEL", "", "--require-cancel AMOUNT",
         "what a cancellation costs at the far end of the ladder (at most "
@@ -213,8 +215,8 @@ _SETTINGS = {
         "`btc sat 1/2000; stablecoin-eur EUR 1`)"),
     "require_escrows": _Setting(
         "LOOP_REQUIRE_ESCROWS", "", "--require-escrows KINDS",
-        "escrow kinds I accept for a counterparty's deposit (e.g. contract); "
-        "empty: any"),
+        "escrow kinds I accept for the deposit of whoever gives to me (e.g. "
+        "contract), on my wants; empty: any"),
     "require_door": _Setting(
         "LOOP_REQUIRE_DOOR", "", "--require-door possession|photo",
         "the door witness my wants require of the person at the handover: "

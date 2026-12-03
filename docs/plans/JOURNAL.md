@@ -865,3 +865,11 @@ now runs under a catalogue without the prelude, because `dimension`,
 the name it files to fail, is a word of any catalogue that has it. The
 page's `MakerBook` stands in for a session and keeps no personal layer,
 so the note asks for one and finds none there. 597 tests.
+
+Question 59, decided: gives only. Run before it was put: a give with
+`require_point 5` matched a want whose maker had `bond 5` set and not a
+want without, and `reservations_for` makes its reservations per give.
+Peter asked what a want's deposit would mean; the answer is recorded
+with the question (the taker's duties at the handover, not payment).
+Built on both levels, the settings and `meets`; the contracts read a
+requirement both ways and were not touched. 599 tests.

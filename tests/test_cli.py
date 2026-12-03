@@ -2113,10 +2113,11 @@ def test_a_fold_is_computed_under_the_books_addressing(env, tmp_path, monkeypatc
 
 def test_guarantee_settings_make_a_v5_offer(loop, monkeypatch):
     """`set bond` declares my deposit by the offer grammar with its worth to
-    me last, `set escrow` where it is held; `set require_point`,
-    `require_cancel`, `ladder` and `require_accepts` my requirement — the
-    ladder derived over the lead to the offer's time term; the offer becomes
-    a v5 record and the render says so."""
+    me last, `set escrow` where it is held: on my gives. `set require_point`,
+    `require_cancel`, `ladder` and `require_accepts` are my requirement of
+    whoever gives to me: on my wants (question 59), the ladder derived over
+    the lead to the offer's time term. Either makes a v5 record and the
+    render says so."""
     run = loop
     run.ok("set", "bond", "60EUR stablecoin-eur 45")
     run.ok("set", "escrow", "0xE")
@@ -2129,17 +2130,23 @@ def test_guarantee_settings_make_a_v5_offer(loop, monkeypatch):
     code, out, err = run("set", "ladder", "steep")
     assert code != 0 and "linear, late, early or flat" in err
     out = run.ok("give", "apple", "home", "time(2026-09-19T00:00:00Z..2026-09-19T12:00:00Z)", "5")
-    assert "bond 60EUR stablecoin-eur worth 45 in 0xE" in out and "requires point 50" in out and "v5" in out
-    assert "accepts btc sat 0.0005; stablecoin-eur EUR 1" in out and "ladder " in out
+    assert "bond 60EUR stablecoin-eur worth 45 in 0xE" in out and "v5" in out
+    assert "requires" not in out and "not applied to a give" in out
     offer = next(o for o in run.session.book.offers(include_filled=True))
     assert offer.v == 5 and offer.bond.asset.qty == 60 and offer.bond.value == 45 and offer.bond.escrow == "0xE"
-    req = offer.requires
-    assert req.point == 50 and [a.unit for a in req.accepts] == ["sat", "EUR"]
+    assert offer.requires.empty
+    out = run.ok("want", "apple", "home", "time(2026-09-19T00:00:00Z..2026-09-19T12:00:00Z)", "8")
+    assert "requires point 50" in out and "v5" in out and "bond 60EUR" not in out
+    assert "accepts btc sat 0.0005; stablecoin-eur EUR 1" in out and "ladder " in out
+    timed = next(o for o in run.session.book.offers(include_filled=True) if o.kind == "want")
+    req = timed.requires
+    assert timed.bond is None and req.point == 50 and [a.unit for a in req.accepts] == ["sat", "EUR"]
     lead = 1789776000 - NOW                                             # to the window's start
     assert req.ladder == ((lead, 5), (lead // 4, 5), (0, 50))          # late: flat, then rising
     # no time term: no ladder, the point at every lead
     out = run.ok("want", "apple", "home", "6")
-    offer2 = next(o for o in run.session.book.offers(include_filled=True) if o.kind == "want")
+    offer2 = next(o for o in run.session.book.offers(include_filled=True)
+                  if o.kind == "want" and o.tokens.amount == 6)
     assert offer2.requires.ladder == () and offer2.requires.at(0) == 50
     for key in ("bond", "escrow", "require_point", "require_cancel", "require_accepts"):
         monkeypatch.setenv("LOOP_" + key.upper(), ""); run.ok("set", key, "")
@@ -2220,8 +2227,8 @@ def test_require_resolvers_accepts_by_key_and_by_property_on_both_sides(loop, mo
 
 
 def test_the_default_asset_has_no_default_price_and_must_be_in_the_catalogue(loop, monkeypatch):
-    """A bare-number `bond` deposits `default_asset` and a `require_point`
-    with nothing named accepts it — at MY price, which has no default
+    """A bare-number `bond` (on a give) deposits `default_asset` and a
+    `require_point` (on a want) with nothing named accepts it — at MY price, which has no default
     (2026-09-29, Peter: the price is my judgement): unset, a bare amount is
     refused, saying what to set; an asset category the catalogue lacks is
     refused at publish rather than matching nothing."""
@@ -2235,14 +2242,19 @@ def test_the_default_asset_has_no_default_price_and_must_be_in_the_catalogue(loo
     assert code != 0 and "asset category 'doge' is not in the catalogue" in err
     run.ok("set", "default_asset", "xdai xDAI 1")
     out = run.ok("give", "apple", "home", "5")
-    assert "bond 5xDAI xdai worth 5" in out and "requires point 20" in out and "accepts xdai xDAI 1" in out
+    assert "bond 5xDAI xdai worth 5" in out and "requires" not in out
+    out = run.ok("want", "bicycle", "home", "9")
+    assert "requires point 20" in out and "accepts xdai xDAI 1" in out and "bond 5xDAI" not in out
     offer = next(o for o in run.session.book.offers(include_filled=True) if o.tokens.amount == 5)
     assert offer.bond.asset.concepts == ("xdai",) and offer.bond.value == 5
     # the bare amount is on my scale: at 2 per xDAI, 5 on my scale is 2.5 xDAI
     run.ok("set", "default_asset", "xdai xDAI 2")
     out = run.ok("give", "apple", "home", "6")
     offer = next(o for o in run.session.book.offers(include_filled=True) if o.tokens.amount == 6)
-    assert offer.bond.asset.qty == 5 / 2 and offer.bond.value == 5 and offer.requires.accepts[0].price == 2
+    assert offer.bond.asset.qty == 5 / 2 and offer.bond.value == 5
+    run.ok("want", "bicycle", "home", "10")
+    asks = next(o for o in run.session.book.offers(include_filled=True) if o.tokens.amount == 10)
+    assert asks.requires.point == 20 and asks.requires.accepts[0].price == 2
     monkeypatch.setenv("LOOP_DEFAULT_ASSET", ""); run.ok("set", "default_asset", "")
     for key in ("bond", "require_point"):
         monkeypatch.setenv("LOOP_" + key.upper(), ""); run.ok("set", key, "")
@@ -3213,6 +3225,40 @@ def test_a_guarantee_that_is_set_and_not_applied_is_a_note(loop, monkeypatch):
     for key in ("require_cancel", "require_point", "default_asset"):
         run.ok("set", key, "")
     assert "not applied" not in run.ok("give", "apple", "home", "5")
+
+
+def test_a_deposit_is_a_gives_and_what_asks_one_a_wants(loop, monkeypatch):
+    """Question 59 (Peter, 2026-12-03, option 1). `bond` is "my deposit on
+    every give", and it landed on wants too: a want said `bond 5xDAI`,
+    which no command funds and no clearing reserves, and it met a give's
+    `require_point`, so a giver read as backed a taker who was not. A
+    deposit and its deductible are a give's. What asks a deposit,
+    `require_point` with its ladder and `require_escrows`, is a want's; on
+    a give it is left out, and the block says so."""
+    run = loop
+    run.ok("set", "default_asset", "xdai xDAI 1")
+    run.ok("set", "bond", "5")
+    run.ok("set", "deductible", "1")
+    out = run.ok("want", "apple", "home", "6")
+    assert "bond 5xDAI" not in out and "not applied" not in out and "  v4" in out
+    assert "bond 5xDAI xdai worth 5" in run.ok("give", "bicycle", "home", "7")
+    for key in ("bond", "deductible"):
+        run.ok("set", key, "")
+    # amara asks a deposit of whoever gives to her; her own give carries no such demand
+    run.ok("set", "require_point", "5")
+    run.ok("set", "require_cancel", "2")
+    out = run.ok("give", "bicycle", "home", "+2d..+3d", "8")
+    assert "requires" not in out and "  v4" in out
+    assert ("  note     require_point 5, require_cancel 2 not applied to a give: they ask a deposit of "
+            "whoever gives to me, and no deposit stands behind a want\n") in out
+    out = run.ok("want", "apple", "home", "+2d..+3d", "9")
+    assert "requires point 5" in out and "ladder " in out and "not applied" not in out
+    # so a taker with no deposit takes her give, as every taker is
+    for key in ("require_point", "require_cancel"):
+        run.ok("set", key, "")
+    monkeypatch.setenv("LOOP_MAKER", "bruno")
+    run.ok("want", "bicycle", "home", "+2d..+3d", "9")
+    assert "amara gives bicycle" in run.ok("matches")
 
 
 def test_a_draft_is_offered_as_its_line_would_be(env, tmp_path, monkeypatch):

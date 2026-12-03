@@ -141,6 +141,28 @@ def test_the_solver_never_proposes_an_inadmissible_loop():
     assert not verdict.accepted
 
 
+def test_a_deposit_counts_only_behind_a_give():
+    """Question 59 (Peter, 2026-12-03). A deposit behind a want met a
+    giver's requirement, and nothing funds or reserves one there: the
+    clearing reserves a give's deposit for its wanter, and no claim runs
+    the other way. So a requirement of a deposit is met by a give alone,
+    and a give that asks one of its taker matches no want (U7), declared,
+    escrowed or held."""
+    cat = _cat()
+    eur = _deposit(("stablecoin-eur",), 60, "EUR", 45)
+    asks = Requires(point=50, accepts=(EUR,))
+    teacher = give("amara", Thing(("lesson",)), 10, **V, requires=asks)
+    backed = want("chen", Thing(("lesson",)), 12, **V, bond=eur)
+    assert not meets(teacher, backed, cat)
+    assert not meets(teacher, backed, cat, held={backed.offer_id: 60})
+    assert not check_match(teacher, backed, cat, now=NOW)
+    assert list(candidate_matches([teacher, backed], cat, now=NOW)) == []
+    # the other way round it is what it was: a want asks, a give's deposit answers
+    student = want("chen", Thing(("lesson",)), 12, **V, requires=asks)
+    assert meets(student, give("amara", Thing(("lesson",)), 10, **V, bond=eur), cat)
+    assert not meets(student, give("amara", Thing(("lesson",)), 10, **V), cat)
+
+
 def test_the_chain_is_the_authority_on_a_deposit_when_an_escrow_is_consulted():
     """With `held` (what the escrow contract holds behind each offer), a
     deposit that names an escrow counts only up to what is held: declared

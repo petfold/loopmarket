@@ -381,7 +381,8 @@ word.
    fill at `finalize`, and a relied-on statement's floor on the deposit of
    its subject or issuer per relying leg (question 27); a contested claim goes to the resolver fixed at
    clearing (factbond). Not built: `BeatClearing` reserving from the escrow
-   itself, and a ruling that states an amount (factbond's to decide). The
+   itself, a taker's deposit (question 59: a deposit counts only behind a
+   give), and a ruling that states an amount (factbond's to decide). The
    P3 mechanism design is factbond's (`docs/INTEGRATION.md` there).
 6. **Batch auctions.** The sealed-proposal beat is built (`SealedBeat`,
    `auction.py`). Not built: Shutter as the sealing, solver bonds, the
@@ -483,8 +484,15 @@ once, a register whose records do not read fails its statement, an
 empty offer id names no offer, a reused price and a long decimal stay
 exact (U9), and an item id followed by a newline is no whole id. Open:
 
-- **Questions 59 to 62** for Peter (the review's §3): which side
-  `bond` is for, `export`/`import`, a batch's exit code, `?pyodide=`.
+- **Questions 60 to 62** for Peter (the review's §3): `export`/`import`,
+  a batch's exit code, `?pyodide=`.
+- **Question 59, decided and built 2026-12-03: a deposit is a give's.**
+  `bond` and `deductible` go on gives, `require_point`, `require_cancel`
+  and `require_escrows` on wants (on a give: a note), and `meets` counts
+  a deposit only behind a give, so a give that asks one of its taker
+  matches no want. The contracts read the declaration both ways. A
+  taker's deposit (a no-show at the door, a thing that comes back) is a
+  piece of its own, not built.
 - **Question 58, decided and built 2026-12-03: `place` refuses a word
   the pinned catalogue holds** and names a free one (`my_home`): on an
   offer line that word is the catalogue's. A place filed before the
@@ -559,7 +567,7 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   path on Freedom's stand-in with the writes kept in memory, so it needs
   no postage; it was run in Chromium in both bridges. The published page
   is unchanged until its next feed update.
-- **Still open in §4**: what waits on questions 59 to 85, and PKG-1
+- **Still open in §4**: what waits on questions 60 to 85, and PKG-1
   (0.18.1 is the version everywhere and was never tagged: a release is
   Peter's word).
 - **The contracts' findings are not in the repository** (it is public

@@ -120,7 +120,10 @@ def _guarantees(now: int, concepts=(), side: str = GIVE) -> dict:
     """The guarantee settings as offer fields (v5, `P3-release-and-reclearing.md`
     §5d): `bond`/`escrow` as a `Bond` deposit — its asset by the offer
     grammar, its worth to me last — and `require_point`, `require_cancel`,
-    `ladder`, `require_accepts`, `require_escrows` as a `Requires`. The
+    `ladder`, `require_accepts`, `require_escrows` as a `Requires`. A
+    deposit and its deductible are a give's, and what asks a deposit is a
+    want's (question 59): the clearing reserves a give's deposit for its
+    wanter, and nothing stands behind a want. The
     ladder is derived over the lead from `now` to the offer's handover time
     term (the first `time(...)` among `concepts`); an offer with no time term
     gets no ladder — a cancellation costs the point. Nothing set: v4.
@@ -149,7 +152,7 @@ def _guarantees(now: int, concepts=(), side: str = GIVE) -> dict:
                              "or state the deposit by the grammar (`QTY[UNIT] CATEGORY... VALUE`) "
                              "and what I accept by `require_accepts`")
         return _default_asset(spec)
-    dep = _configured("bond")
+    dep = _configured("bond") if side == GIVE else ""
     if dep:
         value, parsed = _deposit(dep)
         if parsed is None:                         # a bare amount: on MY scale, deposited as the default
@@ -167,11 +170,15 @@ def _guarantees(now: int, concepts=(), side: str = GIVE) -> dict:
                 raise ValueError("a deductible on my scale needs the deposit's worth to me, to convert it")
             out["bond"] = dataclasses.replace(
                 bond, deductible=_amount("deductible", _configured("deductible")) * q(bond.asset.qty) / bond.value)
-    point = _amount("require_point", _configured("require_point")) if _configured("require_point") else None
+    asks = side == WANT                            # a deposit is asked of the one who gives to me
+    point = _amount("require_point", _configured("require_point")) \
+        if asks and _configured("require_point") else None
     accepts = _accepts(_configured("require_accepts"))
+    if not asks and not (resolvers is not None and resolvers.min_deposit):
+        accepts = []                               # on a give an acceptance prices the resolver's floor alone
     if point and not accepts:                      # a point with nothing named accepts the default asset
         accepts.append(Acceptance(*default_asset()))
-    escrows = tuple(t for t in (_configured("require_escrows") or "").split() if t)
+    escrows = tuple(t for t in (_configured("require_escrows") or "").split() if t) if asks else ()
     oracles = _door(_configured("require_door")) if side == WANT else ()
     if side == WANT:
         oracles += tuple(f"registry-transfer({r})" for r in (_configured("require_transfer") or "").split())
@@ -203,9 +210,16 @@ def unapplied(now: int, concepts=(), side: str = GIVE) -> list[str]:
     does not carry, a line each for its approval block: left out without
     a word, the block showed an offer without them and did not say why."""
     notes = []
-    if _configured("deductible") and not _configured("bond"):
-        notes.append(f"deductible {_configured('deductible')} not applied: it is what a claim leaves "
-                     f"of a bond, and no bond is set")
+    if side == GIVE:
+        if _configured("deductible") and not _configured("bond"):
+            notes.append(f"deductible {_configured('deductible')} not applied: it is what a claim leaves "
+                         f"of a bond, and no bond is set")
+        asked = [f"{key} {_configured(key)}" for key in ("require_point", "require_cancel", "require_escrows")
+                 if _configured(key)]
+        if asked:
+            notes.append(f"{', '.join(asked)} not applied to a give: they ask a deposit of whoever "
+                         f"gives to me, and no deposit stands behind a want")
+        return notes
     cancel, point = _configured("require_cancel"), _configured("require_point")
     if cancel and not point:
         notes.append(f"require_cancel {cancel} not applied: a ladder rises to require_point, which is not set")

@@ -232,6 +232,8 @@ def meets(mine: Offer, other: Offer, ontology: Ontology, *, taken=None, whole=No
         return False                    # a door level stands for every type meeting it (R7)
     if req.point == 0:
         return True
+    if other.kind != GIVE:
+        return False                    # not a want's deposit: nothing funds or reserves one (question 59)
     bond = other.bond if other.v >= 5 else None
     if bond is None:
         return False

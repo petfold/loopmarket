@@ -430,6 +430,9 @@ point covered by the share of `other`'s deposit reserved for this fill
 catalogue, at the acceptance's price, counted up to `held` and less the
 fill's share of the deductible; each `counterparty` credential through
 `gate.faults`; an `Accept` of resolvers through `arbitrators.admits`; a
+deposit counts only behind a give, so a give that asks one of its taker
+is met by no want (the clearing reserves a give's deposit for its
+wanter, and nothing holds one behind a want); a
 want's `legs` left to the composed leg when `legs_checked`
 (`legs_faults(want, gives, ontology, *, gate=None)` lists what a composed
 leg's operator gives fail of them). No requirement: `True`; a requirement
@@ -1461,8 +1464,8 @@ loop config (owner-readable, 0600); secrets print masked.
 | `registers` | `LOOP_REGISTERS` | none | registers I read beyond those announced under the `register` role: `ID=SPEC` pairs; read at their heads, pinned in my proposals, consulted for credentials, `root:` resolvers and `watch`'s lapsed statements |
 | `bond` | `LOOP_BOND` | none | my deposit on every give: an amount on my scale (deposited as `default_asset` at my price) or `QTY[UNIT] CATEGORY... VALUE` (v5) |
 | `default_asset` | `LOOP_DEFAULT_ASSET` | none | the asset a bare `bond` deposits and a bare `require_point` accepts, with MY price per unit on my scale (`xdai xDAI 1.2`); the category is a word of the catalogue (`set` notes one that is not, here and in `bond`, `require_accepts` and `require_credentials`, and an offer that takes the setting is refused until it is); no default price — unset, a bare amount is refused |
-| `require_point`, `require_cancel`, `ladder` | `LOOP_REQUIRE_*`, `LOOP_LADDER` | none, none, `linear` | my neutral point on a no-show and on a far cancellation, on my scale; the ladder's shape over the lead at posting (`linear`, `late`, `early`, `flat`) |
-| `require_accepts`, `require_escrows` | `LOOP_REQUIRE_*` | none | `CATEGORY... UNIT PRICE; ...` — the assets I accept as compensation at my prices; the escrow kinds I accept |
+| `require_point`, `require_cancel`, `ladder` | `LOOP_REQUIRE_*`, `LOOP_LADDER` | none, none, `linear` | on every want: my neutral point on a no-show and on a far cancellation, on my scale, which the deposit of whoever gives to me must cover; the ladder's shape over the lead at posting (`linear`, `late`, `early`, `flat`). On a give they are not applied and the block says so: no deposit stands behind a want |
+| `require_accepts`, `require_escrows` | `LOOP_REQUIRE_*` | none | `CATEGORY... UNIT PRICE; ...` — the assets I accept as compensation at my prices; the escrow kinds I accept for a giver's deposit (on my wants) |
 | `require_door` | `LOOP_REQUIRE_DOOR` | none | the door witness my wants require: `possession` (control of the key, the default meaning) or `photo` (possession plus the attested photo, which links the counterparty's face to their key — THREATS T19) |
 | `oracle` | `LOOP_ORACLE` | `countersign` | the witness my gives settle against: `countersign`, `possession`, `photo-match` (the approval block says what the photo reveals), or, for a registered item, `registry-transfer(ID)` — the title register's transfer (I4) |
 

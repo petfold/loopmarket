@@ -23,6 +23,18 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Changed
 
+- **A deposit is a give's, and what asks one a want's** (the 2026-11
+  review's R5a F14; question 59, decided by Peter 2026-12-03). `bond`,
+  documented as "my deposit on every give", landed on wants as well, and
+  a want's declared deposit met a give's `require_point`, though no
+  command funds it and no clearing reserves it. Now `bond` and
+  `deductible` go on gives only; `require_point`, `require_cancel` and
+  `require_escrows` on wants only, with a note in a give's block that
+  they were not applied; and `matching.meets` counts a deposit only
+  behind a give, so a give that asks a deposit of its taker matches no
+  want. A taker's deposit, against a no-show at the door or for a thing
+  that comes back, is not built.
+
 - **`loop place` refuses a word the catalogue holds** (the 2026-11
   review's R5a F1; question 58, decided by Peter 2026-12-03). On an offer
   line a catalogue word is the catalogue's, so a place filed as `home`
