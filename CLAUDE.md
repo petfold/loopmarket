@@ -484,7 +484,13 @@ once, a register whose records do not read fails its statement, an
 empty offer id names no offer, a reused price and a long decimal stay
 exact (U9), and an item id followed by a newline is no whole id. Open:
 
-- **Question 62** for Peter (the review's §3): `?pyodide=`.
+- **Question 62, decided and built 2026-12-03: no link names where the
+  page loads its Python runtime from**, in this page and in ontodag's.
+  `?pyodide=` is gone; the address is ontodag's `demo/freedom/runtime.js`
+  (copied in by `browser/build.py`), by where the page itself came from,
+  and `?gateway=` says only where books are read. `browser/check.py`
+  answers the pinned address from the npm copy. The published page takes
+  both parameters until its next feed update (Peter's word).
 - **Question 61, decided and built 2026-12-03: a batch stops at the
   first line that fails** and exits with its code (`cli.shell.run_stream`):
   a line that does not parse, one `loop` refuses, or a command that ends
@@ -567,8 +573,8 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     the reference's signatures are the code's, and ROADMAP, ARCHITECTURE
     and the plans' status lines say what stands; the guards are under
     "Running tests".
-- **The page's findings (§4.4), fixed on 2026-11-27** but for BR-4
-  (question 62) and BR-7 (question 76): a book that does not read is
+- **The page's findings (§4.4), fixed on 2026-11-27** (BR-4 on
+  2026-12-03, question 62) but for BR-7 (question 76): a book that does not read is
   left out of the page's fold; a change to the maker's book is taken
   only once its feed reads back (`MakerBook.confirm`); the registry
   reader takes only the registry's own events; the approval block
@@ -576,7 +582,7 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   path on Freedom's stand-in with the writes kept in memory, so it needs
   no postage; it was run in Chromium in both bridges. The published page
   is unchanged until its next feed update.
-- **Still open in §4**: what waits on questions 62 to 85, and PKG-1
+- **Still open in §4**: what waits on questions 63 to 85, and PKG-1
   (0.18.1 is the version everywhere and was never tagged: a release is
   Peter's word).
 - **The contracts' findings are not in the repository** (it is public

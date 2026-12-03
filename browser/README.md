@@ -23,7 +23,7 @@ node such as Swarm Desktop, no gateway (all resolve the feed).
 Published: `bzz://2abb4979d03acd202fe547cdb1902b86b06bd9ce16c341cd9cfe4d9a2e6b5442/`
 (2026-10-15, feed update 5: loopmarket 0.18.0 with ontodag 0.34.0, your
 offers and announcing included; before it `56f9ce1b…`, read-only;
-Pyodide loaded from the shared folder `PYODIDE` in `app.js`;
+Pyodide loaded from the shared folder `PYODIDE` in ontodag's `runtime.js`;
 through a node: `http://localhost:1633/bzz/2abb4979d03acd202fe547cdb1902b86b06bd9ce16c341cd9cfe4d9a2e6b5442/`;
 in any browser, serve `dist/` and add `?gateway=https://api.gateway.ethswarm.org`).
 
@@ -32,10 +32,10 @@ in any browser, serve `dist/` and add `?gateway=https://api.gateway.ethswarm.org
 | `index.html`, `app.js` | the page: open offers (with a filter), your saved searches (a local file), your own offers under a key file (prepare, publish, withdraw, announce), the books announced on the registry, what the fold left out |
 | `registry.js` | the registry's events, decoded in the page; the latest announcement per owner. Only this contract's events in the shape it emits are taken; the rest are counted and left out |
 | `announce.js` | the transaction `loop announce` sends, built and signed in the page with the key file |
-| `build.py` | assembles `dist/`: the page, ontodag's `demo/freedom/swarm.js` with its keccak, `localfile.js`, `pycall.js` and `publish.js` (one source), wheels built from the recordstore, ontodag and loopmarket checkouts; `--publish --batch ID` uploads it. Pyodide comes from the shared folder on Swarm (`app.js`, `PYODIDE`), as in ontodag's page |
+| `build.py` | assembles `dist/`: the page, ontodag's `demo/freedom/swarm.js` with its keccak, `localfile.js`, `pycall.js`, `publish.js` and `runtime.js` (one source), wheels built from the recordstore, ontodag and loopmarket checkouts; `--publish --batch ID` uploads it. Pyodide comes from the shared folder on Swarm, as in ontodag's page, at the address `runtime.js` fixes: no link names it, and `?gateway=` says only where books are read |
 | `check.py` | runs `dist/` in Chromium through a stand-in for Freedom's provider (or `--url`, as a node or with `?gateway=`) and compares the offers with the same fold computed natively; then drives the saved searches through the page's buttons against the native search. `--publish` makes, publishes and withdraws an offer under a throwaway key: on Freedom's path the stand-in keeps the page's writes in memory (nothing uploaded, no postage) and declines one halfway; with `--url` they go to Swarm through the node. `--bridge retry` forces reading by retrying; `--iphone` runs the page as an iPhone does |
 | `freedom_check.cjs` | runs the published page in real Freedom Browser from a Freedom checkout |
-| `test/` | the page's own scripts under node, run by `tests/test_page_js.py`: `test_announce.mjs` (the announcement against eth_account's bytes), `test_registry.mjs` (the registry reader on the logs an RPC may answer with) |
+| `test/` | the page's own scripts under node, run by `tests/test_page_js.py`: `test_announce.mjs` (the announcement against eth_account's bytes), `test_registry.mjs` (the registry reader on the logs an RPC may answer with). The same file runs ontodag's `test_runtime.mjs` on this page's `app.js`, and opens the page in Chromium by a link that names another site for the runtime (with playwright) |
 
 Run `check.py` with the checkouts on the path:
 `PYTHONPATH=src:../ontodag/src python3 browser/build.py && PYTHONPATH=src:../ontodag/src python3 browser/check.py --publish`.

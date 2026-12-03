@@ -14,7 +14,10 @@ Checked against a stand-in for Freedom's provider and against bee-js, not
 yet in a real Freedom. ontodag's
 `docs/plans/BROWSER.md` is the base:
 
-- the code runs under Pyodide;
+- the code runs under Pyodide, loaded from the shared folder on Swarm at
+  the address ontodag's `runtime.js` fixes. No link names it (the
+  2026-11 review's question 62, decided 2026-12-03): `?pyodide=` is gone,
+  and `?gateway=` says only where books are read;
 - a page reaches Swarm through four calls on chunks, with one adapter per
   client: Freedom's `window.swarm`, Weeb-3, a Bee or Ant node over HTTP, a
   gateway (its §10);

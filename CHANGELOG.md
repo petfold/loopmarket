@@ -133,6 +133,16 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Fixed
 
+- **No link names where the market page loads its Python runtime from**
+  (the 2026-11 review's BR-4; question 62, decided by Peter 2026-12-03).
+  The page took `?pyodide=URL` and loaded Pyodide from there, and served
+  from a web address it took the runtime from `?gateway=URL` too, so a
+  link was enough to run its writer's script in the page where a maker
+  opens their key file. The address is fixed in ontodag's `runtime.js`,
+  which both pages share, and follows only where the page itself came
+  from: Freedom, the node that served it, or the public gateway.
+  `?gateway=` still says where books are read. The page behind
+  `loopmarket.gwei` gets it with its next feed update.
 - **A term of an undeclared head is refused as it was typed.** A
   `head(value)` token whose head the catalogue does not declare, with a
   range in its value (`via(41.3..41.5,2.0..2.3)`), was read as a bare

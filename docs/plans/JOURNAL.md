@@ -898,3 +898,23 @@ clearing) fail; a command's own 1 is its answer. Two older tests had
 relied on the line after a failed one being run
 (`test_batch_skips_comments_and_reports_shell_errors` and the `import`
 without FILE in a batch). 601 tests.
+
+Question 62, decided: drop `?pyodide=`, in ontodag's page too. Run
+before it was put (two local servers, Chromium, nothing left the
+machine): the link's site was asked for `pyodide.js` and its script ran
+in the page, by `?pyodide=` anywhere and by `?gateway=` on a page served
+from a web address. The second was not in the review, and dropping
+`?pyodide=` alone would have left it. Built as one file in ontodag
+(`demo/freedom/runtime.js`, its commit there), copied into this page by
+the build, so both pages have one pinned address. `browser/build.py`
+got `copy_page`, the page without its wheels, which the Chromium test
+serves. The checks had used `?pyodide=/pyodide/` themselves; they answer
+the pinned address at the network instead. 603 tests.
+
+After the change `browser/check.py` was run on a fresh `dist/` (read
+only, through this laptop's node): the page was ready with Pyodide
+answered at the pinned address, and its offers matched the native fold
+(two standing announcements, no open offer). ontodag's check stopped at
+a later step, a race in its page that the runtime's address only
+uncovered (a suggestion box hidden by a blur the field had come back
+from); fixed there as its own commit, and its check passes.

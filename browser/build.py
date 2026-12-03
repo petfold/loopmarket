@@ -6,7 +6,8 @@
 The page's Swarm layer (swarm.js and its vendored keccak) is ontodag's
 (demo/freedom/ in the ontodag checkout beside this one), copied in so there
 is one source. Pyodide is not in it: the page loads the shared Pyodide
-folder on Swarm (app.js, PYODIDE), as ontodag's page does. The wheels are built from this
+folder on Swarm, as ontodag's page does and from the address ontodag's
+runtime.js fixes (no link names it). The wheels are built from this
 checkout and from ontodag's and recordstore's beside it. Publishing reuses
 ontodag's build.py: one deterministic collection on a Bee node's /bzz, its
 reference printed before its retrievability is checked.
@@ -33,15 +34,26 @@ def ontodag_build():
     return module
 
 
+#: The page's own files, and those that are ontodag's page's (one source).
+OWN = ("index.html", "app.js", "registry.js", "announce.js")
+ONTODAGS = ("swarm.js", "localfile.js", "pycall.js", "publish.js", "runtime.js")
+
+
+def copy_page(dist):
+    """The page without its wheels, into a folder that is made here."""
+    os.makedirs(dist)
+    for f in OWN:
+        shutil.copy(os.path.join(HERE, f), os.path.join(dist, f))
+    for f in ONTODAGS:
+        shutil.copy(os.path.join(ONTODAG_PAGE, f), os.path.join(dist, f))
+    shutil.copytree(os.path.join(ONTODAG_PAGE, "vendor"), os.path.join(dist, "vendor"))
+
+
 def assemble(dist, base):
     if os.path.isdir(dist):
         shutil.rmtree(dist)
+    copy_page(dist)
     os.makedirs(os.path.join(dist, "wheels"))
-    for f in ("index.html", "app.js", "registry.js", "announce.js"):
-        shutil.copy(os.path.join(HERE, f), os.path.join(dist, f))
-    for f in ("swarm.js", "localfile.js", "pycall.js", "publish.js"):
-        shutil.copy(os.path.join(ONTODAG_PAGE, f), os.path.join(dist, f))
-    shutil.copytree(os.path.join(ONTODAG_PAGE, "vendor"), os.path.join(dist, "vendor"))
     wheels = [base.wheel(os.path.join(PROJECTS, p), os.path.join(dist, "wheels"))
               for p in ("recordstore", "ontodag")]
     wheels.append(base.wheel(REPO, os.path.join(dist, "wheels")))
