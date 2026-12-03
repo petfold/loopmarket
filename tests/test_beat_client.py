@@ -303,7 +303,10 @@ def test_the_cli_posts_lists_challenges_and_finalizes(chain, tmp_path, monkeypat
     # a leg named explicitly is put to the contract even so; the beat stands
     code, out, _ = run("challenge", str(beat), "0")
     assert code == 0 and "challenged leg 0: leg verifies" in out and f"beat {beat} stands" in out
-    # a book that never saw the record has no evidence
+    # a book that never saw the record has no evidence; a path with no book is no book to ask
+    code, out, err = run("challenge", str(beat), "--book", f"rs:{tmp_path / 'stranger'}")
+    assert code == 1 and "no book there" in err and not (tmp_path / "stranger").exists()
+    (tmp_path / "stranger").mkdir()
     code, out, err = run("challenge", str(beat), "--book", f"rs:{tmp_path / 'stranger'}")
     assert code == 2 and "no evidence" in err
     w3.provider.ethereum_tester.mine_blocks(WINDOW + 1)
