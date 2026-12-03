@@ -11,7 +11,7 @@ from ..schema import q
 from . import clients, stores
 from .clients import _register_at, _registers, _resolver_profiles
 from .render import _leg_line, _num
-from .settings import _configured, _err, _redact, _registry
+from .settings import _configured, _err, _on_chain, _redact, _registry
 from .spellings import _calendar_span, _seconds_or_zero, duration_s
 
 
@@ -53,7 +53,7 @@ def cmd_finalize(args, session, out):
                   f"to the submitter, gas {receipt['gasUsed']}", file=out)
             return 1
         print(f"finalized beat {args.beat}: {state['fills']} fills, gas {receipt['gasUsed']}", file=out)
-    if not (_configured("escrow") or "").startswith("chain:"):
+    if not _on_chain("escrow"):
         return 0
     ev = find_evidence(state, _evidence_books(session, state, None), ontology=session.catalogue)
     if ev is None:

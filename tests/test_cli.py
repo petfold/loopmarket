@@ -2001,7 +2001,9 @@ def test_require_resolvers_accepts_by_key_and_by_property_on_both_sides(loop, mo
     run.ok("set", "default_asset", "xdai xDAI 2")
     out = run.ok("want", "apple", "home", "7")
     assert "resolvers min:10" in out and "accepts xdai xDAI 2" in out
-    run.ok("set", "require_resolvers", "judge:0x1")
+    code, out, err = run("set", "require_resolvers", "judge:0x1")       # `set` reads it as a want does
+    assert code != 0 and "root:ID, min:AMOUNT or clean:DURATION" in err
+    monkeypatch.setenv("LOOP_REQUIRE_RESOLVERS", "judge:0x1")
     code, out, err = run("want", "apple", "home", "8")
     assert code != 0 and "root:ID, min:AMOUNT or clean:DURATION" in err
     for key in ("require_resolvers", "default_asset"):
@@ -2797,6 +2799,87 @@ def test_what_a_failed_command_staged_is_not_published_by_the_next(env, monkeypa
     assert code == 1 and "the node is down" in err, err
     run.ok("give", "piano-lesson", "30")
     assert [r.split("\t")[4] for r in Runner().ok("offers", "--raw").splitlines()] == ["piano-lesson"]
+
+
+def test_set_takes_nothing_that_every_later_offer_refuses(loop, monkeypatch):
+    """`set` had rules of its own, and let through what the next give or
+    want refused, or published (the review's R5a F15): a claim period of
+    0, a price of zero, an amount in words, a ladder that falls, a validity
+    that has ended. It reads each value with the reader publishing uses."""
+    run = loop
+    for key, value, said in (
+            ("default_asset", "xdai xDAI 0", "default_asset's price is a positive amount"),
+            ("default_asset", "xdai xDAI", "default_asset is `CATEGORY... UNIT PRICE`"),
+            ("require_accepts", "btc sat abc", "require_accepts's price is an amount"),
+            ("require_resolvers", "min:lots", "require_resolvers' min is an amount"),
+            ("require_credentials", "dentist", "require_credentials entry 'dentist' is"),
+            ("bond", "sixty euros", "bond is an amount of the default asset, or"),
+            ("bond", "sixty", "bond is an amount"),
+            ("valid", "2020-01-01..2020-02-01", "ended 2020-02-02T00:00:00Z"),
+            ("oracle", "telepathy", "oracle is countersign"),
+            ("require_door", "retina", "require_door is possession or photo")):
+        code, out, err = run("set", key, value)
+        assert code == 1 and said in err, (key, value, err)
+        assert run.ok("set", key).strip() in (f"{key} =", f"{key} = 30d", f"{key} = countersign"), key
+    run.ok("set", "require_point", "5")
+    code, out, err = run("set", "require_cancel", "9")
+    assert code == 1 and "require_cancel (9) is more than require_point (5)" in err
+    run.ok("set", "require_cancel", "2")
+    code, out, err = run("set", "require_point", "1")                    # in either order
+    assert code == 1 and "require_cancel (2) is more than require_point (1)" in err
+    for key in ("require_point", "require_cancel"):
+        run.ok("set", key, "")
+    run.ok("set", "require_credentials", "dentist-licensed attested")     # well spelt; the catalogue lacks the word
+    code, out, err = run("want", "apple", "home", "6")
+    assert code == 1 and "credential category 'dentist-licensed' is not in the catalogue" in err
+    run.ok("set", "require_credentials", "")
+    run.ok("set", "claim_max", "0")                                       # 0 is no bound, at `set` and at the offer
+    run.ok("set", "require_claim", "0")
+    assert "v4" in run.ok("give", "apple", "home", "5")
+    assert "v4" in run.ok("want", "apple", "home", "6")
+
+
+def test_a_setting_from_the_environment_is_read_by_the_same_rule(loop, monkeypatch):
+    """What `set` refuses arrived unchecked by a flag or the environment
+    (the review's R5b-22): an oracle no clearing accepts went into an
+    immutable give, a door level nobody knows was a bare `loop: retina`,
+    and a clearing contract typed without its RPC read as no contract, so
+    the book's fills were the authority again. And `set` under a variable
+    that wins changed nothing in force without a word."""
+    run = loop
+    listed = len(run.ok("mine").splitlines())
+    for var, value, line, said in (
+            ("LOOP_ORACLE", "telepathy", ("give", "apple", "home", "5"), "oracle is countersign"),
+            ("LOOP_REQUIRE_DOOR", "retina", ("want", "apple", "home", "5"), "require_door is possession or photo"),
+            ("LOOP_VALID", "2020-01-01..2020-02-01", ("give", "apple", "home", "5"), "ended 2020-02-02T00:00:00Z"),
+            ("LOOP_BEAT", "0x4A35ee6e86C266de94134BaD5523A8D7C8fA5cF4", ("offers",), "beat is chain:RPC_URL@CONTRACT, not 0x4A35"),
+            ("LOOP_ESCROW", "chian:https://user:hunter2hunter2@rpc.example/@0xE", ("give", "apple", "home", "5"),
+             "escrow is chain:RPC_URL@CONTRACT, or the contract's address alone")):
+        monkeypatch.setenv(var, value)
+        if var == "LOOP_ESCROW":
+            monkeypatch.setenv("LOOP_BOND", "60EUR stablecoin-eur 45")
+        code, out, err = run(*line)
+        assert code == 1 and said in err and "hunter2" not in err and "rpc.example" not in err, (var, err)
+        monkeypatch.delenv(var)
+    monkeypatch.delenv("LOOP_BOND")
+    assert len(run.ok("mine").splitlines()) == listed                    # none of them published anything
+    for key, value in (("beat", "0x4A35ee6e86C266de94134BaD5523A8D7C8fA5cF4"), ("auction", "soon"),
+                       ("escrow", "https://rpc.example/v2/hunter2hunter2@0xE")):
+        code, out, err = run("set", key, value)
+        assert code == 1 and f"{key} is chain:RPC_URL@CONTRACT" in err and "hunter2" not in err, err
+    run.ok("set", "auction", "memory:")
+    run.ok("set", "escrow", "0xE")                                        # an address alone: a declaration
+    run.ok("set", "beat", "chain:http://x@0x1")
+    for key in ("auction", "escrow", "beat"):
+        run.ok("set", key, "")
+    # a variable that wins: the config is written, and `set` says what stays in force
+    monkeypatch.setenv("LOOP_MAKER", "amara")
+    code, out, err = run("set", "maker", "bruno")
+    assert code == 0 and "note: maker = amara is still in force: LOOP_MAKER in the environment" in err
+    code, out, err = run("set", "maker", "amara")
+    assert code == 0 and err == ""
+    monkeypatch.delenv("LOOP_MAKER")
+    assert run.ok("set", "maker").strip() == "maker = amara"
 
 
 def test_a_setup_that_stops_at_the_first_start_does_not_end_loop(env, monkeypatch, capsys):

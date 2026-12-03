@@ -13,6 +13,7 @@ from __future__ import annotations
 import contextvars
 import json
 import os
+import re
 import sys
 from collections import namedtuple
 
@@ -91,7 +92,8 @@ _SETTINGS = {
         "LOOP_ESCROW", "", "--escrow SPEC",
         "the escrow contract holding my deposit: chain:RPC_URL@CONTRACT "
         "(LoopEscrow; the record names the address); `deposit [ID]` funds "
-        "a give's declared bond there (empty: a declaration only)"),
+        "a give's declared bond there (the address alone: the record names "
+        "it and nothing reads the contract, a declaration only)"),
     "trust": _Setting(
         "LOOP_TRUST", "", "--trust KEYS",
         "makers whose choices of arbitrators I count beside my own in "
@@ -323,6 +325,43 @@ def _configured(key: str, flag=None) -> str:
         if odag_cfg.get(setting.odag):
             return odag_cfg[setting.odag]
     return setting.default
+
+
+_ADDRESS_RE = re.compile(r"0x[0-9a-fA-F]+")
+
+
+def _contract(key: str, value: str | None = None) -> tuple[str, str] | None:
+    """What a contract setting (`beat`, `escrow`, `auction`) names, as
+    (RPC, address), or None when it is empty: `chain:RPC_URL@CONTRACT`
+    is both; an `escrow` may be the contract's address alone, RPC "", which
+    an offer's record names and nothing reads (a declaration); an `auction`
+    may be `memory:`, RPC "memory:" and no address. Anything else is
+    refused wherever the setting is read, and by `set`: a clearing contract
+    typed without `chain:RPC_URL@` read as no contract at all, the book's
+    fills were the authority again, and an escrow misspelt went whole into
+    the offer's record, its RPC with it."""
+    spec = (_configured(key) if value is None else value).strip()
+    if not spec:
+        return None
+    if spec.startswith("chain:"):
+        rpc, _, address = spec[6:].rpartition("@")
+        if rpc and address:
+            return rpc, address
+    elif key == "escrow" and _ADDRESS_RE.fullmatch(spec):
+        return "", spec
+    elif key == "auction" and spec in ("memory", "memory:"):
+        return "memory:", ""
+    other = {"escrow": ", or the contract's address alone (a declaration: nothing reads it)",
+             "auction": " or memory:"}.get(key, "")
+    # an endpoint is never printed, in whatever spelling it failed to read
+    said = spec if "://" not in spec else spec.partition("://")[0] + "://…"
+    raise ValueError(f"{key} is chain:RPC_URL@CONTRACT{other}, not {said}")
+
+
+def _on_chain(key: str) -> bool:
+    """Is the contract of this setting one this session reads?"""
+    named = _contract(key)
+    return bool(named and named[0] and named[1])
 
 
 def _registry() -> str:

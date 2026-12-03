@@ -167,6 +167,15 @@ def validity(text: str, now: int) -> TimeWindow:
     return TimeWindow(now, now + duration_s(text))
 
 
+def standing_validity(text: str, now: int) -> TimeWindow:
+    """`validity`, refused when it has ended: an offer made under it was
+    published expired, exit 0, and could meet nothing."""
+    valid = validity(text, now)
+    if valid.end is not None and valid.end <= now:
+        raise ValueError(f"valid({text}) ended {_iso(valid.end)}: an offer made now would be expired")
+    return valid
+
+
 #: A coordinate literal (cli.md §11.1) is ontodag's `geo` parameter typed
 #: bare: a position, `46.05,14.50`, the rectangle its written precision
 #: covers; a square SIZE either way around it, `46.05,14.50±5km` (`+-` in

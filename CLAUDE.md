@@ -520,8 +520,8 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   no postage; it was run in Chromium in both bridges. The published page
   is unchanged until its next feed update.
 - **Still open in §4**: what waits on questions 58 to 80, the documents
-  (§4.5), and of the command line's low findings R5a F14 to F17 and
-  F19, R5b-22, R5b-23 and `install.sh` (R5b-25).
+  (§4.5), and of the command line's low findings R5a F14, F16, F17 and
+  F19, R5b-23 and `install.sh` (R5b-25).
 - **The contracts' findings are not in the repository** (it is public
   and they are deployed). They are on Peter's laptop,
   `~/claude-night-2026-11-13/reports/`, with every reviewer's full

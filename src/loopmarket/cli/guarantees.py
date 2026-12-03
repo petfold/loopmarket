@@ -1,7 +1,11 @@
 """The guarantee settings as offer fields (v5 to v7): the deposit (`bond`,
 `escrow`, `deductible`), what every counterparty must meet (`require_*`),
 the cancellation ladder, the claim period and the arbitrator. The assets
-a requirement names must be catalogue vocabulary, checked at publish."""
+a requirement names must be catalogue vocabulary, checked at publish.
+
+Each setting has one reader, and `set` runs it too (`check_guarantee`):
+a value `set` takes is one every later give or want can use, and a value
+that arrives by a flag or the environment is read by the same rule."""
 
 from __future__ import annotations
 
@@ -10,8 +14,106 @@ import shlex
 
 from ..schema import GIVE, WANT, q
 from .grammar import parse_offer_tokens
-from .settings import _configured
-from .spellings import _calendar_span, duration_s
+from .settings import _configured, _contract
+from .spellings import _calendar_span, _seconds_or_zero, duration_s
+
+_DOOR_LEVEL = {"possession": "door-at-least-possession", "photo": "door-at-least-photo"}
+
+
+def _amount(key: str, text: str, *, positive: bool = False):
+    """A setting that is an amount on my scale."""
+    try:
+        amount = q(text)
+    except ValueError as exc:
+        raise ValueError(f"{key} is an amount: {exc}") from None
+    if amount < 0 or (positive and not amount):
+        raise ValueError(f"{key} is a {'positive' if positive else 'non-negative'} amount")
+    return amount
+
+
+def _oracle(text: str) -> str:
+    """The witness a give settles against, as the record names it."""
+    oracle = (text or "countersign").strip()
+    if oracle not in ("countersign", "possession", "photo-match"):
+        from ..witness import transfer_register
+        if not transfer_register(oracle):
+            raise ValueError("oracle is countersign, possession, photo-match or registry-transfer(REGISTER)")
+    return oracle
+
+
+def _door(text: str) -> tuple:
+    """The witness types a door level stands for, not the level's name:
+    the chain checks a give's witness type against the want's list by exact
+    name (LoopVerifier), so a level name would refuse an honest leg on
+    chain. A want lists today's types and lapses with its validity; a new
+    door type joins DOOR_LEVELS and later wants list it."""
+    door = (text or "").strip()
+    if not door:
+        return ()
+    if door not in _DOOR_LEVEL:
+        raise ValueError("require_door is possession or photo")
+    from ..witness import DOOR_LEVELS
+    return tuple(DOOR_LEVELS[_DOOR_LEVEL[door]])
+
+
+def _priced_asset(key: str, text: str) -> tuple:
+    """`CATEGORY... UNIT PRICE`: an asset with my price per unit, which is
+    positive (U5; a price of zero was a division by zero at the first
+    deposit counted in it)."""
+    toks = shlex.split(text)
+    if len(toks) < 3:
+        raise ValueError(f"{key} is `CATEGORY... UNIT PRICE`" if key == "default_asset"
+                         else f"{key} entry {text!r} is `CATEGORY... UNIT PRICE`")
+    return tuple(toks[:-2]), toks[-2], _amount(f"{key}'s price", toks[-1], positive=True)
+
+
+def _default_asset(text: str) -> tuple:
+    return _priced_asset("default_asset", text)
+
+
+def _accepts(text: str) -> list:
+    """`require_accepts`: `;`-separated entries, each an asset I accept as
+    compensation with my price per unit."""
+    from ..schema import Acceptance
+    return [Acceptance(*_priced_asset("require_accepts", entry))
+            for entry in (e.strip() for e in (text or "").split(";") if e.strip())]
+
+
+def _deposit(text: str) -> tuple:
+    """`bond` as (the amount on my scale, None) when it is a bare amount of
+    the default asset, else (None, the deposit read by the offer grammar)."""
+    toks = shlex.split(text)
+    if len(toks) == 1:
+        return _amount("bond", toks[0], positive=True), None
+    parsed = parse_offer_tokens(toks) if toks else None
+    if parsed is None or parsed.qty is None or parsed.price is None or not parsed.concepts:
+        raise ValueError("bond is an amount of the default asset, or `QTY[UNIT] CATEGORY... VALUE`: "
+                         "the deposit by the grammar, its worth to me last")
+    return None, parsed
+
+
+def _ladder_ends(cancel: str, point: str) -> tuple:
+    """(the far amount, the neutral point) of a ladder: a cancellation
+    never costs more than a no-show."""
+    far, top = _amount("require_cancel", cancel), _amount("require_point", point)
+    if far > top:
+        raise ValueError(f"require_cancel ({cancel}) is more than require_point ({point}): "
+                         f"a ladder rises from the first to the second")
+    return far, top
+
+
+def check_guarantee(key: str, value: str) -> None:
+    """`set KEY VALUE` for a guarantee setting: the value is read as
+    publishing reads it, and refused here when it would be refused there."""
+    reader = _READERS.get(key)
+    if reader is not None and value:
+        reader(value)
+    if key in ("require_point", "require_cancel") and value:
+        # against the other one as it is in force: either may be set first
+        cancel = value if key == "require_cancel" else _configured("require_cancel")
+        point = value if key == "require_point" else _configured("require_point")
+        if cancel and point:
+            _ladder_ends(cancel, point)
 
 
 def _guarantees(now: int, concepts=(), side: str = GIVE) -> dict:
@@ -30,12 +132,12 @@ def _guarantees(now: int, concepts=(), side: str = GIVE) -> dict:
     if side == GIVE:
         if _configured("arbitrator"):
             out["arbitrator"] = _configured("arbitrator")
-        oracle = (_configured("oracle") or "countersign").strip()
+        oracle = _oracle(_configured("oracle"))
         if oracle != "countersign":
             out["oracle"] = oracle
-        if _configured("claim_max"):
-            out["claim_max"] = duration_s(_configured("claim_max"))
-    claim_period = duration_s(_configured("require_claim")) if side == WANT and _configured("require_claim") else 0
+        if _seconds_or_zero(_configured("claim_max")):
+            out["claim_max"] = _seconds_or_zero(_configured("claim_max"))
+    claim_period = _seconds_or_zero(_configured("require_claim")) if side == WANT else 0
     resolvers = _resolver_acceptance(_configured("require_resolvers") or "")
     credentials = _credential_requirements(_configured("require_credentials") or "") if side == WANT else ()
     def default_asset():
@@ -46,22 +148,14 @@ def _guarantees(now: int, concepts=(), side: str = GIVE) -> dict:
                              "`set default_asset 'xdai xDAI PRICE'` (my price per xDAI on my scale), "
                              "or state the deposit by the grammar (`QTY[UNIT] CATEGORY... VALUE`) "
                              "and what I accept by `require_accepts`")
-        toks = shlex.split(spec)
-        if len(toks) < 3:
-            raise ValueError("default_asset is `CATEGORY... UNIT PRICE`")
-        return tuple(toks[:-2]), toks[-2], q(toks[-1])
+        return _default_asset(spec)
     dep = _configured("bond")
     if dep:
-        toks = shlex.split(dep)
-        if len(toks) == 1:                         # a bare amount: on MY scale, deposited as the default
-            value = q(toks[0])                     # asset at my price for it (value / price units)
-            d_cat, d_unit, d_price = default_asset()
+        value, parsed = _deposit(dep)
+        if parsed is None:                         # a bare amount: on MY scale, deposited as the default
+            d_cat, d_unit, d_price = default_asset()   # asset at my price for it (value / price units)
             out["bond"] = Bond(Thing(d_cat, value / d_price, d_unit), value, _escrow_address())
         else:
-            parsed = parse_offer_tokens(toks)
-            if parsed.qty is None or parsed.price is None or not parsed.concepts:
-                raise ValueError("bond is an amount of the default asset, or `QTY[UNIT] CATEGORY... VALUE`: "
-                                 "the deposit by the grammar, its worth to me last")
             out["bond"] = Bond(Thing(tuple(parsed.concepts), parsed.qty, parsed.unit or "unit"),
                                parsed.price, _escrow_address())
         if _configured("deductible"):
@@ -72,26 +166,13 @@ def _guarantees(now: int, concepts=(), side: str = GIVE) -> dict:
             if not bond.value:
                 raise ValueError("a deductible on my scale needs the deposit's worth to me, to convert it")
             out["bond"] = dataclasses.replace(
-                bond, deductible=q(_configured("deductible")) * q(bond.asset.qty) / bond.value)
-    point = q(_configured("require_point")) if _configured("require_point") else None
-    accepts = []
-    for entry in (e.strip() for e in (_configured("require_accepts") or "").split(";") if e.strip()):
-        toks = shlex.split(entry)
-        if len(toks) < 3:
-            raise ValueError(f"require_accepts entry {entry!r} is `CATEGORY... UNIT PRICE`")
-        accepts.append(Acceptance(tuple(toks[:-2]), toks[-2], q(toks[-1])))
+                bond, deductible=_amount("deductible", _configured("deductible")) * q(bond.asset.qty) / bond.value)
+    point = _amount("require_point", _configured("require_point")) if _configured("require_point") else None
+    accepts = _accepts(_configured("require_accepts"))
     if point and not accepts:                      # a point with nothing named accepts the default asset
         accepts.append(Acceptance(*default_asset()))
     escrows = tuple(t for t in (_configured("require_escrows") or "").split() if t)
-    door = (_configured("require_door") or "").strip() if side == WANT else ""
-    # the types a door level stands for, not the level's name: the chain
-    # checks a give's witness type against the want's list by exact name
-    # (LoopVerifier), so a level name would refuse an honest leg on chain
-    # (2026-10-01, Peter: a want lists today's types and lapses with its
-    # validity; a new door type joins DOOR_LEVELS and later wants list it)
-    from ..witness import DOOR_LEVELS
-    oracles = (tuple(DOOR_LEVELS[{"possession": "door-at-least-possession",
-                                  "photo": "door-at-least-photo"}[door]]) if door else ())
+    oracles = _door(_configured("require_door")) if side == WANT else ()
     if side == WANT:
         oracles += tuple(f"registry-transfer({r})" for r in (_configured("require_transfer") or "").split())
     if ((resolvers is not None and resolvers.min_deposit) or any(c.min_bond for c in credentials)) \
@@ -101,7 +182,7 @@ def _guarantees(now: int, concepts=(), side: str = GIVE) -> dict:
             or credentials:
         ladder = ()
         if point is not None and _configured("require_cancel"):
-            far = q(_configured("require_cancel"))
+            far, _point = _ladder_ends(_configured("require_cancel"), _configured("require_point"))
             lead = _handover_lead(concepts, now)
             if lead and lead > 0:
                 ladder = _ladder(_configured("ladder") or "linear", lead, far, point)
@@ -131,7 +212,7 @@ def _resolver_acceptance(text: str):
         elif head == "root" and value:
             roots.append(value)
         elif head == "min" and value:
-            floor = q(value)
+            floor = _amount("require_resolvers' min", value)
         elif head == "clean" and value:
             clean = duration_s(value)
         else:
@@ -159,7 +240,7 @@ def _credential_requirements(text: str) -> tuple:
             elif head == "age" and value:
                 age = duration_s(value)
             elif head == "min" and value:
-                floor = q(value)
+                floor = _amount("require_credentials' min", value)
             else:
                 raise ValueError(f"require_credentials token {tok!r}: root:ID, age:DURATION or min:AMOUNT")
         out.append(Credential(toks[0], tuple(toks[1].split(",")), min_bond=floor, roots=tuple(roots),
@@ -167,17 +248,33 @@ def _credential_requirements(text: str) -> tuple:
     return tuple(out)
 
 
+#: The reader of each guarantee setting whose spelling `set` can check.
+_READERS = {
+    "oracle": _oracle,
+    "require_door": _door,
+    "default_asset": _default_asset,
+    "bond": _deposit,
+    "require_accepts": _accepts,
+    "require_resolvers": _resolver_acceptance,
+    "require_credentials": _credential_requirements,
+    "require_point": lambda text: _amount("require_point", text),
+    "require_cancel": lambda text: _amount("require_cancel", text),
+    "deductible": lambda text: _amount("deductible", text),
+}
+
+
 def _escrow_address() -> str:
-    """The address the record names: `chain:RPC@ADDRESS` or a bare address
-    — the protocol names no RPC, and the id must not change with one."""
-    spec = _configured("escrow") or ""
-    return spec.rpartition("@")[2] if spec.startswith("chain:") else spec
+    """The address the record names: the protocol names no RPC, and the id
+    must not change with one."""
+    named = _contract("escrow")
+    return named[1] if named else ""
 
 
 def _check_asset_categories(offer, ontology) -> None:
-    """The deposit's and the acceptances' categories must be the catalogue's:
-    unknown, they would match nothing (U7) and the offer would sit unmatched
-    without a word — so refuse at publish with the name to add."""
+    """The deposit's, the acceptances' and the required credentials'
+    categories must be the catalogue's: unknown, they would match nothing
+    (U7) and the offer would sit unmatched without a word — so refuse at
+    publish with the name to add."""
     names = []
     if offer.v >= 5 and offer.bond is not None:
         names += list(offer.bond.asset.concepts)
@@ -188,6 +285,11 @@ def _check_asset_categories(offer, ontology) -> None:
         if name not in ontology.dag.nodes:
             raise ValueError(f"asset category {name!r} is not in the catalogue: add it "
                              f"(e.g. `odag put {name} money`), or set default_asset / require_accepts")
+    for entry in (offer.requires.counterparty if offer.requires is not None else ()):
+        # a statement answers it by a category below this one: none is below a word the catalogue lacks
+        if entry.category not in ontology.dag.nodes:
+            raise ValueError(f"credential category {entry.category!r} is not in the catalogue, so no "
+                             f"statement could answer it: add it, or change require_credentials")
 
 
 def _handover_lead(concepts, now: int) -> int | None:

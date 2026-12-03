@@ -169,6 +169,22 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   for all its lines, and a record a command had staged before it failed
   went out with the next command's commit. After a command that did not
   succeed the book is read again from its store.
+- **A setting is read by one rule, whoever set it** (the 2026-11 review's
+  R5b-22 and R5a F15). `set` had rules of its own: it took `claim_max 0`,
+  a `default_asset` priced at zero, a `bond` in words and a
+  `require_cancel` above `require_point`, each of which every later give
+  or want refused, and a validity that had ended, under which every
+  offer was published expired. And what `set` did refuse arrived
+  unchecked by a flag or the environment: `LOOP_ORACLE=junk` went into
+  an immutable give, and a `beat` typed without `chain:RPC_URL@` read as
+  no clearing contract, so the book's fills were the authority again.
+  Each guarantee setting now has one reader, run by `set` and by
+  publishing; `beat`, `escrow` and `auction` are refused wherever they
+  are read unless they are `chain:RPC_URL@CONTRACT` (an escrow's address
+  alone stays a declaration, an auction may be `memory:`); an offer
+  whose validity has ended, or that requires a credential the catalogue
+  has no word for, is refused; and `set` under a flag or a variable
+  that wins says what stays in force.
 - **`loop handoff ID TEXT` says when the handoff is already sealed** (the
   2026-11 review's R5b-21). It changed nothing and said nothing, and the
   counterparty went on reading the first text. It now names whom the

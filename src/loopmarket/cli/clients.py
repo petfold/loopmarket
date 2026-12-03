@@ -13,16 +13,15 @@ import shlex
 
 from ..reads import Reads
 from . import stores
-from .settings import _configured, _err, _registry
+from .settings import _configured, _contract, _err, _on_chain, _registry
 from .spellings import _calendar_span
 
 
 def _beat_client(session):
     from ..beat import BeatClient
-    spec = _configured("beat")
-    if not spec or not spec.startswith("chain:"):
+    if not _on_chain("beat"):
         raise ValueError("no clearing contract: `loop set beat chain:RPC_URL@CONTRACT`")
-    rpc, _, address = spec[6:].rpartition("@")
+    rpc, address = _contract("beat")
     return BeatClient(rpc, address, key=_configured("bee_signer") or None)
 
 
@@ -31,7 +30,7 @@ def _chain_fills(session):
     authority the hunt and the checklist subtract from what the book says
     is left — else None (2026-09-18: a fold that never saw a clearing's
     fills proposed a loop through an offer the chain had already filled)."""
-    if not (_configured("beat") or "").startswith("chain:"):
+    if not _on_chain("beat"):
         return None
     return _beat_client(session).filled
 
@@ -46,10 +45,9 @@ def _reads(session) -> Reads:
 
 def _escrow_client(session):
     from ..escrow import EscrowClient
-    spec = _configured("escrow")
-    if not spec or not spec.startswith("chain:"):
+    if not _on_chain("escrow"):
         raise ValueError("no escrow contract: `loop set escrow chain:RPC_URL@CONTRACT`")
-    rpc, _, address = spec[6:].rpartition("@")
+    rpc, address = _contract("escrow")
     return EscrowClient(rpc, address, key=_configured("bee_signer") or None)
 
 
@@ -115,10 +113,9 @@ def _resolver_profiles(session):
     `clean:` weigh; None otherwise, and those floors admit nothing. The
     deposit is in the chain's native coin, named as `default_asset` names
     it (Gnosis's `xdai xDAI` otherwise: a fact about the chain, not a price)."""
-    spec = next((v for v in (_configured("escrow"), _configured("beat")) if (v or "").startswith("chain:")), "")
-    if not spec:
+    rpc = next((_contract(key)[0] for key in ("escrow", "beat") if _on_chain(key)), "")
+    if not rpc:
         return None
-    rpc = spec[6:].rpartition("@")[0]
     toks = shlex.split(_configured("default_asset") or "")
     asset = (tuple(toks[:-2]), toks[-2]) if len(toks) >= 3 else (("xdai",), "xDAI")
     cache: dict = {}
@@ -138,7 +135,7 @@ def _escrow_held(session):
     """`EscrowClient.held` in asset units when an escrow contract is set —
     the authority on every deposit the hunt and the checklist weigh — else
     None (the declaration stands)."""
-    if not (_configured("escrow") or "").startswith("chain:"):
+    if not _on_chain("escrow"):
         return None
     from ..escrow import held_units
     return held_units(_escrow_client(session))
@@ -148,7 +145,7 @@ def _escrow_free(session):
     """`EscrowClient.free` in asset units when an escrow contract is set:
     what of a deposit no reservation holds, all a statement's floor may
     count (question 27); else None."""
-    if not (_configured("escrow") or "").startswith("chain:"):
+    if not _on_chain("escrow"):
         return None
     from ..escrow import free_units
     return free_units(_escrow_client(session))
@@ -163,7 +160,7 @@ def _sealed_client(session):
     global _MEMORY_SEALED
     from ..auction import MemorySealedBeat, open_sealed
     spec = _configured("auction")
-    if not spec:
+    if _contract("auction") is None:
         raise ValueError("no sealed beat: `loop set auction chain:RPC_URL@CONTRACT` (or memory:)")
     if spec.startswith("memory") and _MEMORY_SEALED is None:
         _MEMORY_SEALED = MemorySealedBeat(solver=_configured("maker") or "me")

@@ -15,7 +15,7 @@ from ontodag import OntoDAG
 
 from ..ontology import Ontology
 from ..registry import OfferRegistry
-from .settings import (_OVERRIDES, _book_spec, _configured, _err, _peer_specs, _redact, _registry,
+from .settings import (_OVERRIDES, _book_spec, _configured, _err, _on_chain, _peer_specs, _redact, _registry,
                        _registry_is_default)
 from .spellings import _INTERPRETED_HEADS, parse_now
 
@@ -165,7 +165,7 @@ class Session:
             clearing = any(ann.role == CLEARING for ann in announced)
             agg = Aggregator(lambda: RecordStore(blobs), aggregator_id="loop-cli",
                              ontology=self.catalogue if clearing else None,
-                             chain=(_configured("beat") or "").startswith("chain:"),
+                             chain=_on_chain("beat"),
                              **(self._gate_reads() if clearing else {}))
             unread, unreadable = [], []
             for ann in announced:

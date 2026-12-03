@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import os
 import shlex
 import sys
 
@@ -15,7 +16,6 @@ from ontodag import surface as _surface
 from .. import __version__
 from .._extras import MissingExtra
 from ..registry import PartialLoopError
-from ..schema import q
 from .beats import cmd_beats, cmd_challenge, cmd_finalize
 from .book import (cmd_announce, cmd_announced, cmd_export, cmd_fold, cmd_import, cmd_matches, cmd_mine,
                    cmd_offers, cmd_retract, cmd_show, cmd_status)
@@ -24,12 +24,13 @@ from .claims import (cmd_answer, cmd_arbitrators, cmd_cases, cmd_claim, cmd_cont
 from .deposits import _escrow_act, cmd_collect, cmd_deposit, cmd_reservations
 from .drafts import cmd_discard, cmd_draft, cmd_drafts
 from .entry import cmd_exercise, cmd_give, cmd_offer, cmd_option, cmd_place, cmd_want, cmd_withdraw
+from .guarantees import check_guarantee
 from .options import _premium_rule, _window_rule, cmd_holds
 from .registers import cmd_cred, cmd_register
-from .settings import (_ERR, _OUT, _OVERRIDES, _SETTINGS, _book_spec, _configured, _err, _out, _redact, _shown,
-                       _read_config, _want_limit, _write_config)
+from .settings import (_ERR, _OUT, _OVERRIDES, _SETTINGS, _book_spec, _configured, _contract, _err, _out, _redact,
+                       _shown, _read_config, _want_limit, _write_config)
 from .solving import cmd_clearing, cmd_commit, cmd_loops, cmd_outcome, cmd_propose, cmd_reveal, cmd_sealed
-from .spellings import _looks_like_time, _seconds_or_zero, coords, looks_like_coords, parse_now, validity
+from .spellings import _looks_like_time, _seconds_or_zero, coords, looks_like_coords, parse_now, standing_validity
 from .stores import Session
 from .categories import cmd_categories
 from .setup import cmd_setup, first_start, run_setup
@@ -66,37 +67,22 @@ def cmd_set(args, session, out):
         print(f"{args.key} = {_shown_setting(args.key)}", file=out)
         return 0
     value = args.value
-    # Validate now, not at the next command that reads it.
+    # Validate now, not at the next command that reads it, and by the
+    # reader that command uses: a rule of `set`'s own let through what
+    # every later give or want refused.
     if args.key == "confirm" and value.lower() not in ("auto", "on", "off"):
         raise ValueError("confirm is auto, on or off")
     if args.key == "now":
         parse_now(value)
-    if args.key == "valid":
-        validity(value, 0)
+    if args.key == "valid" and value:
+        standing_validity(value, session.now)
     if args.key in _DURATION_SETTINGS and value:
         _seconds_or_zero(value)                 # ontodag's units; `90m` refused with its fix
-    if args.key in ("require_point", "require_cancel") and value:
-        try:
-            amount = q(value)
-        except Exception as exc:              # noqa: BLE001
-            raise ValueError(f"{args.key} is an amount: {exc}") from None
-        if amount < 0:
-            raise ValueError(f"{args.key} is a non-negative amount")
     if args.key == "ladder" and value and value not in ("linear", "late", "early", "flat"):
         raise ValueError("ladder is linear, late, early or flat")
-    if args.key == "deductible" and value:
-        try:
-            amount = q(value)
-        except Exception as exc:              # noqa: BLE001
-            raise ValueError(f"deductible is an amount: {exc}") from None
-        if amount < 0:
-            raise ValueError("deductible is a non-negative amount")
-    if args.key == "require_door" and value and value not in ("possession", "photo"):
-        raise ValueError("require_door is possession or photo")
-    if args.key == "oracle" and value and value not in ("countersign", "possession", "photo-match"):
-        from ..witness import transfer_register
-        if not transfer_register(value):
-            raise ValueError("oracle is countersign, possession, photo-match or registry-transfer(REGISTER)")
+    check_guarantee(args.key, value)
+    if args.key in ("beat", "escrow", "auction"):
+        _contract(args.key, value)
     if args.key == "options" and value and value not in ("on", "off"):
         raise ValueError("options is on or off")
     if args.key == "option_window" and value:
@@ -128,6 +114,13 @@ def cmd_set(args, session, out):
         session._book = None
     if args.key == "catalogue":
         session._catalogue = session._personal = None
+    setting = _SETTINGS[args.key]
+    above = ("its flag on this command line" if _OVERRIDES.get(args.key)
+             else f"{setting.env} in the environment" if os.environ.get(setting.env) else "")
+    if above and _configured(args.key) != value:
+        # written all the same: the config is what the next shell reads
+        print(f"note: {args.key} = {_shown_setting(args.key)} is still in force: {above} "
+              f"comes before the config", file=_err())
     return 0
 
 

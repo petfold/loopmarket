@@ -21,7 +21,7 @@ from .guarantees import _check_asset_categories, _guarantees
 from .options import _option_demand, _option_offer, _option_plan
 from .render import _age, _bare_key, _num, _span, render_offer
 from .settings import _configured, _err, _home_dir, _isatty, _read_json, _write_json
-from .spellings import PART_SEP, _iso, _number, coords, validity
+from .spellings import PART_SEP, _iso, _number, coords, standing_validity
 from .stores import Session, _resolve_id
 
 
@@ -42,7 +42,7 @@ def _offer_from_part(session: Session, side: str, part: Part, price,
     thing = part.thing
     notes = list(part.notes)
     maker = session.maker
-    valid = validity(valid_text or _configured("valid"), now)
+    valid = standing_validity(valid_text or _configured("valid"), now)
     qty = thing.qty
 
     reused = False
@@ -136,7 +136,7 @@ def _composed_offer(session: Session, parts: list[Part], price,
     if price is None:
         raise ValueError("a composed want needs its price, last on the line "
                          "(there is no price memory for a composition)")
-    valid = validity(valid_text or _configured("valid"), session.now)
+    valid = standing_validity(valid_text or _configured("valid"), session.now)
     offer = want(session.maker, Parts(tuple(p.thing for p in parts)), price,
                  valid=valid, **session.catalogue.pins,
                  **_guarantees(session.now, tuple(t for p in parts for t in p.thing.concepts), side=WANT))
