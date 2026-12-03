@@ -16,7 +16,7 @@ from ontodag import OntoDAG
 from ontodag import dimensions as _dims
 from ontodag import surface as _surface
 
-from ..ontology import Ontology
+from ..ontology import HANDOVER, Ontology
 from ..schema import WANT, Thing, q
 from .render import _num
 from .settings import _configured
@@ -208,31 +208,47 @@ _FIELD_REFUSAL = ("a quantity term is accepted by the grammar but not encodable 
                   "bare quantity first (`10kg`)")
 
 
+def _odag_put(words: str) -> str:
+    """The `odag put` that writes into the catalogue loop reads: after the
+    setup that is not odag's active store (question 36)."""
+    spec = _configured("catalogue")
+    return f"odag -f {spec} put {words}" if spec else f"odag put {words}"
+
+
 def _unknown_hint(term: str, dag: OntoDAG) -> str:
     """What to do about an unknown concept: the catalogue's words near it, or
     a word of one's own in the catalogue loop reads (question 36). A term of a prelude head the
     catalogue lacks means its prelude predates the head (ontodag 0.30's
     prelude v4 brought `mass`, `in`, `about`, `shared-with`); `weight(...)`
-    is no prelude term at all since v4, which says `mass`."""
+    is no prelude term at all since v4, which says `mass`. A term of any
+    other head the catalogue lacks is missing its head, so the head is what
+    the hint is about."""
     from ontodag.prelude import DECLARATIONS
+    from .categories import near_words
+    alone = ("your catalogue alone, whose root then differs from everyone "
+             "else's, so no offer of yours matches theirs")
     split = _dims.split_term(term)
     if split is not None and split[0] not in dag.nodes:
-        if split[0] == "weight":
+        head = split[0]
+        if head == "weight":
             return (f"ontodag's prelude has no `weight` since v4 (weight is a "
                     f"force): spell it mass({split[1]})")
-        if split[0] in {name for name, _ in DECLARATIONS}:
-            return (f"the catalogue's prelude predates `{split[0]}`: "
+        if head in {name for name, _ in DECLARATIONS}:
+            return (f"the catalogue's prelude predates `{head}`: "
                     f"`odag prelude` merges the current one (it moves the "
                     f"catalogue root, so offers pinned to the old root stop "
                     f"matching)")
-    from .categories import near_words
+        # not `put via(home) PARENT`: the term would still have no head
+        near = near_words(dag, head)
+        return (f"`{head}` is no head in the catalogue"
+                + (f", near it: {', '.join(near)}" if near else "")
+                + f" (`loop categories` looks through the catalogue); "
+                f"`{_odag_put(head + ' PARENT')}` declares it, under the "
+                f"dimension or the head it is a role of, in {alone}")
     near = near_words(dag, term)
-    spec = _configured("catalogue")
-    put = f"odag -f {spec} put {term} PARENT" if spec else f"odag put {term} PARENT"
     return ((f"near it: {', '.join(near)}" if near else "nothing near it")
-            + f" (`loop categories` looks through the catalogue); `{put}` adds it "
-            f"to your catalogue alone, whose root then differs from everyone "
-            f"else's, so no offer of yours matches theirs")
+            + f" (`loop categories` looks through the catalogue); "
+            f"`{_odag_put(term + ' PARENT')}` adds it to {alone}")
 
 
 def _head_kind(dag: OntoDAG, head: str) -> str | None:
@@ -296,7 +312,10 @@ def _handover_base(ontology: Ontology, kind: str, spelling: str) -> str:
     coordinate — where a bare coordinate literal or time spelling goes
     (`46.05,14.50±5km` → `geo(46.005034..)`, `today..+7d` → `time(...)`). The
     CLI names no head: it asks the catalogue which head under `handover`
-    is a base of that kind, and refuses when there is none."""
+    is a base of that kind, and refuses when there is none, naming the
+    lines that mark one: the catalogue's own base head of the kind, else
+    the prelude's (`geo`, `time`)."""
+    from ontodag.prelude import DECLARATIONS
     dag = ontology.dag
     bases = [head for head in sorted(ontology.handover_heads())
              if _head_kind(dag, head) == kind
@@ -308,10 +327,18 @@ def _handover_base(ontology: Ontology, kind: str, spelling: str) -> str:
             f"`{bases[0]}({spelling})`")
     if bases:
         return bases[0]
+    unmarked = sorted(name for name, item in dag.nodes.items()
+                      if any(p.name == kind for p in item.parents))
+    head = unmarked[0] if unmarked \
+        else next((name for name, parents in DECLARATIONS if kind in parents), "HEAD")
+    # odag refuses a parent it does not know, so `handover` comes first
+    lines = ([] if HANDOVER in dag.nodes else [_odag_put(HANDOVER)]) \
+        + [_odag_put(f"{head} {kind} {HANDOVER}")]
     raise ValueError(
         f"{spelling}: the catalogue marks no {kind} head as a handover "
         f"coordinate, so a bare {'coordinate' if kind == _dims.KIND_RECT else 'time'} "
-        f"has no head to go under — `odag put geo rectangle-dimension handover`")
+        f"has no head to go under — " + " and ".join(f"`{line}`" for line in lines)
+        + " mark one (in your catalogue alone: its root moves)")
 
 
 def _elaborate_terms(session: "Session", concepts, ontology: Ontology):
@@ -361,6 +388,8 @@ def _elaborate_terms(session: "Session", concepts, ontology: Ontology):
                 address = view.nodes[c].metadata.get("address")
                 if term and address:
                     addresses.append(f"{c}: {address}")
+            elif split is not None:
+                pass                    # `via(1..2)`: a term of no head here, no bare literal
             elif looks_like_coords(c):
                 head = _handover_base(ontology, _dims.KIND_RECT, c)
                 term = _canonical(ontology.geo_term(head, coords(c)), dag, [])

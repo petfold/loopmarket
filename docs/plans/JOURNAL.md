@@ -824,6 +824,17 @@ directory), and one measured number, `LegVerifier`'s 89 bytes under the
 size limit. 591 tests. Nothing was deployed and no chain was written to;
 one block's gas limit was read from Gnosis's public RPC.
 
+One more refusal, seen while writing the triangle in the default
+catalogue's words and no finding of the review: `from(41.3..41.5,2.0..2.3)`
+under a catalogue with no `from` was read as a bare time, for the `..` in
+it, and refused as `time(from(...))`. A token with a head is now never a
+bare literal, the hint for an undeclared head is about the head, and the
+advice for a catalogue with no handover head was tried: `odag put geo
+rectangle-dimension handover` named `geo` for a time, wrote to odag's
+store and not loop's, and odag refused it where `handover` was no word
+yet. The test runs the printed lines through odag's own command line.
+593 tests.
+
 Not done: PyPI's 0.18.0 installs with ontodag 0.35.1, which its
 `ontodag>=0.34.0` allows, so a fresh installation builds the default
 catalogue of ontodag 0.35 and not that of the 0.34 it was released with

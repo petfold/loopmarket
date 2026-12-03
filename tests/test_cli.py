@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import shlex
 
 import pytest
 from ontodag import CONTRACT_VERSION, OntoDAG
@@ -399,6 +400,69 @@ def test_unknown_category_fails_closed(loop):
     assert code == 1 and "unknown category: durian" in err and "U7" in err
 
 
+def test_a_term_of_an_undeclared_head_is_refused_as_it_was_typed(loop, env):
+    """A `head(value)` token whose head the catalogue does not declare is an
+    unknown category under its own spelling, whatever its value looks
+    like. With a range in it (`via(41.3..41.5,2.0..2.3)`) the token was
+    read as a bare time and refused as `time(via(...))`, a term nobody
+    typed. What is missing is the head, so the hint says so and names the
+    line that declares it, not a `put` of the whole term."""
+    for value in ("41.3..41.5,2.0..2.3", "today..+7d", "home"):
+        code, out, err = loop("give", "apple", f"via({value})", "5")
+        assert code == 1 and f"unknown category: via({value}) " in err, err
+        assert "time(via" not in err and f"put via({value})" not in err
+        assert "`via` is no head in the catalogue" in err
+        assert f"`odag -f {env / 'cat.od'} put via PARENT`" in err
+        assert "no offer of yours matches theirs" in err
+    # a term of a head that is there keeps the hint for a word
+    code, out, err = loop("give", "apple", "apple(5)", "5")
+    assert code == 1 and f"`odag -f {env / 'cat.od'} put apple(5) PARENT`" in err
+
+
+def test_a_bare_time_with_no_handover_head_names_the_lines_that_mark_one(env, tmp_path, monkeypatch):
+    """A bare time or place goes under the head the catalogue marks as a
+    handover coordinate. Where it marks none, the refusal names the lines
+    that mark one: for the kind that was typed (it named `geo` for a time),
+    in the catalogue loop reads (question 36), and `handover` first where
+    the catalogue has no such word (odag refuses a parent it does not
+    know). The lines are run here as they are printed."""
+    import ontodag.__main__ as odag_cli
+
+    def odag(line):
+        """One printed line, run by odag's own command line."""
+        try:
+            assert not odag_cli.main(shlex.split(line)[1:])
+        except SystemExit as stop:
+            assert not stop.code
+        finally:
+            odag_cli._OVERRIDES.clear()     # its `-f` is for this line, not for the tests after
+
+    od = tmp_path / "bare.od"
+    write_od(od, {**{name: list(parents) for name, parents in PRELUDE_DECLARATIONS}, "apple": []})
+    monkeypatch.setenv("LOOP_CATALOGUE", str(od))
+
+    def advised(*line):
+        code, out, err = Runner()(*line)
+        assert code == 1 and "handover coordinate" in err, err
+        return err, re.findall(r"`(odag [^`]+)`", err)
+
+    err, lines = advised("give", "apple", "today..+7d", "5")
+    assert "no calendar-dimension head" in err and "a bare time" in err
+    assert lines == [f"odag -f {od} put handover", f"odag -f {od} put time calendar-dimension handover"]
+    for line in lines:
+        odag(line)
+    assert "give     apple time(2026-09-12T00:00:00Z..2026-09-18T23:59:59Z)" in Runner().ok(
+        "give", "apple", "today..+7d", "5")
+    # `handover` is there now, so a place needs its own line alone
+    err, lines = advised("give", "apple", "46.05,14.50±5km", "5")
+    assert "no rectangle-dimension head" in err and "a bare coordinate" in err
+    assert lines == [f"odag -f {od} put geo rectangle-dimension handover"]
+    for line in lines:
+        odag(line)
+    assert "give     apple geo(46.005033..46.094967,14.435157..14.564843)" in Runner().ok(
+        "give", "apple", "46.05,14.50±5km", "5")
+
+
 def test_the_unknown_word_hint_names_loops_catalogue_and_the_near_words(loop, env):
     """Question 36 (Peter, 2026-10-11): after the setup, loop's catalogue is
     not odag's active store, so `odag put WORD PARENT` added the word where
@@ -688,6 +752,10 @@ def test_role_terms_carry_the_name_and_match_by_the_graph(
     # ...an undeclared role head is an unknown category (U7)...
     code, out, err = run("want", "ride", "via(my_home)", "my_home", "6")
     assert code == 1 and "unknown category: via(my_home)" in err
+    # ...under its own spelling whatever its value looks like, with the
+    # heads near it
+    code, out, err = run("want", "ride", "frm(41.3..41.5,2.0..2.3)", "my_home", "6")
+    assert code == 1 and "unknown category: frm(41.3..41.5,2.0..2.3) " in err and "near it: from" in err
     # ...and a name outside the dimension is refused by ontodag, in its
     # own words
     code, out, err = run("want", "ride", "from(ride)", "my_home", "6")

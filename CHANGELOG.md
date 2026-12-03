@@ -80,6 +80,20 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Fixed
 
+- **A term of an undeclared head is refused as it was typed.** A
+  `head(value)` token whose head the catalogue does not declare, with a
+  range in its value (`via(41.3..41.5,2.0..2.3)`), was read as a bare
+  time and refused as `unknown category: time(via(...))`, a term nobody
+  typed. It is now an unknown category under its own spelling, and the
+  hint is about what is missing, the head (`via` is no head in the
+  catalogue, the heads near it, `odag -f CATALOGUE put via PARENT`),
+  where it advised a `put` of the whole term. And where a catalogue marks
+  no handover head, the refusal of a bare time or place names lines that
+  work: for the kind that was typed (it said `geo` for a time), in the
+  catalogue loop reads, and `handover` first where the catalogue has no
+  such word (odag refuses a parent it does not know). The test runs the
+  lines as printed.
+
 - **An offer record is read only if it is well typed and canonical** (the
   2026-11 review's R1-1, BR-3, R1-2, R1-9, R1-11 and BR-8). A record is a
   stranger's bytes, and `Offer.from_record` checked versions and shapes,
