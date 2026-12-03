@@ -185,6 +185,12 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   whose validity has ended, or that requires a credential the catalogue
   has no word for, is refused; and `set` under a flag or a variable
   that wins says what stays in force.
+- **A guarantee that is set and not applied is a note** (the 2026-11
+  review's R5a F14). A `deductible` with no `bond`, a `require_cancel`
+  with no `require_point`, and a `require_cancel` on an offer with no
+  time ahead of it (none named, one that has begun, an open start) were
+  left out of the offer without a word. Each is now a line in the
+  approval block that says why.
 - **A line with two places that share nothing is refused** (the 2026-11
   review's R5a F16). `give apple HERE THERE 5` and `give apple today
   tomorrow 5` were published and could meet nothing: a thing is in the

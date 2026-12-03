@@ -198,6 +198,26 @@ def _guarantees(now: int, concepts=(), side: str = GIVE) -> dict:
     return out
 
 
+def unapplied(now: int, concepts=(), side: str = GIVE) -> list[str]:
+    """The guarantee settings in force that an offer of these concepts
+    does not carry, a line each for its approval block: left out without
+    a word, the block showed an offer without them and did not say why."""
+    notes = []
+    if _configured("deductible") and not _configured("bond"):
+        notes.append(f"deductible {_configured('deductible')} not applied: it is what a claim leaves "
+                     f"of a bond, and no bond is set")
+    cancel, point = _configured("require_cancel"), _configured("require_point")
+    if cancel and not point:
+        notes.append(f"require_cancel {cancel} not applied: a ladder rises to require_point, which is not set")
+    elif cancel:
+        lead = _handover_lead(concepts, now)
+        if lead is None or lead <= 0:
+            why = "names no time with a start" if lead is None else "is for a time that has begun"
+            notes.append(f"require_cancel {cancel} not applied: the offer {why}, so a cancellation "
+                         f"costs the point ({point}) whenever it comes")
+    return notes
+
+
 def _resolver_acceptance(text: str):
     """`require_resolvers` as an `Accept` (§7a), or None: bare tokens are
     keys; `root:ID` a trust root the resolver's rungs are accredited under;

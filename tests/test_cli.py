@@ -2925,6 +2925,35 @@ def test_a_line_with_two_places_that_share_nothing_is_refused(loop):
     run.ok("give", "1kg", "apple", "home", "today", "5")
 
 
+def test_a_guarantee_that_is_set_and_not_applied_is_a_note(loop, monkeypatch):
+    """A deductible with no bond, a `require_cancel` with no point, and a
+    ladder on an offer with no time ahead of it were left out of the offer
+    without a word (the review's R5a F14): the block showed an offer
+    without them and did not say why."""
+    run = loop
+    run.ok("set", "deductible", "9")
+    out = run.ok("give", "apple", "home", "5")
+    assert "note     deductible 9 not applied: it is what a claim leaves of a bond, and no bond is set" in out
+    run.ok("set", "deductible", "")
+    run.ok("set", "require_cancel", "5")
+    out = run.ok("want", "apple", "home", "6")
+    assert "note     require_cancel 5 not applied: a ladder rises to require_point, which is not set" in out
+    run.ok("set", "require_point", "50")
+    run.ok("set", "default_asset", "xdai xDAI 2")
+    for terms, why in ((("home",), "names no time with a start"),
+                       (("home", "today"), "is for a time that has begun"),
+                       (("home", "..+7d"), "names no time with a start")):
+        out = run.ok("want", "apple", *terms, "6")
+        assert f"note     require_cancel 5 not applied: the offer {why}" in out and "ladder " not in out, out
+    out = run.ok("want", "apple", "home", "+2d..+3d", "6")               # a time ahead: the ladder, and no note
+    assert "ladder " in out and "not applied" not in out
+    out = run.ok("want", "apple", "home", "+", "1", "bicycle", "home", "9")
+    assert "note     require_cancel 5 not applied" in out
+    for key in ("require_cancel", "require_point", "default_asset"):
+        run.ok("set", key, "")
+    assert "not applied" not in run.ok("give", "apple", "home", "5")
+
+
 def test_a_setup_that_stops_at_the_first_start_does_not_end_loop(env, monkeypatch, capsys):
     """The first `loop` at a terminal runs the setup. Ctrl-D at a question,
     or a node whose balance could not be read, ended `loop` in a traceback

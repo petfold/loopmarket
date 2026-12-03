@@ -19,7 +19,7 @@ from ..schema import GIVE, WANT, Offer, Parts, Thing, TimeWindow, give, q, want
 from .drafts import _VERBS, _find_draft, _part_from_record, _price, _read_drafts, _write_drafts
 from .grammar import (_PRICE_RE, Composed, Parsed, Part, _resolve_part, parse_offer_tokens,
                       parse_want_line, part_line)
-from .guarantees import _check_asset_categories, _guarantees
+from .guarantees import _check_asset_categories, _guarantees, unapplied
 from .options import _option_demand, _option_offer, _option_plan
 from .render import _age, _bare_key, _num, _span, render_offer
 from .settings import _configured, _err, _home_dir, _isatty, _read_json, _write_json
@@ -76,6 +76,7 @@ def _offer_from_part(session: Session, side: str, part: Part, price,
                  **_guarantees(now, thing.concepts, side=side))
     _check_asset_categories(offer, ontology)
     _check_terms_meet(thing, ontology)
+    notes += unapplied(now, thing.concepts, side)
     return offer, notes, reused
 
 
@@ -163,6 +164,7 @@ def _composed_offer(session: Session, parts: list[Part], price,
     for part in parts:
         _check_terms_meet(part.thing, session.catalogue)
     notes = [f"part {i}: {note}" for i, p in enumerate(parts, 1) for note in p.notes]
+    notes += unapplied(session.now, tuple(t for p in parts for t in p.thing.concepts), WANT)
     return offer, notes
 
 
@@ -468,6 +470,7 @@ def cmd_exercise(args, session, out):
         ends.append(int(o.exercise.end))
         notes.append(f"exercising {oid[:12]} on {o.underlying[:12]}")
     kw = _guarantees(now, tuple(concepts), side=WANT)
+    notes += unapplied(now, tuple(concepts), WANT)
     nonce = now * 1000 + sum(1 for x in session.book.offers(include_filled=True) if x.maker == session.maker)
     lot = things[0] if len(things) == 1 else Parts(tuple(things))
     if len(things) > 1:
