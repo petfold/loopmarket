@@ -640,6 +640,7 @@ def test_place_says_once_that_it_adopted_the_prelude(env):
     """`place` adopts ontodag's prelude into a personal store that lacks it
     (`Ontology.declare_place`) and says so once, before the place is
     written: a place that cannot be filed still leaves the note."""
+    write_od(env / "cat.od", {"apple": []})      # a catalogue without the prelude: `dimension` is no word of it
     run = Runner()
     code, _, err = run("place", "dimension", "41.90,12.50±5km")     # a cycle under its own rectangle
     note = "adopted ontodag's prelude into the personal store"
@@ -649,6 +650,63 @@ def test_place_says_once_that_it_adopted_the_prelude(env):
     run2 = Runner()
     code, _, err = run2("place", "shop", "41.91,12.51±400m")
     assert code == 0 and note not in err                              # the saved store has it
+
+
+def test_place_refuses_a_word_the_catalogue_holds(env):
+    """Question 58 (Peter, 2026-12-03, option 1). On an offer line a word
+    of the catalogue is the catalogue's, so a place filed under one was the
+    category in every offer that named it: no rectangle, no handoff
+    address, and two makers a country apart matched. `place` refuses the
+    name, writes nothing and says what to type."""
+    run = Runner()
+    code, out, err = run("place", "bicycle", "41.90,12.50+-5km", "Via", "Cavour", "12")
+    assert code == 1 and out == ""
+    assert "`bicycle` is a word of the catalogue, and on an offer line it means that" in err
+    assert "`loop place my_bicycle 41.90,12.50+-5km Via Cavour 12`" in err
+    assert "bicycle" not in Runner().session.personal_session.dag.nodes
+    code, out, err = run("place", "apple", "41.90,12.50+-5km")
+    assert code == 1 and "`apple` is a word of the catalogue (under fruit)" in err
+    # the name it suggests is free, and is the place
+    run.ok("place", "my_bicycle", "41.90,12.50+-5km", "Via", "Cavour", "12")
+    out = run.ok("give", "apple", "my_bicycle", "5")
+    assert f"give     apple geo({square('41.90,12.50±5km')})" in out and "handoff my_bicycle: Via Cavour 12" in out
+    # ...so it is not suggested twice: a name that is taken is not offered
+    write_od(env / "cat.od", {**CATALOGUE, "my_food": []})
+    code, out, err = Runner()("place", "food", "41.90,12.50+-5km")
+    assert code == 1 and "`food` is a word of the catalogue" in err and "my_food" not in err
+
+
+def test_place_refuses_a_category_where_the_personal_store_is_the_catalogue(env, tmp_path, monkeypatch):
+    """Where one store is both, `place` writes vocabulary: a category put
+    under a rectangle would be a place for everyone who reads that root. A
+    place filed there earlier is a word of the catalogue too, and its own
+    place still (what a second `place` of it does is question 77)."""
+    _od_with_prelude(tmp_path / "one.od", [("ride", [])])
+    monkeypatch.setenv("LOOP_CATALOGUE", str(tmp_path / "one.od"))
+    monkeypatch.setenv("ONTODAG_STORE", str(tmp_path / "one.od"))
+    run = Runner()
+    code, out, err = run("place", "ride", "41.90,12.50±5km")
+    assert code == 1 and "`ride` is a word of the catalogue" in err
+    assert not any(p.name.startswith("geo(") for p in Runner().session.catalogue.dag.nodes["ride"].parents)
+    run.ok("place", "my_home", "41.90,12.50±500m")
+    run.ok("place", "my_home", "41.90,12.50±500m")
+
+
+def test_a_place_the_catalogue_came_to_name_is_noted_on_the_line(env):
+    """Question 58's note: a place filed before the catalogue gained the
+    word. The line is the catalogue's word, as it was, and the block says
+    that it is not the place."""
+    run = Runner()
+    run.ok("place", "stall", "41.90,12.50±5km", "Via", "Cavour", "12")
+    cell = square("41.90,12.50±5km")
+    assert f"give     apple geo({cell})" in run.ok("give", "apple", "stall", "5")
+    write_od(env / "cat.od", {**CATALOGUE, "stall": []})          # the catalogue gains the word
+    out = Runner().ok("give", "apple", "stall", "5")
+    assert out.startswith("give     apple stall\n") and "handoff" not in out
+    assert (f"  note     stall is the catalogue's word here, not your place stall (geo({cell})): "
+            "`loop place` it under another name to say where\n") in out
+    # a word of the catalogue that is no place of mine has no note
+    assert "note" not in Runner().ok("give", "apple", "local", "5")
 
 
 def test_offers_written_under_another_catalogue_match_nothing_until_reposted(env, tmp_path, monkeypatch):

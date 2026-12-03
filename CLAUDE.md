@@ -483,9 +483,14 @@ once, a register whose records do not read fails its statement, an
 empty offer id names no offer, a reused price and a long decimal stay
 exact (U9), and an item id followed by a newline is no whole id. Open:
 
-- **Questions 58 to 62** for Peter (the review's §3): a place named
-  with a catalogue word, which side `bond` is for, `export`/`import`, a
-  batch's exit code, `?pyodide=`.
+- **Questions 59 to 62** for Peter (the review's §3): which side
+  `bond` is for, `export`/`import`, a batch's exit code, `?pyodide=`.
+- **Question 58, decided and built 2026-12-03: `place` refuses a word
+  the pinned catalogue holds** and names a free one (`my_home`): on an
+  offer line that word is the catalogue's. A place filed before the
+  catalogue gained its word is noted in the block
+  (`grammar._place_of_mine`). The user documents name no place with a
+  word of the default catalogue (`tests/test_setup.py`).
 - **Questions 63 to 85** (the review's §3b), added while the findings
   were being fixed: each is where a fix stopped short of a decision.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
@@ -554,7 +559,7 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   path on Freedom's stand-in with the writes kept in memory, so it needs
   no postage; it was run in Chromium in both bridges. The published page
   is unchanged until its next feed update.
-- **Still open in §4**: what waits on questions 58 to 85, and PKG-1
+- **Still open in §4**: what waits on questions 59 to 85, and PKG-1
   (0.18.1 is the version everywhere and was never tagged: a release is
   Peter's word).
 - **The contracts' findings are not in the repository** (it is public

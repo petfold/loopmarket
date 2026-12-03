@@ -30,7 +30,7 @@ they were more efficient, safer and produced fewer conflicts
 ```console
 $ odag -f market.od put piano-lesson music-lesson   # the catalogue is ontodag's
 $ loop set catalogue market.od
-$ loop set maker amara; loop place home 41.90,12.50+-5km; loop set terms home
+$ loop set maker amara; loop place my_home 41.90,12.50+-5km; loop set terms my_home
 $ loop give piano-lesson 100                # I give this, priced on my scale
 $ loop want produce local weekly 104        # I want this, priced on my scale
 $ loop loops && loop clearing               # hunt profitable loops; run the clearing house
@@ -79,7 +79,7 @@ install by hand.
 
 ```bash
 pip install -e ".[test]"              # (--break-system-packages or a venv)
-python3 -m pytest tests/ -v           # 593 tests (those that need the sig, chain or evm extra, or a live Bee node, are skipped without it)
+python3 -m pytest tests/ -v           # 597 tests (those that need the sig, chain or evm extra, or a live Bee node, are skipped without it)
 LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) loop --catalogue examples/triangle.od < examples/triangle.loop   # P0 as a script
 PYTHONPATH=src python3 examples/demo_triangle.py     # the same, through the API
 PYTHONPATH=src python3 examples/demo_federation.py   # P1: books, fold, forgery, follower
@@ -286,7 +286,7 @@ And two pairs more: **clearing** is the atomic commit that fixes obligations; **
 | [`adoption-and-thickness.md`](docs/plans/adoption-and-thickness.md) | Where the first loops come from: launch verticals, the broker surface, bridge liquidity, thickness engineering. |
 | [`THREATS.md`](docs/plans/THREATS.md) | The threat register, T1–T21 (the fixed T1–T9 by expected damage to a young system, then dated additions — T19, biometric linkage at the door; T20, a resolver's stake thinner than it reads; T21, a clearing book's own date); mirrored in factbond. |
 | [`review-2026-10.md`](docs/plans/review-2026-10.md) | A pointer: the joint review of 2026-10 is in ontodag (`docs/plans/REVIEW_2026-10.md`); its items for loopmarket are decided and built (0.15.0). |
-| [`REVIEW_2026-11.md`](docs/plans/REVIEW_2026-11.md) | The review of 2026-11-13: what a stranger's announced book could do to every reader's fold, and the findings by area, each with its test or the question it waits on (§4). Questions 54 to 57 are decided; 58 to 85 are open, for Peter. |
+| [`REVIEW_2026-11.md`](docs/plans/REVIEW_2026-11.md) | The review of 2026-11-13: what a stranger's announced book could do to every reader's fold, and the findings by area, each with its test or the question it waits on (§4). Questions 54 to 58 are decided; 59 to 85 are open, for Peter. |
 | [`JOURNAL.md`](docs/plans/JOURNAL.md) | The diary: what each session did, deployed and measured, with CLAUDE.md's own diary up to 2026-10-09 moved there unchanged. |
 | [swarm-da](https://github.com/petfold/swarm-da) (separate repo) | Memo, 2026-09-09: what building this book on Swarm taught about Swarm as a data-availability layer — the archival-DA opportunity, Bee's push-sync receipts as the half-built publication primitive, and what loopmarket sheds the day they are exposed and anchored. |
 

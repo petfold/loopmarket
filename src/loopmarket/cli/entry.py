@@ -17,7 +17,7 @@ from ..ontology import Ontology
 from ..registry import PartialLoopError
 from ..schema import GIVE, WANT, Offer, Parts, Thing, TimeWindow, give, q, want
 from .drafts import _VERBS, _find_draft, _part_from_record, _price, _read_drafts, _write_drafts
-from .grammar import (_PRICE_RE, Composed, Parsed, Part, _resolve_part, parse_offer_tokens,
+from .grammar import (_PRICE_RE, Composed, Parsed, Part, _resolve_part, _term_of, parse_offer_tokens,
                       parse_want_line, part_line)
 from .guarantees import _check_asset_categories, _guarantees, unapplied
 from .options import _option_demand, _option_offer, _option_plan
@@ -510,9 +510,26 @@ def cmd_place(args, session, out):
     private and offers say its rectangle. The optional ADDRESS is
     settlement text on the node (P1-spacetime-terms.md §4): never
     vocabulary, never in a record — shown in the approval block of an
-    offer naming the place and sealed to the cleared counterparty."""
+    offer naming the place and sealed to the cleared counterparty.
+
+    A word the pinned catalogue holds is refused (question 58): on an
+    offer line it is the catalogue's, so a place of that name would be the
+    category in every offer that named it. Where the personal store is the
+    catalogue, a place filed there earlier is its own place still."""
     where = coords(args.coords)
     personal = session.personal_session
+    catalogue = session.catalogue_session.dag
+    if args.name in catalogue.nodes \
+            and not (session.catalogue_session is personal and _term_of(catalogue, args.name)):
+        above = sorted(p.name for p in catalogue.nodes[args.name].parents if p.name != catalogue.root.name)
+        free = f"my_{args.name}"
+        typed = " ".join([free, args.coords, *args.address])
+        raise ValueError(
+            f"`{args.name}` is a word of the catalogue"
+            + (f" (under {', '.join(above)})" if above else "")
+            + ", and on an offer line it means that, not a place of yours — "
+            "file the place under a name of its own"
+            + (f": `loop place {typed}`" if free not in session.view().nodes else ""))
 
     def adopted():
         print("loop: adopted ontodag's prelude into the personal store "

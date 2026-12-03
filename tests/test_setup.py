@@ -62,6 +62,33 @@ def test_without_a_node_the_defaults_make_a_demo_ready_for_offers(fresh, monkeyp
     assert "give     piano-lesson" in run.ok("give", "piano-lesson", "100")
 
 
+def test_the_documents_name_no_place_with_a_word_of_the_default_catalogue(fresh, monkeypatch):
+    """Question 58 (Peter, 2026-12-03): `place` refuses a word the
+    catalogue holds, and the default catalogue holds most everyday words
+    for a place (`home`, `shop`, `farm`, `venue`). So what the review's
+    newcomer typed from the README is refused with the name to type, and
+    every `loop place NAME` the README, the guide and the reference show
+    is one a person can type after `loop setup`."""
+    from pathlib import Path
+
+    monkeypatch.setattr(setup, "node_status", lambda api: None)
+    setup.run_setup(io.StringIO(), defaults=True)
+    run = Runner()
+    code, out, err = run("place", "home", "41.90,12.50+-5km")
+    assert code == 1 and "`home` is a word of the catalogue (under structure)" in err
+    assert "`loop place my_home 41.90,12.50+-5km`" in err
+    words = run.session.catalogue.dag.nodes
+    root, taken, shown = Path(__file__).resolve().parent.parent, [], 0
+    for doc in ("README.md", "docs/USER-GUIDE.md", "docs/REFERENCE.md"):
+        for number, line in enumerate((root / doc).read_text(encoding="utf-8").splitlines(), 1):
+            for name in re.findall(r"\bplace ([a-z][\w-]*) -?\d", line):
+                shown += 1
+                if name in words:
+                    taken.append(f"{doc}:{number}: place {name}")
+    assert not taken, "\n".join(taken)
+    assert shown >= 8                           # the lines were found at all
+
+
 def test_a_triangle_clears_in_the_default_catalogues_own_words(fresh, monkeypatch):
     """Every other test types its offers under a catalogue of a dozen
     words made for it. What a person has after `loop setup` is the default

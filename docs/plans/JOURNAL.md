@@ -856,3 +856,12 @@ it prints (the rows of `mine` and the legs of a loop are in the order of
 the new ids). Kept: the golden corpus and its generator, and the
 journal's two lines of 2026-10-11 on the offer that was published.
 CLAUDE.md's conventions say so.
+
+Question 58, decided: option 1 with the note. Before it was put, the
+example was run again under the default catalogue, and twenty everyday
+names for a place were looked up in it: seventeen are categories. Built
+as REVIEW_2026-11 §3 records; `test_place_says_once_that_it_adopted_the_prelude`
+now runs under a catalogue without the prelude, because `dimension`,
+the name it files to fail, is a word of any catalogue that has it. The
+page's `MakerBook` stands in for a session and keeps no personal layer,
+so the note asks for one and finds none there. 597 tests.

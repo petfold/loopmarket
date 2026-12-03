@@ -1293,15 +1293,16 @@ window — `give vegetable-box shop 5`, `want vegetable-box door 6`. Omit
 them on a want and it does not care; omit them on a give and it says
 nothing about where or when. A route's ends keep their heads,
 `from(...)`/`to(...)`. The `terms` setting adds default terms to every
-line that does not already state that coordinate (`set terms home`).
+line that does not already state that coordinate (`set terms my_home`).
 
 **Terms** pass into the description, elaborated by *kind*, never by head
 (the CLI names no head). A *catalogue* name stands as spelled (`shop`,
 `rome`, `my_home_4th`, `autumn`): ontodag orders it. A *private*
 name — one only the personal store holds, which the pinned root cannot
-carry — publishes as the dimension term it hangs under (`home` →
+carry — publishes as the dimension term it hangs under (`my_home` →
 `geo(41.855033..41.944967,12.439544..12.560456)`) and is printed as a
-note; a private name with no such term is refused, never read as a
+note; a place filed under a word the catalogue has since gained is the
+catalogue's word on the line, and a note says so; a private name with no such term is refused, never read as a
 literal. A bare coordinate literal (`41.90,12.50+-5km`, `41.90,12.50`, or
 bounds; §2) becomes the rectangle ontodag reads it as, in its canonical
 bounds, under the rectangle head the catalogue marks as a handover
@@ -1349,7 +1350,7 @@ is required).
 | | `exercise OPTION... PRICE` | as the options' holder, want their offers (the quantities held) at PRICE while the windows are open; anyone else is refused; several options: one composed want of their offers, all or nothing, open until the first window closes (2026-09-29) |
 | | `holds` | every hold in the fold: offer, option, holder, until, what is left, active (named `options` until 2026-09-29) |
 | | `mine` | my offers, all states, each state read from the fold (a fill is in the clearing's book or on the chain, not in mine) |
-| | `place NAME LAT,LON+-SIZE [ADDRESS...]` | a place node under the rectangle a coordinate literal spells (§2; the square SIZE either way, or a position, or bounds), written to odag's active store (adopts the prelude there if absent); the address is settlement text on the node, shown in the block of an offer naming the place and sealed to the cleared counterparty |
+| | `place NAME LAT,LON+-SIZE [ADDRESS...]` | a place node under the rectangle a coordinate literal spells (§2; the square SIZE either way, or a position, or bounds), written to odag's active store (adopts the prelude there if absent); the address is settlement text on the node, shown in the block of an offer naming the place and sealed to the cleared counterparty. A NAME the pinned catalogue holds is refused, with a free name to type: on an offer line that word is the catalogue's |
 | | `handoff ID TEXT...` | what my offer's cleared counterparty may read (replaces the place text for this offer); kept in `$LOOP_HOME/handoffs`, sealed by `watch` once filled. A handoff already sealed is not replaced: stderr names whom it is sealed to and for which loop, the text is kept for loops still to come, and the exit code is 1 where the offer is filled and none can come |
 | | `watch [--once]` | poll the fold every `interval`: report my fills, seal pending handoffs to the counterparty's key (from the signature on their offer; under a chain only once a finalized beat recorded the loop, question 25), open incoming ones with `bee_signer`, and the notices, cures and case records sealed to me (a notice only from the leg's wanter and a cure only from its giver, anyone else's never read; a claim only from the escrow reservation's wanter, an answer from its deposit's giver, a ruling from its resolver, anyone else's set aside on stderr, and without an escrow none reported, stderr saying how many wait; a record that does not open with my key, or does not read as its kind, reported as unreadable); `--once` is one pass, exit 1 when nothing new |
 | | `handoffs` | every handoff sealed to me, opened (exit 1: none) |
@@ -1433,7 +1434,7 @@ loop config (owner-readable, 0600); secrets print masked.
 | `catalogue` | `LOOP_CATALOGUE` | odag's active store | the store offers pin (any odag spec: `.od` file, `rs:PATH`, `swarm:NAME`) |
 | `peers` | `LOOP_PEERS` | none | read-only books folded into every answer: `rs:PATH`, `swarm:TOPIC@OWNER`; comma-separated; an `rs:PATH` that is no directory is an error (a book that is only read is never created). A trusted OR-set union today (U8 admission needs owners: the `fold` command) |
 | `maker` | `LOOP_MAKER` | none | my identity; unset with `bee_signer` set and `[sig]` installed ⇒ the key's address, and offers get detached signatures |
-| `terms` | `LOOP_TERMS` | none | terms added to every offer whose line does not already state that coordinate, e.g. `home now..+90d`; unset ⇒ anywhere, any time |
+| `terms` | `LOOP_TERMS` | none | terms added to every offer whose line does not already state that coordinate, e.g. `my_home now..+90d`; unset ⇒ anywhere, any time |
 | `valid` | `LOOP_VALID` | `30d` | how long offers stand (`A..` until withdrawn) |
 | `interval` | `LOOP_INTERVAL` | `30s` | how often `watch` polls |
 | `now` | `LOOP_NOW` | wall clock | the clock: unix seconds or an ISO-8601 literal |

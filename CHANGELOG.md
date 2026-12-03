@@ -23,6 +23,19 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Changed
 
+- **`loop place` refuses a word the catalogue holds** (the 2026-11
+  review's R5a F1; question 58, decided by Peter 2026-12-03). On an offer
+  line a catalogue word is the catalogue's, so a place filed as `home`
+  under the default catalogue, where `home` is a category, made offers
+  with no rectangle and no handoff address, and two makers 760 km apart
+  matched. `place` now refuses the name, writes nothing and prints the
+  line to type (`loop place my_home ...`). A place filed before the
+  catalogue gained its word still reads as the catalogue's word, and the
+  approval block has a note saying so. The README, the guide and the
+  reference name their places `my_home`, `bruno_farm`, `chen_shop` and
+  the like: most everyday names (`home`, `shop`, `farm`, `venue`) are
+  categories of the default catalogue.
+
 - **The examples are in Rome throughout.** The point every example,
   test, docstring and refusal used (`46.05,14.50`) and the places around
   it are now `41.90,12.50` and its neighbours, and the handoff address a

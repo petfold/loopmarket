@@ -170,8 +170,9 @@ loop — the loopmarket command line (docs/plans/cli.md)
                              several: one composed want, all or nothing
   loop holds                 every hold in the fold, its holder and what is left of it
   loop mine                  my offers, all states
-  loop place NAME LAT,LON+-SIZE [ADDRESS...]  a place node under that square; the
-                             address is settlement text, sealed to the cleared counterparty
+  loop place NAME LAT,LON+-SIZE [ADDRESS...]  a place node under that square, by a
+                             name of your own (no word of the catalogue); the address
+                             is settlement text, sealed to the cleared counterparty
   loop handoff ID TEXT...    what my offer's cleared counterparty may read
   loop watch [--once]        poll the fold: my fills, seal handoffs, open incoming
   loop handoffs              what counterparties sealed to me (opened with bee_signer)

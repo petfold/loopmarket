@@ -307,6 +307,17 @@ def _term_of(view: OntoDAG, name: str) -> str | None:
     return best.name if best is not None else None
 
 
+def _place_of_mine(session: "Session", name: str) -> str | None:
+    """The term a place of that name hangs under in the personal store,
+    where that store is not the catalogue: what a catalogue word is not,
+    on a line of someone who filed a place under it before the catalogue
+    had the word. `place` refuses the name since question 58."""
+    personal = getattr(session, "personal_session", None)       # the page's session keeps no personal layer
+    if personal is None or personal is session.catalogue_session or name not in personal.dag.nodes:
+        return None
+    return _term_of(personal.dag, name)
+
+
 def _handover_base(ontology: Ontology, kind: str, spelling: str) -> str:
     """The base head of `kind` the catalogue marks as a handover
     coordinate — where a bare coordinate literal or time spelling goes
@@ -379,6 +390,10 @@ def _elaborate_terms(session: "Session", concepts, ontology: Ontology):
                 address = dag.nodes[c].metadata.get("address")
                 if address:
                     addresses.append(f"{c}: {address}")
+                mine = _place_of_mine(session, c)
+                if mine:                # filed before the catalogue had the word (question 58)
+                    notes.append(f"{c} is the catalogue's word here, not your place {c} "
+                                 f"({mine}): `loop place` it under another name to say where")
                 out.append(c)
                 continue
             view = session.view()

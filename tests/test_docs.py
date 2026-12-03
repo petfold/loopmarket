@@ -60,13 +60,16 @@ def test_the_guides_first_offer_is_the_one_the_software_makes(env, monkeypatch):
     guide = (root / "docs" / "USER-GUIDE.md").read_text()
     monkeypatch.setenv("LOOP_NOW", "2026-10-01T06:00:00Z")
     session, out = cli.Session(), io.StringIO()
-    for line in (["place", "home", "41.90,12.50+-5km"], ["set", "terms", "home"], ["give", "piano-lesson", "100"]):
+    for line in (["place", "my_home", "41.90,12.50+-5km"], ["set", "terms", "my_home"],
+                 ["give", "piano-lesson", "100"]):
         assert cli.dispatch(line, session, out, io.StringIO()) == 0
     block = out.getvalue().splitlines()
     assert block[0] == "give     geo(41.855033..41.944967,12.439544..12.560456) piano-lesson"
     for start in ("  pins ", "  nonce ", "  offer_id "):
         printed = next(line for line in block if line.startswith(start))
         assert printed in guide, f"the guide does not print {printed!r}"
+    notes = [line for line in block if line.startswith("  note ")]
+    assert len(notes) == 2 and all(note in guide for note in notes), notes
 
 
 def test_every_plan_is_in_the_readmes_index():
