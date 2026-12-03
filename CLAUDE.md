@@ -539,6 +539,11 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     cost that does not grow with the register's history (the register
     keeps an index of its past roots). With the next contract change the
     pin carries the register key's signed feed update.
+  - *68*: `requires.escrows` is the list of escrow addresses the maker
+    accepts, compared with the deposit's `escrow`; a kind's word in an
+    old record names no escrow and is met by nothing. Its own piece: a
+    holding counts only for a bond that names the escrow that was read.
+    With the next contract change the verifier compares the address.
 - **Question 54, decided 2026-11-27: left as it is.** Without `beat` a
   loop's date is its clearing book's word (THREATS T21); with `beat`
   only a finalized beat fills an offer, so a backdated book fills

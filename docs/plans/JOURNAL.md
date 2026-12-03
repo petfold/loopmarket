@@ -967,3 +967,10 @@ signed feed update with the next contract change. The reviewer's script
 gave the same answers on today's code. The review's bound on the walk
 back holds at clearing time only, which the record of the decision
 says.
+
+Question 68, decided: `requires.escrows` becomes the escrow addresses a
+maker accepts, the contract's comparison with its next change. Run
+before it was put, twelve cases of want and bond: the want's word made
+no difference in any. The run found a second thing, decided with it: a
+reader counts its own escrow's holding for a bond that names another
+address, and the clearing reserves nothing for such a bond.
