@@ -214,8 +214,16 @@ def cleared(env, tmp_path, monkeypatch):
         address, card = sign_contact_card(keys[name][0])
         book.publish_contact_card(address, card)
     book.commit()
-    return SimpleNamespace(run=run, as_=as_, book=book, loop=book.loop_of(ride), ride=ride, ride_want=ride_want,
-                           key={n: k for n, (k, _) in keys.items()}, who={n: a for n, (_, a) in keys.items()})
+
+    class Cleared(SimpleNamespace):
+        @property
+        def book(self):
+            """The session's book as it is now: a command that fails has
+            the session read its book again from the store."""
+            return self.run.session.book
+
+    return Cleared(run=run, as_=as_, loop=book.loop_of(ride), ride=ride, ride_want=ride_want,
+                   key={n: k for n, (k, _) in keys.items()}, who={n: a for n, (_, a) in keys.items()})
 
 
 def test_a_handoff_sealed_to_another_key_is_never_opened(cleared):

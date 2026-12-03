@@ -505,6 +505,7 @@ def _dispatch(argv, session) -> int:
     # command that failed left the file it was to replace empty.
     out = io.StringIO() if outpath else _out()
     session._registers = None           # each command reads the registers' heads afresh
+    code = 1
     try:
         code = args.func(args, session, out) or 0
         if outpath:
@@ -514,6 +515,13 @@ def _dispatch(argv, session) -> int:
     except _expected() as exc:              # anything else is a defect: its traceback is the report
         print(f"loop: {_said(exc)}", file=_err())
         return 1
+    finally:
+        if code:
+            # The book is read again from its store: kept open, what a
+            # command staged before it failed was published by the next
+            # command's commit. Only the book: the catalogue and the
+            # personal layer are written whole or not at all.
+            session._book = None
 
 
 def _expected() -> tuple:

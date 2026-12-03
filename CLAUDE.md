@@ -522,7 +522,7 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   is unchanged until its next feed update.
 - **Still open in §4**: what waits on questions 58 to 76, the documents
   (§4.5), and of the command line's low findings R5a F14 to F17 and
-  F19, R5b-20 to R5b-23 and `install.sh` (R5b-25); R5a F9, R5b-12 and
+  F19, R5b-21 to R5b-23 and `install.sh` (R5b-25); R5a F9, R5b-12 and
   D1 F04 wait for Peter in the table itself.
 - **The contracts' findings are not in the repository** (it is public
   and they are deployed). They are on Peter's laptop,

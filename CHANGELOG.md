@@ -164,6 +164,11 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   and with no FILE it is refused in a batch, where it swallowed the
   commands after it. `-o FILE` is written once the command has
   succeeded; opened first, a failed command left the file empty.
+- **What a failed command staged is not published by the next one** (the
+  2026-11 review's R5b-20). A batch or the prompt keeps one book open
+  for all its lines, and a record a command had staged before it failed
+  went out with the next command's commit. After a command that did not
+  succeed the book is read again from its store.
 - **`loop deposit` no longer sends the coin for a bond in another asset**
   (the 2026-11 review's R5b-4). `deposit` funds a give's bond in the
   chain's native coin, and it sent the bond's quantity as that coin

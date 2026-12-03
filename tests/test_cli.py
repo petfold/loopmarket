@@ -2776,6 +2776,29 @@ def test_an_import_reads_every_line_before_it_publishes_one(env, tmp_path, monke
     assert sorted(things()) == ["apple", "piano-lesson"]             # the give after it was a command
 
 
+def test_what_a_failed_command_staged_is_not_published_by_the_next(env, monkeypatch):
+    """One session keeps one book open for every line of a batch or of the
+    prompt. A command that staged a record and then failed left it there,
+    and the next command's commit published it (the review's R5b-20). Here
+    the store is down when `give apple` commits: the `give` after it
+    publishes itself only."""
+    from loopmarket.registry import OfferRegistry
+    run = Runner()
+    real, failed = OfferRegistry.commit, []
+
+    def down_once(self, *args, **kwargs):
+        if not failed:
+            failed.append(self)
+            raise OSError("the node is down")
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(OfferRegistry, "commit", down_once)
+    code, _out, err = run("give", "apple", "5")
+    assert code == 1 and "the node is down" in err, err
+    run.ok("give", "piano-lesson", "30")
+    assert [r.split("\t")[4] for r in Runner().ok("offers", "--raw").splitlines()] == ["piano-lesson"]
+
+
 def test_a_setup_that_stops_at_the_first_start_does_not_end_loop(env, monkeypatch, capsys):
     """The first `loop` at a terminal runs the setup. Ctrl-D at a question,
     or a node whose balance could not be read, ended `loop` in a traceback

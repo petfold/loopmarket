@@ -749,5 +749,12 @@ pushed on the suite without `evm`). The count is 560 now, CLAUDE.md
 carries the rule under "Running tests", and the lesson is to look at
 `gh run list` after a push, which that night nobody did.
 
-The laptop did not shut down on 2026-11-27: the session manager's call
-timed out.
+The laptop did shut down that night, 80 seconds after the last push
+(the boot ends at 03:08 local time): GNOME's session manager answers its
+`Shutdown` call only when the 60-second dialog is over, so the caller
+sees a timeout and the machine powers off all the same.
+
+R5b-20 is fixed the same day: after a command that did not succeed the
+session reads its book again from the store, and the fixture of
+`tests/test_hostile_records.py` hands out the session's book as it is
+now instead of the object it had when the loop cleared.
