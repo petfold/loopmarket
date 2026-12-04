@@ -190,7 +190,15 @@ $ odag -f market.od put local
 $ odag -f market.od put weekly
 $ odag -f market.od put vegetable-box produce local weekly
 $ loop set catalogue market.od
+$ loop set registry none                    # a closed demo: no announced book is folded in
 ```
+
+The last line keeps the tutorial to your own book. Left at its default,
+`loop` reads the registry of announced books (§8) and folds them into
+every answer, so `offers`, `matches` and `loops` would list other
+people's offers among the tutorial's, and under a clearing contract
+(§11.1) the tutorial's `clearing` would fill nothing. `loop set registry
+''` returns to the default when you are done.
 
 The two `handover` lines tell matching that a bare place or time in an
 offer says where or when the thing changes hands, and that those match
@@ -1221,9 +1229,10 @@ and readers **fold** the books they know about. At the command line that
 is the `registry` setting, the announcement channel on Gnosis, which `loop`
 reads by default — right after installation, with nothing to set
 (`chain:https://rpc.gnosischain.com@0xD4379E494a488411D964BebDb210C0bf628d97af`;
-`loop set registry none` keeps a session to its own book, and if the
-registry cannot be read, without the `chain` extra or offline, `loop` says
-so once and answers from your book) — and every session folds the books
+`loop set registry none` keeps a session to its own book, as the
+tutorial did in §2, and `loop set registry ''` returns to the default; if
+the registry cannot be read, without the `chain` extra or offline, `loop`
+says so once and answers from your book) — and every session folds the books
 announced there (`loop announce` says
 "my book is here", `loop retract` takes that back, `loop announced` lists them, `loop fold` prints the
 root), each read as its owner's under the fold rules below. `peers`
@@ -1671,7 +1680,10 @@ in a loop's record are only what its clearing book says. With
 `mine`, `matches` and `loops` count an offer filled only once a finalized
 beat recorded it (review item 9), and until then a loop some clearing
 book holds over it is a proposal — the contract settles a race, cancelling
-the beat that would overfill. Since
+the beat that would overfill. So `loop clearing`, which clears into your
+own book and posts nothing, fills nothing there: it prints `cleared …`
+and then says that nothing is filled until a finalized beat records it.
+`loop propose` is the command that clears and posts the beat. Since
 2026-09-29 it is the authority on holds and item claims too (§7.3, §7.4),
 and it checks a leg's statements against the register roots the beat pins
 (§7.5); the leg verification is two contracts deployed beside

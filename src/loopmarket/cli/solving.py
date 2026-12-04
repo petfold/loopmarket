@@ -16,7 +16,7 @@ from ..solver import SolverAgent, baseline_proposals
 from . import clients
 from .clients import _chain_fills, _clearing_reads, _escrow_free, _escrow_held, _gate_reads, _reads, _sealed_client
 from .render import _leg_line, _print_loop
-from .settings import _err, _home_dir, _peer_specs, _read_json, _registry, _write_json
+from .settings import _err, _home_dir, _on_chain, _peer_specs, _read_json, _registry, _write_json
 from .spellings import _calendar_span
 
 
@@ -251,7 +251,9 @@ def cmd_clearing(args, session, out):
     every terminal, and publishing is not clearing (Peter, 2026-09-12);
     `clear` is still accepted, silently. With peers, my book first absorbs
     the fold — a clearing book legitimately contains what it cleared on
-    (P1 §1)."""
+    (P1 §1). Under a clearing contract the chain is the fill authority,
+    so what this clears fills nothing until a beat records it: it says so
+    and names `propose`."""
     now = session.now
     if _peer_specs():
         session.book.absorb(session.fold())
@@ -291,4 +293,11 @@ def cmd_clearing(args, session, out):
             print(f"rejected {r.loop_id[:16]}…: {r.reason}", file=_err())
     if cleared:
         print(f"book root {book.store.root}", file=out)
+        if _on_chain("beat"):
+            # the fills just written hide no offer from a reader of the fold,
+            # who asks the chain; said, where `cleared …` and exit 0 read as
+            # done and every offer stayed open (question 65)
+            print("loop: a clearing contract is set (`beat`), and under it only a finalized beat fills an "
+                  "offer: what cleared here is in my book alone, and nothing is filled until a finalized "
+                  "beat records it (`loop propose` clears and posts the beat)", file=_err())
     return 0 if cleared else 1

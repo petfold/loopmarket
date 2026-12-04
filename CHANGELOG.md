@@ -23,6 +23,17 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Changed
 
+- **`clearing` under a clearing contract says that nothing is filled
+  until a beat records it** (question 65, decided by Peter 2026-12-04).
+  With `beat` set every read of the fold asks the chain what is filled,
+  so the fills `clearing` writes into my book hide no offer: it printed
+  `cleared …` and exited 0, and every offer stayed open with not a
+  word. A note on stderr now says so and names `propose`, the command
+  that clears and posts the beat. The guide's typed tutorial is a closed
+  demo: it starts with `loop set registry none`, as
+  `examples/triangle.loop` does, so nothing others announced is folded
+  into its answers. The default for `beat` itself, decided with these,
+  is not built: it waits for the contracts' decisions.
 - **A pinned register root must be the register's own** (the 2026-11
   review's R2-02; question 67, decided by Peter 2026-12-04). A proposal
   pins each register at a root, and the clearing opened that root

@@ -525,12 +525,15 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   review, with what is to be built.
 - **Decided as it stands (nothing to build):** *66*, a loop holds at
   most one option per underlying, and two holders clear in two loops.
-- **Decided, not built yet:**
-  - *65*: `beat` defaults to the BeatClearing in use wherever the
-    default registry is in force, built after the contracts' decisions.
-    With it: the guide's typed tutorial starts with `set registry none`,
-    and `clearing` under a chain says nothing is filled until a beat
-    records it.
+- **Decided, not built yet:** *65*'s default: `beat` defaults to the
+  BeatClearing in use wherever the default registry is in force, built
+  after the contracts' decisions (it makes the contract the authority
+  for every installation; the address then moves with each redeploy,
+  which is a release). Built of it 2026-12-04, since neither waits on a
+  contract: the guide's typed tutorial is a closed demo that starts with
+  `set registry none`, and `clearing` under a chain says that nothing is
+  filled until a finalized beat records it and names `propose`
+  (`cli.solving.cmd_clearing`).
 - **Question 67, decided and built 2026-12-04: a pinned register root
   must be the register's own.** The gate's step 4 asks the register's
   newest root, as `register_latest` reads it, whether the pinned root is

@@ -1964,6 +1964,44 @@ def test_a_second_commit_in_a_beat_leaves_the_first_ones_salt(env, monkeypatch):
     assert "revealed beat 0: 1 loop(s)" in run.ok("reveal")
 
 
+def test_clearing_under_a_clearing_contract_says_nothing_is_filled_until_a_beat_records_it(env, monkeypatch):
+    """Question 65 (Peter, 2026-12-04). With `beat` set every read of the
+    fold asks the chain what is filled, so the fills `clearing` writes
+    into my book hide no offer: it printed `cleared …` and exited 0, the
+    six offers stayed open and `watch` had nothing to report, with not a
+    word. It says so now, and names `propose`."""
+    from fractions import Fraction
+    monkeypatch.setenv("LOOP_CATALOGUE", TRIANGLE_OD)
+    monkeypatch.delenv("LOOP_MAKER")
+    monkeypatch.delenv("LOOP_NOW")
+    with open(TRIANGLE_LOOP, encoding="utf-8") as fh:
+        script = fh.read()
+    run = Runner()
+    code, out, err = run.batch(script)                                  # no contract: the book's fills stand
+    assert code == 0 and "cleared " in out and "beat" not in err
+    assert run("offers", "--raw")[1] == ""
+
+    class Chain:                                                        # a contract that has recorded none of them
+        def filled(self, offer_id):
+            return Fraction(0)
+
+        def beats(self):
+            return []
+
+        def pending_fills(self, beat):
+            return []
+    for var, home in (("LOOP_HOME", "loop2"), ("ONTODAG_HOME", "odag2")):
+        monkeypatch.setenv(var, str(env / home))
+    monkeypatch.setenv("LOOP_BOOK", f"rs:{env / 'book2'}")
+    monkeypatch.setenv("LOOP_BEAT", "chain:test@0x" + "be" * 20)
+    monkeypatch.setattr(cli.clients, "_beat_client", lambda session: Chain())
+    run = Runner()
+    code, out, err = run.batch(script)
+    assert code == 0 and "cleared " in out
+    assert "nothing is filled until a finalized beat records it" in err and "`loop propose`" in err
+    assert len(run.ok("offers", "--raw").splitlines()) == 6             # which is why: every offer is still open
+
+
 def test_clearing_says_what_it_clears_over_and_propose_asks_for_its_contract_first(env, tmp_path, monkeypatch):
     """The 2026-11 review's R5b-15. With the announced books of a registry
     and no peers, `loops` finds a loop over the fold and `clearing`, which

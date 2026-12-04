@@ -1069,3 +1069,12 @@ and must not judge it, or a forged pin would hide its own evidence from
 the challenger; its gate is `tied=False` and `challenge_beat` judges
 with the reader `loop challenge` passes. The chain tests that use
 registers ran in the evm venv: 66 passed.
+
+Question 65, the two pieces that wait on no contract. The decision puts
+the default for `beat` after the contracts' decisions, and gives the
+reason: it makes the contract the authority for every installation. The
+note in `clearing` and the tutorial's `set registry none` are in the
+same list and that reason does not reach them, so they are built and
+the default is not. The test is the run the question was put with: the
+triangle, a contract that has recorded none of its offers, `cleared …`
+and six offers still open; it failed on the missing note.
