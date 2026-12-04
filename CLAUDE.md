@@ -279,7 +279,8 @@ LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopm
 - `items.py`: item identity (`item(h)`) and the per-item rule.
 - `gate.py`: `CounterpartyGate`, the seven checks on a required
   credential; `faults` lists every failing one. `register.py`: registers
-  (status, revoked, suspended, accredit), chained roots, extension proofs.
+  (status, revoked, suspended, accredit), chained roots with an index of
+  the past ones (`holds_root`), extension proofs.
   `arbitrators.py`: arbitrators accepted by property; `resolver_of`.
   `witness.py`: door witness types (possession by default, a photo only
   when asked for). `reputation.py`: a personal view of arbitrators from the
@@ -530,11 +531,19 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
     With it: the guide's typed tutorial starts with `set registry none`,
     and `clearing` under a chain says nothing is filled until a beat
     records it.
-  - *67*: a pinned register root must be on the register's own chain,
-    read from its tip by the clearing and by the fold's re-check, at a
-    cost that does not grow with the register's history (the register
-    keeps an index of its past roots). With the next contract change the
-    pin carries the register key's signed feed update.
+- **Question 67, decided and built 2026-12-04: a pinned register root
+  must be the register's own.** The gate's step 4 asks the register's
+  newest root, as `register_latest` reads it, whether the pinned root is
+  that root or one it superseded (`Register.holds_root`,
+  `gate._tie_faults`): in the clearing, the fold's re-check and the
+  solver's pass, whatever the gate's clock. `Register.commit` files each
+  superseded root under `past/<root>`, so it is one read; a register
+  begun before the index is walked by its links from `chain.walk`. No
+  reader of the newest root: every leg resting on a register is refused
+  (U7), so a test's gate, clearing or solver is given one. Only a gate
+  that rebuilds a beat's evidence is `tied=False`. Not built: the pin
+  carrying the register key's signed feed update, with the next
+  contract change; until then the contract convicts no forged pin.
 - **Question 63, decided 2026-12-03 and built 2026-12-04: a description
   is at most 512 characters** (`schema.MAX_DESCRIPTION`): the concepts
   of one thing in total, and by the same rule an acceptance's

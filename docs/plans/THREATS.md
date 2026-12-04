@@ -1,4 +1,4 @@
-# loopmarket — threat register (T1–T21)
+# loopmarket — threat register (T1–T22)
 
 Status: design, 2026-08-07; dated edit 2026-08-21 (T10–T13 imported from
 the factbond mirror per the content-sync rule; T14 added at owner
@@ -483,6 +483,26 @@ requirer's, so a captured or silent root is routed around by naming
 another; "two inconsistent roots signed by one register" is a specific,
 refutable fact against the register's bond. The residual is the price of
 hard-fail, accepted and named: a requirer who sets hours bears hours.
+
+**A pin on a root the register never published (question 67 of the
+2026-11 review, built 2026-12-04).** A proposal pins a register at a
+root, and a root is opened wherever its blobs are, so a store anyone
+wrote could be pinned under a register's name (R2-02). Off chain the
+pinned root must be the register's own: its newest root as the checker
+reads it, or one that root lists as superseded (`Register.holds_root`; a
+register files each root it supersedes, so the check is one read). The
+clearing and every reader's fold refuse anything else, and a register
+whose newest root the checker does not read (U7). Two residuals. The
+contract cannot read a Swarm feed, so a beat whose proposal pins a
+forged root is not convicted on chain: `challenge` reports it, readers'
+folds reject its loop record, and the pin will carry the register key's
+signed feed update with the next contract change. And the check asks the
+register as it stands on the day of the check, so a register that
+publishes a newest root which no longer lists an older one disowns every
+loop pinned there, in every later fold where no chain decides what is
+filled: the liveness attack above in another form, by the register's own
+act, and routed around the same way (a requirer names the roots it
+trusts to keep their history).
 
 ## T16 — Puppet third parties and ruling-count washing (added 2026-09-25)
 

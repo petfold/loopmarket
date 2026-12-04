@@ -210,7 +210,7 @@ def test_a_revoked_statement_is_convicted_on_chain(chain):
     root = w.book.store.root
     proposal = LoopProposal(loop, root, pins["ontology_root"], "t", NOW, roots)
     snapshot = OfferRegistry(RecordStore.at(root, w.blobs))
-    gate = CounterpartyGate.over(snapshot, w.registers, now=NOW, span=SPANS.get)
+    gate = CounterpartyGate.over(snapshot, w.registers, now=NOW, span=SPANS.get, latest=w.newest)
     sub = submission(proposal, snapshot, gate=gate, ontology=_cat())
     dentist_leg = next(i for i, st in enumerate(sub.statements) if st)
     assert len(sub.statements[dentist_leg]) == 1 and [r[0] for r in sub.registers] == [ATTESTER.encode(),

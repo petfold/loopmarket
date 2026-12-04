@@ -100,7 +100,7 @@ def test_step_six_counts_a_holding_only_in_the_escrow_that_was_read():
     assert not refused.accepted and "not in the escrow that was read" in refused.reason
     assert w.clearing(reads=Reads(escrow_held=full, escrow_free=full, escrow="0xE")).rehearse(w.proposal()).accepted
     blind = SolverAgent(w.book, _cat(), None, solver_id="t", registers=w.registers, span=SPANS.get,
-                        reads=Reads(escrow_held=full, escrow_free=full, escrow=other))
+                        register_latest=w.newest, reads=Reads(escrow_held=full, escrow_free=full, escrow=other))
     assert blind.find_loops(now=NOW)[1] == []
 
 
@@ -111,7 +111,7 @@ def test_the_clearing_and_the_solver_read_the_escrows_free_share():
     assert not receipt.accepted and "6 " in receipt.reason
     assert w.clearing(reads=Reads(escrow_held=full, escrow_free=lambda oid: 70)).rehearse(w.proposal()).accepted
     starved = SolverAgent(w.book, _cat(), None, solver_id="t", registers=w.registers, span=SPANS.get,
-                          reads=Reads(escrow_held=full, escrow_free=lambda oid: 60))
+                          register_latest=w.newest, reads=Reads(escrow_held=full, escrow_free=lambda oid: 60))
     assert starved.find_loops(now=NOW)[1] == []
 
 

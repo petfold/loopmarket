@@ -402,7 +402,11 @@ def find_evidence(state: dict, books, *, ontology=None, register_at=None, span=N
                 registers = {rid: reg for rid, r in proposal.register_roots if r
                              for reg in (register_at(rid, r),) if reg is not None} \
                     if register_at is not None else {}
-                gate = CounterpartyGate.over(snapshot, registers, now=int(state.get("time", 0)), span=span)
+                # the submitter's choice of statements is rebuilt, not judged:
+                # whether a pinned root is its register's own is the
+                # challenger's leg check to say (`challenge_beat`)
+                gate = CounterpartyGate.over(snapshot, registers, now=int(state.get("time", 0)), span=span,
+                                             tied=False)
                 sub = submission(proposal, snapshot, potentials=potentials,
                                  records=loop_records(book, rec["loop_id"]), gate=gate, ontology=ontology)
             except Exception:                   # noqa: BLE001 — a record that is not this beat's
@@ -451,7 +455,7 @@ class Challenge:
 
 def challenge_beat(client: "BeatClient", beat: int, books, ontology, *, now: int | None = None,
                    index: int | None = None, send: bool = True, register_at=None,
-                   span=None) -> Challenge:
+                   span=None, register_latest=None) -> Challenge:
     """Verify beat `beat` as a challenger and act on it. `books` are where
     the evidence may be (the submitter's clearing book first); `ontology`
     the pinned catalogue the legs are re-derived under; `now` the moment
@@ -475,7 +479,8 @@ def challenge_beat(client: "BeatClient", beat: int, books, ontology, *, now: int
         if not offer.composed:
             left = min(left, q(offer.thing.qty) - taken_on_chain(offer, client.filled))
         available[oid] = left
-    mock = BookClearing(ev.snapshot, ontology, clock=lambda: now, register_at=register_at, span=span)
+    mock = BookClearing(ev.snapshot, ontology, clock=lambda: now, register_at=register_at, span=span,
+                        register_latest=register_latest)
     overall = mock.rehearse(proposal)
     # each leg re-derived under the gate over the registers the beat pins,
     # as clearing derived it (a credential leg meets nothing without it, U7)

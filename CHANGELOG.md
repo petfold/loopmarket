@@ -23,6 +23,28 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
 
 ### Changed
 
+- **A pinned register root must be the register's own** (the 2026-11
+  review's R2-02; question 67, decided by Peter 2026-12-04). A proposal
+  pins each register at a root, and the clearing opened that root
+  wherever its blobs were: a store anyone wrote, holding a status record
+  and a fresh heartbeat, pinned under a trust root's name, cleared a
+  loop with the real register readable beside it, and every fold
+  admitted the record. The gate's step 4 now asks the register's newest
+  root, as `register_latest` reads it, whether the pinned root is that
+  root or one it superseded (`Register.holds_root`), in the clearing, in
+  the fold's re-check and in the solver's pass. A register files each
+  root it supersedes under `past/<root>` at `commit`, so the answer is
+  one read however long its history; a register begun before that index
+  is walked back by its `prev` links (`chain.walk` says where they
+  begin). **For callers:** a gate, a `BookClearing`, an `Aggregator` or a
+  `SolverAgent` with no reader of the registers' newest roots now
+  refuses every leg that rests on a register (U7); a solver that pins
+  the newest roots passes `register_latest=registers.get`, as `loop`
+  does. `beat.challenge_beat` takes `register_latest` too.
+  `CounterpartyGate.over(..., tied=False)` is for rebuilding what a
+  submitter chose (`find_evidence`). Not checked on chain: the contract
+  reads no feed, and the pin will carry the register key's signed feed
+  update with the next contract change.
 - **`require_escrows` names the escrows I accept, by address** (the
   2026-11 review's R1-10; question 68, decided by Peter 2026-12-04).
   `requires.escrows` was documented as "the escrow kinds accepted" and

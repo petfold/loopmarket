@@ -290,6 +290,20 @@ recordstore's, since a monotone-prefix proof is useful to any store)*
   pin is refused for what a newer root **says**, not for being older — a
   register heartbeating every minute would otherwise refuse every proposal
   older than a minute, and Δ is already the requirer's tolerance for age.
+- **A pinned root is the register's own** *(built 2026-12-04, question 67
+  of the 2026-11 review)*. A pin names a register and a root, and a root
+  is opened wherever its blobs are: a store anyone wrote read as the
+  register's. `Register.commit` also files the root it supersedes under
+  `past/<root>` → {seq}, and the gate (step 4) asks the register's newest
+  root, as its reader gives it, whether the pinned root is that root or
+  one it lists (`Register.holds_root`): one read, however long the
+  history, so a fold that re-checks a loop a year later pays what the
+  clearing paid. A register begun before the index names in `chain.walk`
+  where its older roots start, and those are walked by their `prev`
+  links. No reader of the newest root, or a chain that cannot be read
+  back: the statement fails (U7). `StatementVerifier` does not check it
+  (a contract reads no feed); with the next contract change the pin
+  carries the register key's signed feed update.
 - **The refutable fact is recordstore's too.** A register's signed sequence
   of roots is its feed: `SwarmFeedPointer.update(i)`/`updates()` return the
   raw owner-signed chunks as envelopes, `verify_feed_update` checks one with

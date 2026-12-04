@@ -171,7 +171,7 @@ def test_a_statement_re_keyed_to_another_subject_has_no_status():
         "statement about a key other than the book's owner"
     assert not any(k.startswith(f"reject/{M}/cred/{M}/") for k in rejected)
     assert [s.statement_id for s, _ in folded.statements(M)] == [forged.statement_id]
-    gate = CounterpartyGate.over(folded, w.registers, now=NOW, span=SPANS.get)
+    gate = CounterpartyGate.over(folded, w.registers, now=NOW, span=SPANS.get, latest=w.newest)
     faults = gate.faults(w.patient, impostor, _cat(), window=WINDOW, taken=1, whole=10)
     assert faults == [f"dentist-licensed: 3 {w.statement.issuer}'s register has no status for the statement; "
                       f"6 the deposit {w.dentist.offer_id[:12]} is {w.dentist.maker}'s, not the statement's "

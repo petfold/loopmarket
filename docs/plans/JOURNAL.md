@@ -1052,3 +1052,20 @@ function, `cli.deposits._unreserved`, answers for `watch` and for
 `show`, with the chain's rule for which loop is a fill. What it cannot
 know is said in the line: a reservation made a moment after the beat's
 finalization reads as missing until then.
+
+Question 67, built (its first part). The register keeps an index of the
+roots it superseded, `past/<root>`, written at each commit, and
+`holds_root` is one read of it at the newest root. A register committed
+before the index has only its `prev` links: its first commit by this
+software names in `chain.walk` the root where those begin, and every
+later commit carries that on, so the walk is of the old roots alone and
+never grows. The gate asks the newest root in step 4. What it changed
+beside the finding: sixteen tests built a gate, a clearing or a solver
+with no reader of the newest roots and passed credentialed legs on the
+age bound; each is given one now, since a pin that cannot be shown to be
+the register's own is refused (the decision's "a register nobody here
+follows"). `find_evidence` rebuilds a submitter's choice of statements
+and must not judge it, or a forged pin would hide its own evidence from
+the challenger; its gate is `tied=False` and `challenge_beat` judges
+with the reader `loop challenge` passes. The chain tests that use
+registers ran in the evm venv: 66 passed.

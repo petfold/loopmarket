@@ -85,16 +85,23 @@ class World:
     def registers(self):
         return {ATTESTER: self.attester, CHAMBER: self.chamber}
 
+    @property
+    def newest(self):
+        """The reader of each register's newest root, as a feed gives it."""
+        return self.registers.get
+
     def gate(self, registers=None, held=None, free=None, escrow=None):
-        return CounterpartyGate.over(self.book, self.registers if registers is None else registers, now=NOW,
-                                     span=SPANS.get, held=held, free=free, escrow=escrow)
+        registers = self.registers if registers is None else registers
+        return CounterpartyGate.over(self.book, registers, now=NOW, span=SPANS.get, held=held, free=free,
+                                     escrow=escrow, latest=registers.get)
 
     def faults(self, **kw):
         return self.gate(**kw).faults(self.patient, self.dentist, _cat(), window=WINDOW, taken=1, whole=10)
 
     def clearing(self, held=None, reads=None):
         return BookClearing(self.book, _cat(), clock=lambda: NOW, span=SPANS.get, escrow_held=held, reads=reads,
-                            register_at=lambda rid, root: Register(RecordStore.at(root, self.blobs)))
+                            register_at=lambda rid, root: Register(RecordStore.at(root, self.blobs)),
+                            register_latest=self.newest)
 
     def proposal(self, roots=None):
         loop = Loop((Match(give=self.dentist, want=self.patient), Match(give=self.lesson, want=self.wants_lesson)))
@@ -108,7 +115,8 @@ def test_a_licensed_dentist_passes_the_gate_and_the_loop_clears():
     assert check_match(w.dentist, w.patient, _cat(), now=NOW, gate=w.gate()) is not None
     assert check_match(w.dentist, w.patient, _cat(), now=NOW) is None             # no gate, no pass (U7)
     clearing = w.clearing()
-    agent = SolverAgent(w.book, _cat(), clearing=clearing, solver_id="t", registers=w.registers, span=SPANS.get)
+    agent = SolverAgent(w.book, _cat(), clearing=clearing, solver_id="t", registers=w.registers, span=SPANS.get,
+                        register_latest=w.newest)
     receipts = agent.step(now=NOW)
     assert [r.accepted for r in receipts] == [True]
     rec = w.book.store.get(f"loop/{receipts[0].loop_id}")
@@ -183,9 +191,10 @@ def test_a_stale_pin_cannot_hide_a_revocation_and_a_root_cannot_drop_one():
     """R5 (option A, 2026-09-29). The proposal pins the attester's root from
     before the revocation: with the register's feed read (`latest`), the
     newer root published by the clearing's clock refuses the leg; one
-    published after it does not count; without a reader, the age bound is
-    all there is. A register root that un-revokes anything is refused
-    whoever pins it."""
+    published after it does not count; without a reader, the pinned root
+    cannot be shown to be the register's own (question 67) and the leg is
+    refused. A register root that un-revokes anything is refused whoever
+    pins it."""
     w = World()
     pinned = {r: Register(RecordStore.at(reg.root, w.blobs)) for r, reg in w.registers.items()}
     w.attester.revoke(w.statement.statement_id, NOW - 60)
@@ -197,7 +206,7 @@ def test_a_stale_pin_cannot_hide_a_revocation_and_a_root_cannot_drop_one():
         return gate.faults(w.patient, w.dentist, _cat(), window=WINDOW, taken=1, whole=10)
 
     newest = {ATTESTER: w.attester, CHAMBER: pinned[CHAMBER]}.get
-    assert faults(None) == []
+    assert all("newest root is not read here" in f for f in faults(None)) and faults(None)
     assert any("3 revoked under " + ATTESTER + "'s newest root" in f for f in faults(newest))
     later = World()
     later_pinned = {r: Register(RecordStore.at(reg.root, later.blobs)) for r, reg in later.registers.items()}
@@ -205,7 +214,7 @@ def test_a_stale_pin_cannot_hide_a_revocation_and_a_root_cannot_drop_one():
     later.attester.heartbeat(NOW + 10)                  # after the clearing's clock: not yet said
     later.attester.commit()
     gate = CounterpartyGate.over(later.book, later_pinned, now=NOW, span=SPANS.get,
-                                 latest={ATTESTER: later.attester}.get)
+                                 latest=later.registers.get)
     assert gate.faults(later.patient, later.dentist, _cat(), window=WINDOW, taken=1, whole=10) == []
     # clearing reads the feed too: the stale proposal is refused (U3)
     clearing = BookClearing(w.book, _cat(), clock=lambda: NOW, span=SPANS.get,
@@ -273,7 +282,8 @@ def test_a_register_this_node_does_not_read_is_not_pinned():
     read = lambda rid, root: Register(RecordStore.at(root, w.blobs))  # noqa: E731
 
     def clearing(register_at, book=None):
-        return BookClearing(book or w.book, _cat(), clock=lambda: NOW, span=SPANS.get, register_at=register_at)
+        return BookClearing(book or w.book, _cat(), clock=lambda: NOW, span=SPANS.get, register_at=register_at,
+                            register_latest=w.newest)
 
     anywhere = ((ATTESTER, "whatever"), (CHAMBER, "whatever"))
     receipt = clearing(lambda rid, root: None).rehearse(w.proposal(anywhere))
@@ -337,6 +347,127 @@ def test_a_register_whose_records_do_not_read_fails_its_statement_and_stops_no_s
         gate = w.gate(registers)
         faults = gate.statement_faults(w.patient.requires.counterparty[0], st, w.patient, offer, _cat(), window=WINDOW)
         assert any("does not read" in f for f in faults), (case, faults)
-        agent = SolverAgent(w.book, _cat(), clearing=None, solver_id="reader", registers=registers, span=SPANS.get)
+        agent = SolverAgent(w.book, _cat(), clearing=None, solver_id="reader", registers=registers, span=SPANS.get,
+                            register_latest=registers.get)
         _root, loops = agent.find_loops(now=NOW)                    # the pass runs, and the honest loop is found
         assert len(loops) == 1 and all(mallory not in loop.nodes for loop in loops), case
+
+
+def _impostor(w):
+    """Mallory offers dentistry and presents a statement that names the
+    chamber itself as its issuer. The chamber has never heard of her: the
+    'register' behind the statement is a store she wrote, with the status
+    record and a fresh heartbeat. Returns her loop and that store's root."""
+    mallory = "0x" + "ee" * 20
+    offer = give(mallory, Thing(("dentistry", f"time({T})"), 10, "visit", step=1), 300, **V, nonce=11,
+                 bond=Bond(Thing(("stablecoin-eur",), 500, "EUR"), 500, "0xE"), arbitrator=JUDGE)
+    wants_lesson = want(mallory, Thing(("lesson",), 1, "hour"), 35, **V, nonce=12)
+    st = Statement(subject=mallory, category="dentist-licensed", issuer=CHAMBER, kind="attested",
+                   as_of=NOW - 1_000, until=WINDOW[1] + 86_400, evidence="ee" * 32, path=(CHAMBER,),
+                   paid_by="subject", deposit=(offer.offer_id, "0xE"))
+    w.book.publish_many([offer, wants_lesson])
+    w.book.present(st)
+    w.book.commit()
+    forged = RecordStore(w.blobs)
+    forged.put("status/" + st.statement_id, {"state": "issued", "at": NOW - 1_000})
+    forged.put("heartbeat", {"at": NOW - 100})
+    forged.commit()
+    loop = Loop((Match(give=offer, want=w.patient), Match(give=w.lesson, want=wants_lesson)))
+    return loop, forged.root, (offer, wants_lesson, st)
+
+
+def test_a_pinned_root_must_be_on_the_registers_own_chain():
+    """Question 67 (Peter, 2026-12-04; the 2026-11 review's R2-02). A
+    proposal pins each register at a root, and the clearing opens that root
+    wherever its blobs are. Nothing said the root was ever the register's:
+    a store the impostor wrote herself, pinned as the chamber's, cleared
+    her loop with the chamber's real register readable beside it, and every
+    fold admitted the record. The pinned root must be the register's newest
+    root, as the checker reads it, or one that root says it superseded."""
+    w = World()
+    loop, forged, (offer, wants_lesson, st) = _impostor(w)
+    makers = OfferRegistry(RecordStore(w.blobs))
+    makers.publish_many([w.dentist, w.patient, w.lesson, w.wants_lesson, offer, wants_lesson])
+    makers.present(w.statement)
+    makers.present(st)
+    makers.commit()
+    proposal = LoopProposal(loop, w.book.store.root, "", "t", NOW, ((CHAMBER, forged),))
+    refusal = f"the root pinned for register {CHAMBER} is not on the register's own chain"
+    receipt = w.clearing().rehearse(proposal)
+    assert not receipt.accepted and refusal in receipt.reason
+    # a clearing book that takes her store for the chamber's newest root clears the loop;
+    # every other reader's fold asks the chamber it follows, and rejects the record
+    read = lambda rid, root: Register(RecordStore.at(root, w.blobs))  # noqa: E731
+    fooled = BookClearing(w.book, _cat(), clock=lambda: NOW, span=SPANS.get, register_at=read,
+                          register_latest={CHAMBER: Register(RecordStore.at(forged, w.blobs))}.get)
+    cleared = fooled.submit(proposal)
+    assert cleared.accepted
+    record = w.book.store.get(f"loop/{cleared.loop_id}")
+    reader = BookClearing(makers, _cat(), clock=lambda: NOW, span=SPANS.get, register_at=read,
+                          register_latest=w.newest)
+    fault = reader.recheck(record)
+    assert fault is not None and refusal in fault
+    # and a reader who follows no feed of the chamber's cannot be shown the pin is its own (U7)
+    blind = BookClearing(makers, _cat(), clock=lambda: NOW, span=SPANS.get, register_at=read)
+    assert "newest root is not read here" in blind.recheck(record)
+
+
+def test_an_older_root_of_a_register_is_its_own_by_one_read(monkeypatch):
+    """The honest half of question 67. A fold re-checks a loop long after
+    it cleared, from the register's root of that day: one link per
+    heartbeat since. So a register files each root it supersedes under
+    `past/`, and whether a pinned root was ever its own is one read at the
+    newest root, however many came between."""
+    w = World()
+    old = {r: reg.root for r, reg in w.registers.items()}
+    pinned = {r: Register(RecordStore.at(root, w.blobs)) for r, root in old.items()}
+    for n in range(40):                                   # forty heartbeats since the pin
+        for reg in w.registers.values():
+            reg.heartbeat(NOW - 90 + n)
+            reg.commit()
+    gate = CounterpartyGate.over(w.book, pinned, now=NOW, span=SPANS.get, latest=w.newest)
+    assert gate.faults(w.patient, w.dentist, _cat(), window=WINDOW, taken=1, whole=10) == []
+    tip = Register(RecordStore.at(w.attester.root, w.blobs))
+    assert tip.store.get("chain")["walk"] is None and len(list(tip.store.keys("past/"))) == 40
+    opened = []
+    at = RecordStore.at
+    monkeypatch.setattr(RecordStore, "at", staticmethod(lambda root, blobs: opened.append(root) or at(root, blobs)))
+    assert tip.holds_root(old[ATTESTER]) is True and tip.holds_root(tip.root) is True
+    assert tip.holds_root("ab" * 32) is False and tip.holds_root("") is False
+    assert opened == []                                   # no root between was opened
+
+
+def test_a_register_begun_before_its_index_is_walked_link_by_link():
+    """A register whose roots were committed before it kept `past/` names
+    only each root's predecessor. Those roots are found by the links, once;
+    from its next commit the index holds every new root, and `walk` says
+    where the older ones begin, so the walk never grows. A link out of
+    reach shows nothing, which a gate reads as failing (U7)."""
+    blobs = MemoryBytesStore()
+    store = RecordStore(blobs)
+    roots = []
+    for n in range(3):
+        store.put("heartbeat", {"at": NOW - 300 + n})
+        store.put("chain", {"prev": store.root or None, "seq": n})
+        roots.append(store.commit())
+    before = Register(RecordStore.at(roots[-1], blobs))
+    assert [before.holds_root(r) for r in roots] == [True] * 3 and before.holds_root("ab" * 32) is False
+    reg = Register(store)
+    reg.heartbeat(NOW - 100)
+    reg.commit()
+    assert reg.store.get("chain") == {"prev": roots[2], "seq": 3, "walk": roots[1]}
+    assert reg.store.get("past/" + roots[2]) == {"seq": 2}
+    assert [reg.holds_root(r) for r in roots] == [True] * 3 and reg.holds_root("ab" * 32) is False
+    reg.heartbeat(NOW - 90)
+    reg.commit()
+    assert reg.store.get("chain")["walk"] == roots[1] and reg.holds_root(roots[0]) is True
+    lost = RecordStore(blobs)
+    lost.put("heartbeat", {"at": NOW - 100})
+    lost.put("chain", {"prev": "cd" * 32, "seq": 7})
+    lost.commit()
+    assert Register(lost).holds_root(roots[0]) is None
+    w = World()
+    gate = CounterpartyGate.over(w.book, w.registers, now=NOW, span=SPANS.get,
+                                 latest={ATTESTER: w.attester, CHAMBER: Register(lost)}.get)
+    faults = gate.faults(w.patient, w.dentist, _cat(), window=WINDOW, taken=1, whole=10)
+    assert len(faults) == 1 and f"4 register {CHAMBER}'s chain cannot be read back to the pinned root" in faults[0]

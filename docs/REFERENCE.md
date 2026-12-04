@@ -666,7 +666,9 @@ taken (`BeatClearing.filled`: the chain is the fill authority), and
 floor counts), counted only for a bond that names the escrow asked
 (`reads.escrow`, which `held_units` carries);
 `register_at(register_id, root)` opens a pinned register, `register_latest`
-its newest root (R5), `span` reads a `time(...)` term's window and
+its newest root (R5; it is also what shows a pinned root to be the
+register's own, so without it every leg that rests on a register is
+refused: question 67), `span` reads a `time(...)` term's window and
 `resolver_profile(key)` a resolver's chain record — together the
 `CounterpartyGate` clearing builds itself (`.gate(register_roots, *,
 now)`). The checklist of `submit`, in order (U3 — any future backend
@@ -784,16 +786,21 @@ earlier `0x7bee…c55F`, `0x299C…69Bf`, `0xA49C…D936` and `0x3936…F3f2` ke
 
 ## 8f. `loopmarket.gate` — the counterparty gate (R4, 2026-09-29)
 
-### `CounterpartyGate(statements, registers, now, span, offer, held, held_by, capacity, withdrawn, item_claimed, latest, profile, free, escrow)`
+### `CounterpartyGate(statements, registers, now, span, offer, held, held_by, capacity, withdrawn, item_claimed, latest, profile, free, escrow, tied)`
 
-Built with `CounterpartyGate.over(book, registers, *, now, span=None, held=None, capacity=None, latest=None, profile=None, free=None, escrow=None)`:
+Built with `CounterpartyGate.over(book, registers, *, now, span=None, held=None, capacity=None, latest=None, profile=None, free=None, escrow=None, tied=True)`:
 the statements presented in `book`'s `cred/`, `registers` (register id →
 `Register` at its pinned root), the clock, a `time(...)` span reader, the
 escrow's holdings and what of them is free, with the address of the
 escrow they were read from (step 6 refuses a statement's deposit that
 is in another one), — R5 — `latest(register id)`, the register at its
 feed's newest root, and `profile(key)`, a resolver's chain record
-(`arbitrators.chain_profile`). `meets`, every `check_*` and candidate
+(`arbitrators.chain_profile`). `latest` is also what ties a pin to its
+register (question 67): a pinned root must be the newest root or one it
+superseded (`Register.holds_root`), and a register `latest` does not
+read fails every statement that rests on it. `tied=False` leaves that
+out, for a gate that rebuilds what a submitter chose and judges nothing
+(`beat.find_evidence`). `meets`, every `check_*` and candidate
 generator take `gate=`; no gate, no pass (U7).
 
 | member | meaning |
@@ -801,7 +808,7 @@ generator take `gate=`; no gate, no pass (U7).
 | `.faults(requirer, counterparty, ontology, *, window, taken=None, whole=None) -> [str]` | every failing step of `requirer`'s credential entries against `counterparty`'s statements, one line per entry, the closest statement's steps listed (plan E4); `[]` when every entry is met |
 | `.chosen(entry, requirer, counterparty, ontology, *, window, ...) -> Statement | None` | the statement that meets `entry` — what a beat's leg carries on chain (R3b) |
 | `.floor(entry, statement, requirer, ontology) -> (Offer, Fraction) | None` | the deposit backing the statement and the floor `entry` asks of it, in its asset at the requirer's acceptance: what a leg relying on it reserves (`escrow.reservations_for`) |
-| `.statement_faults(entry, statement, ...)` | the seven steps: 1 category and kind; 2 a path of accreditations to a named trust root, every register on it pinned; 3 not revoked (and a status); 4 every register fresh — its heartbeat within `max_root_age`, its root extending its predecessor on `revoked/`, and no newer root published by the clock that revokes, suspends or drops a revocation (R5); 5 valid through the window; 6 a deposit put up by the statement's subject or issuer, its free share (after this fill's own and every reservation already made) covering `min_bond`; 7 not suspended |
+| `.statement_faults(entry, statement, ...)` | the seven steps: 1 category and kind; 2 a path of accreditations to a named trust root, every register on it pinned; 3 not revoked (and a status); 4 every register's pinned root its own (the newest root `latest` reads, or one that root superseded) and fresh — its heartbeat within `max_root_age`, its root extending its predecessor on `revoked/`, and no newer root published by the clock that revokes, suspends or drops a revocation (R5); 5 valid through the window; 6 a deposit put up by the statement's subject or issuer, its free share (after this fill's own and every reservation already made) covering `min_bond`; 7 not suspended |
 | `.option_fault(option) -> str` | why an option cannot clear now: its underlying present, a give by the same maker, not withdrawn, not a retired v1/v2 offer, valid through the window, in its unit, with the option's quantity free (C2) |
 | `.item_fault(give) -> str` | why a give naming `item(h)` cannot clear: its maker holds an active claim on h through another offer (I2) |
 | `.window(want) -> (start, end)` | the handover window: the want's first `time(...)` term through `span`, else the clock's instant |
@@ -841,15 +848,16 @@ case, sealed like a notice to each recipient beside a salted commitment.
 
 A register's own recordstore keyspace — `status/<id>`, `revoked/<id>`
 (monotone: a revocation stands forever), `suspended/<id>`,
-`accredit/<issuer>/<category>`, `heartbeat`, `chain` — announced under the
-`register` role and never folded into the offer book.
+`accredit/<issuer>/<category>`, `heartbeat`, `chain`, `past/<root>` —
+announced under the `register` role and never folded into the offer book.
 
 | member | meaning |
 |---|---|
 | `.issue(id, at)` / `.suspend(id, at)` / `.reinstate(id, at)` / `.revoke(id, at)` | a statement's status; a revoked one stays revoked (`ValueError`) |
 | `.accredit(issuer, category, *, by, since, until, scheme="")` / `.accreditation(issuer, category)` / `.accreditations(issuer)` | who may issue what, until when, by which check scheme |
 | `.heartbeat(at)` / `.as_of` | the root's publication time: what `max_root_age` bounds |
-| `.commit() -> root` | commits what is staged, writing `chain` → {prev, seq}: every root names the one it supersedes (R5) |
+| `.commit() -> root` | commits what is staged, writing `chain` → {prev, seq, walk}: every root names the one it supersedes (R5), and files it under `past/<root>` → {seq}, the register's index of its own past roots (`walk`: None, or where the roots older than the index begin) |
+| `.holds_root(root) -> bool \| None` | was `root` ever this register's own: the root it is read at, or one it superseded? One read of `past/`; roots older than the index are walked by their `prev` links, once. None when a link is out of reach, which the gate reads as failing (question 67) |
 | `.predecessor` / `.seq` / `.root` | the superseded root, this root's number in the sequence, the committed root |
 | `.extends(base) -> bool | None` / `.extends_predecessor()` | recordstore's extension check on `MONOTONE` (`revoked/`): does this root keep every revocation `base` held; None when it cannot be checked, which the gate reads as failing |
 | `.extension_proof() -> dict | None` | the self-contained proof (recordstore's `verify_extension` checks it with no store) |
@@ -903,7 +911,10 @@ SolverAgent` does, on first use.
 
 `registers` (register id → `Register`), `span`, `register_latest` and
 `resolver_profile` build the `CounterpartyGate` over each snapshot, and
-every register a requirement names is pinned in the proposal.
+every register a requirement names is pinned in the proposal. A solver
+that pins the newest roots passes `register_latest=registers.get`:
+without a reader of the newest roots no leg that rests on a register is
+found (question 67).
 Deterministic and exact by design — the species smarter solvers must
 beat, and the sealed beat's reserve bid.
 
@@ -974,7 +985,8 @@ since 2026-09-12 (the `idx/` index it named is gone).
 are re-checked under (review item 9); without one no loop is admitted.
 The next four are the counterparty gate's reads, as `BookClearing` takes
 them, for loops whose legs require credentials or accept resolvers by
-property. `chain`: a chain decides what is filled, so rival loops are
+property: such a loop is admitted only where `register_latest` reads the
+registers its record pins, and each pinned root is its register's own. `chain`: a chain decides what is filled, so rival loops are
 recorded rather than failing U11 (below; question 25).
 
 | member | meaning |

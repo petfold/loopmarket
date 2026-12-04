@@ -178,7 +178,8 @@ def cmd_challenge(args, session, out):
     can_send = bool(_configured("bee_signer"))
     result = challenge_beat(client, int(args.beat), books, session.catalogue, now=now,
                             index=index, send=not args.check and can_send,
-                            register_at=_register_at(session), span=_calendar_span)
+                            register_at=_register_at(session), span=_calendar_span,
+                            register_latest=_registers(session).get)
     if result.evidence is None:
         print(f"no evidence: no loop record under root {state['book_root'][:16]}… hashes to "
               f"the beat's commitments in {len(books)} book(s) — the contract cannot "

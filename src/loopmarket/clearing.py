@@ -218,9 +218,11 @@ class BookClearing:
         #: a `time(...)` term's text -> (start, end), for the leg's handover
         #: window the gate checks validity through; None: the clock's instant
         self.span = span
-        #: register id -> (root, published at) of its newest published root,
-        #: read from its feed (R5): a pinned root a newer one precedes is
-        #: refused; None: no feed reader, the heartbeat age bound alone
+        #: register id -> the `Register` at its newest published root, read
+        #: from its feed: what shows a pinned root to be the register's own
+        #: (question 67) and what a newer root has said since the pin (R5).
+        #: None: no feed reader, and every leg resting on a register is
+        #: refused (U7)
         self.register_latest = register_latest
         #: a resolver address -> its chain record (`arbitrators.Profile`), or
         #: None: an acceptance of resolvers by a deposit floor or a clean

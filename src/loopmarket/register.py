@@ -10,6 +10,8 @@ folded into the offer book:
     suspended/<statement id>  -> {"at": t}      in the view while suspended (D2)
     accredit/<issuer>/<category> -> {"by", "since", "until", "scheme"}
     title/<item h>            -> {"holder", "at", "from"}   a title register's record (I4)
+    chain                     -> {"prev", "seq", "walk"}    this root's link to the one before
+    past/<root>               -> {"seq": n}     every root this register superseded
 
 Why separately rooted: a statement's status changes without its subject
 re-signing anything, and a requirer checks it against the register's own
@@ -27,7 +29,9 @@ from __future__ import annotations
 
 ISSUED, SUSPENDED, REVOKED = "issued", "suspended", "revoked"
 HEARTBEAT = "heartbeat"      # {"at": t}: when this root was published (R4's freshness)
-CHAIN = "chain"              # {"prev", "seq"}: the root this one supersedes, and its number (R5)
+CHAIN = "chain"              # {"prev", "seq", "walk"}: the root this one supersedes, its number (R5),
+#                              and where the roots older than the index begin (None: all are indexed)
+PAST = "past/"               # past/<root> -> {"seq"}: a root this register superseded (question 67)
 STATUS = "status/"
 REVOKED_KEYS = "revoked/"
 SUSPENDED_KEYS = "suspended/"
@@ -39,11 +43,16 @@ TITLE = "title/"             # a land or vehicle register's holder of item h (I4
 MONOTONE = (REVOKED_KEYS,)
 
 
+_NOT_WALKED = object()
+
+
 class Register:
     """One register's keyspace over `store`."""
 
     def __init__(self, store) -> None:
         self.store = store
+        self._older = _NOT_WALKED
+
 
     @property
     def root(self) -> str:
@@ -54,11 +63,58 @@ class Register:
         and its number in the register's sequence (R5, 2026-09-29) — so
         every root, heartbeat or not, is a link a reader can check against
         the one before (`extends_predecessor`). Nothing staged: the same
-        root, no new link."""
+        root, no new link.
+
+        The root superseded is also filed under `past/` (question 67), one
+        record per commit, so that whether a root was ever this register's
+        is one read at its newest root, however long its history
+        (`holds_root`). A register begun before that index names in `walk`
+        where its older roots start: those are found link by link."""
         status = getattr(self.store, "status", None)
         if status is None or status()["staged"]:
-            self.store.put(CHAIN, {"prev": self.store.root or None, "seq": self.seq + 1})
+            prev, link = self.store.root or None, self._record(CHAIN)
+            if prev is not None:
+                self.store.put(PAST + prev, {"seq": self.seq})
+            # the root superseded is in the index from here on; what came
+            # before it is either indexed too (`walk` carried on) or begins
+            # at its own predecessor
+            walk = None if link is None else link["walk"] if "walk" in link else link.get("prev")
+            self.store.put(CHAIN, {"prev": prev, "seq": self.seq + 1, "walk": walk})
         return self.store.commit()
+
+    def holds_root(self, root: str) -> bool | None:
+        """Was `root` ever this register's own: the root it is read at, or
+        one it superseded? Asked of a register at its newest root about the
+        root a proposal pins (question 67): a pin opens whatever store has
+        that root, and a stranger's store with a status record and a
+        heartbeat read as the register's. One read where the register
+        keeps its index of past roots; roots older than the index are
+        walked link by link, once for this object. None when a link is out
+        of reach, which a gate reads as failing (U7)."""
+        if not root or not isinstance(root, str):
+            return False
+        if root == self.root or self.store.contains(PAST + root):
+            return True
+        older = self._walk()
+        return None if older is None else root in older
+
+    def _walk(self) -> frozenset | None:
+        """The roots this register superseded before it kept its index, or
+        None when one of them cannot be read."""
+        if self._older is _NOT_WALKED:
+            seen: set = set()
+            try:
+                link = self._record(CHAIN)
+                at = None if link is None else link["walk"] if "walk" in link else link.get("prev")
+                while at:
+                    if not isinstance(at, str) or at in seen:
+                        raise ValueError("a register's chain that does not lead back")
+                    seen.add(at)
+                    at = Register(type(self.store).at(at, self.store.blobs)).predecessor
+                self._older = frozenset(seen)
+            except Exception:  # noqa: BLE001 — a link out of reach or no record: not provable here
+                self._older = None
+        return self._older
 
     # -- writes (the register's owner) -------------------------------------------
 

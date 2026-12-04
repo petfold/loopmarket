@@ -83,10 +83,15 @@ class CounterpartyGate:
     # the address of the escrow `held` and `free` were read from (question
     # 68): they count only for a deposit that names it; None: for any
     escrow: str | None = None
+    # must a pinned root be shown to be its register's own, from the
+    # register's newest root (question 67)? False only for a gate that
+    # rebuilds what a submitter chose and judges nothing (a beat's evidence)
+    tied: bool = True
 
     @classmethod
     def over(cls, book, registers: Mapping[str, object], *, now: int, span=None, held=None,
-             capacity=None, latest=None, profile=None, free=None, escrow=None) -> "CounterpartyGate":
+             capacity=None, latest=None, profile=None, free=None, escrow=None,
+             tied: bool = True) -> "CounterpartyGate":
         """The gate over an offer book's presented statements, offers and
         holds; `capacity` (offer id -> what is left) defaults to the book's."""
         def statements(subject: str):
@@ -108,7 +113,7 @@ class CounterpartyGate:
         return cls(statements, registers, int(now), span, offer, held,
                    lambda oid, holder: book.held_by(oid, holder, now), capacity or left, book.is_withdrawn,
                    lambda h, maker, oid: book.item_claimed(h, maker, now, offer_id=oid), latest, profile,
-                   free, escrow)
+                   free, escrow, tied)
 
     # -- items ---------------------------------------------------------------------
 
@@ -307,6 +312,7 @@ class CounterpartyGate:
             reg = self.registers.get(r)
             if reg is None:
                 continue
+            f.extend(self._tie_faults(r, reg))
             at = reg.as_of
             if at is None:
                 f.append(f"4 register {r} is silent (no heartbeat at its pinned root)")
@@ -340,6 +346,27 @@ class CounterpartyGate:
                 if newest.suspended(s.statement_id) and not issuer.suspended(s.statement_id):
                     f.append(f"7 suspended under {since}")
         return f
+
+    def _tie_faults(self, rid: str, pinned) -> list[str]:
+        """Why the pinned root is not shown to be the register's own
+        (question 67). A pin names a register and a root, and the root is
+        opened wherever its blobs are: a store anyone wrote, holding a
+        status record and a heartbeat, read as the register's. So the root
+        must be the register's newest, as read here, or one that newest
+        root says it superseded (`Register.holds_root`). It is asked of the
+        newest root whatever this gate's clock: a fold that re-checks a
+        loop later asks the register as it stands that day. A register
+        whose newest root nobody here reads cannot show it (U7)."""
+        if not self.tied:
+            return []
+        tip = self.latest(rid) if self.latest is not None else None
+        if tip is None:
+            return [f"4 register {rid}'s newest root is not read here: the pinned root cannot be shown "
+                    f"to be its own"]
+        own = tip.holds_root(pinned.root)
+        if own is None:
+            return [f"4 register {rid}'s chain cannot be read back to the pinned root"]
+        return [] if own else [f"4 the root pinned for register {rid} is not on the register's own chain"]
 
     def _newest(self, rid: str, pinned):
         """The register's newest root, when it differs from the pinned one and

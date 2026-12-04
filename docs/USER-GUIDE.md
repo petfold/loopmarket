@@ -1095,6 +1095,16 @@ since the pinned root — so a stale pin cannot hide a revocation. The proof
 that a root keeps every earlier revocation is recordstore's extension
 proof (0.21.0), checkable by anyone with no store.
 
+A pinned root must also be the register's **own**: its newest root, as
+whoever checks reads it, or one that root lists as superseded. A register
+files every root it supersedes (`past/`), so this is one read however
+long its history; a register begun before it kept that list is walked
+back link by link. A store somebody else wrote, pinned under the
+register's name, is refused by the clearing and by every reader's fold,
+and so is a pin on a register whose newest root the checker does not
+read: name a register in a requirement only if those who clear and fold
+your loops can read it.
+
 **Credentials from the command line.** A want can require the giver to
 present a statement — a licence, an accreditation — before the leg is
 matched: `loop set require_credentials 'dentist-licensed attested
@@ -1140,7 +1150,12 @@ carries its statements, and `StatementVerifier` checks that each is
 presented under the book root and neither revoked nor suspended under its
 issuer's pinned register root — a beat pinning a root after the
 revocation is convicted by a challenge. Which statement meets which entry
-(category, path, validity) stays the optimistic half's.
+(category, path, validity) stays the optimistic half's, and so does
+whether a pinned root is the register's own: the contract cannot read a
+register's feed, so a beat that pins a root the register never published
+is not convicted on chain. `loop challenge` reports it, and every
+reader's fold refuses the loop's record; with the next contract the pin
+will carry the register key's signed feed update.
 
 ## 8. The solver agent — and then federation
 
