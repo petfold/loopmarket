@@ -1078,3 +1078,16 @@ same list and that reason does not reach them, so they are built and
 the default is not. The test is the run the question was put with: the
 triangle, a contract that has recorded none of its offers, `cleared …`
 and six offers still open; it failed on the missing note.
+
+Where the session ends. Built on 2026-12-04, a commit each and CI green
+on each: question 68 (two commits), 63, 69, 64, the first part of 67,
+and the two pieces of 65 that wait on no contract. The whole suite with
+the chain tests ran on the last tree (`6029973` and these closing
+lines): 615 passed, 7 skipped, in seven and a half minutes; without the
+`evm` extra 547 pass and 75 skip. The guide's tutorial was typed once
+more in a scratch home with its new `set registry none`: the ids are
+the guide's. Left, each on Peter's word: the default for `beat` (65),
+the pin carrying the register key's signed feed update (67) and the
+verifier's comparison of the escrow address (68), all with the next
+contract change; question 71, open; questions 72 to 85, not put.
+Nothing was released, deployed, spent or uploaded.

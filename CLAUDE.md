@@ -165,9 +165,9 @@ PYTHONPATH=src python3 examples/demo_triangle.py    # must find and clear 1 loop
 LOOP_HOME=$(mktemp -d) ONTODAG_HOME=$(mktemp -d) PYTHONPATH=src python3 -m loopmarket --catalogue examples/triangle.od < examples/triangle.loop
 ```
 
-- With every extra installed: about 590 tests in about 8 minutes, most of
+- With every extra installed: about 620 tests in about 8 minutes, most of
   it the chain tests on a local EVM (the `evm` extra). Without `evm` they
-  skip (about 70, the rest in a minute).
+  skip (about 75, the rest in a minute).
 - **The README's test count is checked in CI only** (`tests/test_docs.py`
   skips elsewhere): a commit that adds or removes a test sets the number
   in the README's "Try it" to what `python3 -m pytest --collect-only -q`
@@ -520,9 +520,12 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   word of the default catalogue (`tests/test_setup.py`).
 - **Questions 63 to 85** (the review's §3b), added while the findings
   were being fixed: each is where a fix stopped short of a decision.
-  Peter is deciding them in one round (2026-12-03) and the building
-  comes after it; each decision is recorded under its question in the
-  review, with what is to be built.
+  63 to 70 are decided (2026-12-03 and 12-04) and built, but for what
+  waits on a contract: 65's default for `beat`, the second part of 67
+  (the pin carrying the register key's signed feed update) and the
+  verifier's comparison of 68's escrow address. 71 is left open, and 72
+  to 85 have not been put. Each decision is recorded under its question
+  in the review, with what was built.
 - **Decided as it stands (nothing to build):** *66*, a loop holds at
   most one option per underlying, and two holders clear in two loops.
 - **Decided, not built yet:** *65*'s default: `beat` defaults to the
@@ -666,7 +669,8 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   path on Freedom's stand-in with the writes kept in memory, so it needs
   no postage; it was run in Chromium in both bridges. The published page
   is unchanged until its next feed update.
-- **Still open in §4**: what waits on questions 63 to 85, and PKG-1
+- **Still open in §4**: what waits on questions 71 to 85 or on a
+  contract change (65, 67, 68), and PKG-1
   (0.18.1 is the version everywhere and was never tagged: a release is
   Peter's word).
 - **The contracts' findings are not in the repository** (it is public
