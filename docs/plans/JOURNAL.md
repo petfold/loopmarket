@@ -1045,3 +1045,10 @@ the beat where a clearing contract is set. The rule for "this beat
 recorded this loop" was already in `watch` (question 25) and moved to
 `cli.clients` so that both use one. `challenge` printed the surplus
 through a float; it uses `schema.fixed` now.
+
+Question 64, built: the documents (guide §7.2, the reference's `meets`
+and `finalize`, a new threat entry T22) and the wanter's two lines. One
+function, `cli.deposits._unreserved`, answers for `watch` and for
+`show`, with the chain's rule for which loop is a fill. What it cannot
+know is said in the line: a reservation made a moment after the beat's
+finalization reads as missing until then.

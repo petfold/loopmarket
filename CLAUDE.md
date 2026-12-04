@@ -525,10 +525,6 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
 - **Decided as it stands (nothing to build):** *66*, a loop holds at
   most one option per underlying, and two holders clear in two loops.
 - **Decided, not built yet:**
-  - *64*: the fold does not weigh the escrow's holdings (one fold for
-    every reader). To build: the documents say what happens to a deposit
-    declared and not paid in, with a chain and without; `watch` and
-    `show` say when a fill of my want has no reservation behind it.
   - *65*: `beat` defaults to the BeatClearing in use wherever the
     default registry is in force, built after the contracts' decisions.
     With it: the guide's typed tutorial starts with `set registry none`,
@@ -548,6 +544,15 @@ exact (U9), and an item id followed by a newline is no whole id. Open:
   constructors, so a record over it is not read. A protocol number: a
   release raises it. ontodag's cost of comparing constraints is its own
   piece there, not designed.
+- **Question 64, decided 2026-12-03 and built 2026-12-04: the fold
+  does not weigh the escrow's holdings** (one fold for every reader), so
+  a loop cleared on a deposit declared and never paid in is in every
+  fold, and under a chain its beat finalizes with nothing reserved
+  (THREATS T22; the guide's §7.2 says what a declared deposit is worth).
+  The wanter is told: `watch` (`unbacked`, once) and `show` (a note)
+  say when a fill of my want that asks a deposit has no reservation in
+  the escrow I have set (`cli.deposits._unreserved`). Not built: the
+  clearing contract reserving from the escrow itself.
 - **Question 68, decided and built 2026-12-04: `requires.escrows`
   names the escrows a maker accepts, by address.** A deposit meets the
   list only if its `escrow` is one of them, case apart

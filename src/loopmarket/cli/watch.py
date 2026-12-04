@@ -19,11 +19,12 @@ from fractions import Fraction
 from ..registry import LegRecord, OfferRegistry
 from ..schema import GIVE, WANT
 from .clients import _finalized_beats, _recording_beat, _registers
+from .deposits import _unreserved
 from .entry import _handoffs_path, _remember_handoff
 from .options import _option_demand
 from .registers import _transfer_faults
 from .render import _bare_key, _num
-from .settings import _configured, _err, _home_dir, _read_json, _write_json
+from .settings import _configured, _err, _home_dir, _on_chain, _read_json, _write_json
 from .spellings import _iso, duration_s
 from .stores import Session, _resolve_id
 
@@ -281,6 +282,7 @@ def _watch_pass(session: Session, out) -> bool:
     news = _check_lapsed(session, fold, out, seen.setdefault("lapsed", [])) or news
     news = _notices_in(session, fold, out, seen.setdefault("notices", [])) or news
     news = _transfers_shown(session, fold, out, seen.setdefault("transfers", [])) or news
+    news = _unreserved_shown(session, fold, out, seen.setdefault("unbacked", [])) or news
     news = _cases_in(session, fold, out, seen.setdefault("cases", []), seen) or news
     _write_json(_seen_path(), seen)
     return news
@@ -302,6 +304,37 @@ def _transfers_shown(session, fold, out, seen: list) -> bool:
             news = True
             print(f"transfer {g[:12]} in loop {loop[:16]}…: the register {rid} shows it held by me — "
                   f"`loop countersign {g[:12]}` returns the giver's reservation", file=out)
+    return news
+
+
+def _unreserved_shown(session, fold, out, seen: list) -> bool:
+    """A fill of a want of mine that asks a deposit of its giver, with no
+    reservation behind it in the escrow I have set (question 64): told
+    once per loop and give. Without an escrow set nothing can be read and
+    nothing is said."""
+    if not _on_chain("escrow"):
+        return False
+    news, beats = False, None
+    for want_ in fold.offers(include_filled=True):
+        if want_.maker != session.maker or want_.kind != WANT:
+            continue
+        try:
+            if beats is None and _on_chain("beat"):
+                beats = _finalized_beats(session)
+            missing = _unreserved(session, fold, want_, beats)
+        except Exception as exc:  # noqa: BLE001 — the chain unreachable: asked again next pass
+            print(f"unbacked {want_.offer_id[:12]}: the escrow cannot be read now "
+                  f"({exc.__class__.__name__})", file=_err())
+            continue
+        for loop, g in missing:
+            key = f"{loop}/{g}"
+            if key in seen:
+                continue
+            seen.append(key)
+            news = True
+            print(f"unbacked {want_.offer_id[:12]} in loop {loop[:16]}…: my want asks a deposit of its giver, "
+                  f"and the escrow holds no reservation behind {g[:12]} for this loop — nothing stands "
+                  f"behind this fill (`loop reservations` lists one once it is made)", file=out)
     return news
 
 

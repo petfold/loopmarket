@@ -138,6 +138,51 @@ def _reservation_line(r: dict) -> str:
             + f": {state}")
 
 
+def _unreserved(session, fold, offer, beats=None) -> list[tuple[str, str]]:
+    """(loop id, give id) for every give that filled my want `offer` and
+    has no reservation behind it in the escrow I have set, though the want
+    asks a deposit of its giver (question 64). [] where there is nothing
+    to ask: the offer is no want asking a deposit, or no escrow is set.
+
+    The fold does not weigh what an escrow holds, so that every reader
+    computes one fold. A loop cleared on a deposit that was declared and
+    never paid in is therefore in every fold; and under a chain its beat
+    finalizes too, since the contract's verifier compares the declaration
+    with the requirement and not with the escrow's balance, and
+    `finalize` then reserves nothing. The wanter is the one exposed, and
+    it has the escrow's RPC, so it is the one told, by `watch` and `show`.
+    Under a chain only a loop a finalized beat recorded is a fill
+    (`beats`: `clients._finalized_beats`, read here when not given)."""
+    from ..registry import LegRecord
+    from .settings import _on_chain
+    asks = offer.kind == WANT and offer.v >= 5 and offer.requires is not None and offer.requires.point > 0
+    if not asks or not _on_chain("escrow"):
+        return []
+    client = clients._escrow_client(session)
+    oid = offer.offer_id
+    loops = list(fold.loops_of(oid))
+    if _on_chain("beat"):
+        if beats is None:
+            beats = clients._finalized_beats(session)
+        # the chain may have recorded a rival of the loop the book's fill names (question 25)
+        loops += sorted(rec["rival"] for rec in session.rivals
+                        if rec.get("loop") in loops and oid in rec.get("offers", ()) and rec.get("rival") not in loops)
+    else:
+        beats = None
+    out = []
+    for loop in loops:
+        key = f"loop/{loop}"
+        if not fold.store.contains(key):
+            continue
+        record = fold.store.get(key)
+        if beats is not None and clients._recording_beat(record, beats) is None:
+            continue
+        for leg in LegRecord.of_loop(record):
+            if leg.want == oid:
+                out += [(loop, g) for g in leg.gives if not client.reservation(g, loop)["amount"]]
+    return out
+
+
 def cmd_reservations(args, session, out):
     """The reservations on the escrow behind my legs: my bonded gives' (I
     am the giver) and my filled wants' gives' (I am the wanter), each with

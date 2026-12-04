@@ -11,6 +11,7 @@ from ..escrow import is_address
 from ..matching import catalogue_fault
 from ..registry import PartialLoopError
 from ..schema import Offer
+from .deposits import _unreserved
 from .options import _option_demand, _options_on
 from .render import _concepts, _num, _print_table, _row, _state, render_offer
 from .settings import _book_spec, _configured, _err, _peer_specs, _shown
@@ -76,6 +77,18 @@ def cmd_show(args, session, out):
         print(f"  note     it accepts a deposit only in the escrow `{' '.join(named)}`, which is no address "
               f"and so names none: no give's deposit meets it, and nothing is matched with it until it "
               f"is re-posted naming the escrow by its address (`set require_escrows mine`)", file=out)
+    if offer.maker == session.maker:
+        # a fill of my want with nothing reserved behind it (question 64)
+        try:
+            missing = _unreserved(session, fold, offer)
+        except Exception as exc:  # noqa: BLE001 — the escrow unreachable is a note, the offer is still shown
+            missing = []
+            print(f"loop: the escrow cannot be read now ({exc.__class__.__name__}): whether a reservation "
+                  f"stands behind this want's fill is not known", file=_err())
+        for loop, g in missing:
+            print(f"  note     filled in loop {loop[:16]}…, and the escrow holds no reservation behind "
+                  f"{g[:12]} for it: the deposit this want asks was declared, and nothing is reserved for "
+                  f"me (`loop reservations` lists one once it is made)", file=out)
     # options (2026-09-29): what may be held of it, and who would pay to hold it
     for o in _options_on(fold, offer, now):
         print(f"  option   {o.offer_id[:12]}: holdable until {_iso(o.exercise.end)} "

@@ -755,6 +755,25 @@ quiet claim period (anyone may settle), or now on the wanter's
 countersignature, and a giver who cancels pays the ladder's amount for
 that lead. Only a *contested* claim needs a ruling.
 
+**A deposit that is declared and not paid in.** A bond in a record is a
+declaration. Whether it stops a loop depends on who clears: `loop
+clearing` and `loop propose` with `escrow` set read the contract and
+refuse a leg whose required deposit is not held; a clearing that reads
+no escrow clears on the declaration. No fold weighs the escrow (every
+reader must compute the same fold, and a holding changes by the
+minute), so such a loop is in everyone's fold. Without `beat` its fills
+then stand, on the clearing book's word. With `beat` the beat is posted
+and finalized like any other: the contract compares the declared
+deposit with your requirement, not with the escrow's balance, and no
+challenger can convict the leg. `loop finalize` then reserves nothing
+for that give, says so and exits 2, and the fill stands with no
+reservation behind it. You, the wanter, are the one exposed, so `loop`
+tells you: with `escrow` set, `watch` prints `unbacked …` once when a
+fill of a want of yours that asks a deposit has no reservation in that
+escrow, and `loop show` on the want carries a note for as long as that
+is so. Do not hand over your own give on the strength of a deposit
+until `loop reservations` shows it reserved for you.
+
 Which escrow a giver's deposit must be in is yours to say, on your
 wants: `loop set require_escrows mine` accepts a deposit only in the
 escrow your own `escrow` setting names, and the want's record carries

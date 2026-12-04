@@ -52,7 +52,7 @@ live, an instrumented tripwire.** P2 blocks specifically on T1/T3
 (the phase↔document map on the repo front page, `../../README.md`).
 
 **Content-sync rule.** Every entry names a primary owner: T1–T3, T7, T8,
-T14–T16, T18 and T21 here; T4–T6, T9–T13 and T17 in
+T14–T16, T18, T21 and T22 here; T4–T6, T9–T13 and T17 in
 `factbond/docs/plans/THREATS.md`. *(Revised 2026-09-28, to stop keeping two
 full copies:)* an entry whose primary is factbond appears here as a short
 stub — the attack in a sentence, loopmarket's own part of the defense,
@@ -698,6 +698,53 @@ built.
 **Work package.** `P1-federated-book.md` §3 (what a fold believes of a
 clearing book); `docs/USER-GUIDE.md` §11.1 says what a book without
 `beat` trusts.
+
+## T22 — A deposit declared and never paid in (added 2026-12-04)
+
+**Attack.** A want asks a deposit of its giver (`requires.point`). A
+give declares one, in an escrow, and its maker pays nothing in. Whether
+the loop clears depends on who clears it: a clearing that reads the
+escrow refuses the leg (`loop clearing` and `loop propose` with `escrow`
+set; `meets(held=)`), and one that reads none clears on the declaration.
+No reader's fold weighs the escrow (the 2026-11 review's question 64,
+decided by Peter 2026-12-03: every reader computes one fold, and a
+holding can arrive or be reserved between two readers' folds), so the
+loop is in every fold.
+
+Without `beat`, its fills stand: the clearing book's word covers the
+deposit as it covers the date (T21). With `beat`, the beat is posted and
+finalizes: the contract's verifier compares the declared deposit with
+the requirement, not with the escrow's balance, and `loop challenge`
+reads no escrow, so no challenger convicts the leg. `loop finalize`
+reserves nothing for that give, says so and exits 2. The fill stands
+with no reservation behind it.
+
+**Economics.** The giver saves the deposit and loses nothing on a
+no-show. The wanter who hands over her own give on the strength of the
+declaration bears the loss her neutral point named. The counterparty
+has to be in the loop, so this is a maker cheating its own counterparty,
+not a stranger's mischief.
+
+**Defense (built 2026-12-04, for the one exposed).** With `escrow` set,
+the wanter's `watch` says once, per loop and give, when a fill of her
+want that asks a deposit has no reservation in that escrow, and `loop
+show` notes it for as long as that is so (`cli.deposits._unreserved`).
+She has the RPC, and no other reader's fold needs it. A clearing that
+reads the escrow never clears such a leg. Two neighbours close the same
+door from other sides since question 68: `require_escrows` names the
+escrows a want accepts, and a holding counts only for a bond that names
+the escrow that was read.
+
+**Residual.** A fill that exists only together with its reservation
+needs the clearing contract to reserve from the escrow itself when a
+beat is finalized. Not built: a contract change, on a redeploy.
+
+**Tripwire.** `loop finalize` exiting 2 with reservations not made; the
+wanter's `unbacked` line.
+
+**Work package.** `P3-release-and-reclearing.md` §5d and §5e (the
+escrow); `docs/USER-GUIDE.md` §7.2 says what a declared deposit is
+worth with a chain and without.
 
 ## The ten fee/bond rules (by construction)
 

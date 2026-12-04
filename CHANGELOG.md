@@ -43,6 +43,19 @@ Started 2026-09-11. Releases are tag-driven (`v*` tags run
   change, so until then this is held by matching, the clearing and
   every reader's re-check, and a challenger cannot convict it.
 
+- **`watch` and `show` say when a fill of my want has no reservation
+  behind it** (the 2026-11 review's question 64, decided by Peter
+  2026-12-03). The fold does not weigh what an escrow holds, so that
+  every reader computes one fold: a loop cleared on a deposit that was
+  declared and never paid in is in every fold, and with `beat` set its
+  beat finalizes too, `finalize` reserving nothing. The wanter is the
+  one exposed. With `escrow` set, `loop watch` prints `unbacked ID in
+  loop …` once for each fill of a want of mine that asks a deposit and
+  has no reservation in that escrow, and `loop show` on the want notes
+  it for as long as that is so. The user guide (§7.2), the reference
+  (`meets`, `finalize`) and the threat register (T22, new) say what a
+  declared deposit is worth with a chain and without.
+
 - **Under a chain a loop's solver and its date are the beat's** (the
   2026-11 review's R2-13; question 69, decided by Peter 2026-12-04). A
   loop's id hashes its legs, so a second clearing book can hold the same

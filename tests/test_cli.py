@@ -3560,3 +3560,82 @@ def test_a_line_whose_thing_is_over_the_bound_is_refused_with_the_number(env, tm
         assert code == 1 and "a thing's concepts: " in err and "at most 512" in err, err
     assert list(run.session.book.offers()) == []
     run.ok("give", "apple", "about(" + " ".join(f"count({i})" for i in range(1, 9)) + ")", "5")
+
+
+def test_watch_and_show_say_when_a_fill_of_my_want_has_no_reservation(loop, monkeypatch):
+    """Question 64 (Peter, 2026-12-03: option 2, with this addition).
+    Amara's want asks a deposit of 5; Bruno declares one in the escrow and
+    pays nothing in. A clearing that reads no escrow clears the loop on
+    the declaration, and every reader's fold holds the fill: the fold does
+    not weigh an escrow, so that there is one fold for every reader. Amara
+    is the one exposed and has the escrow's RPC, so she is told: `watch`
+    says once that no reservation stands behind the fill, and `show`
+    notes it for as long as that is so. Under a chain only a loop a
+    finalized beat recorded is a fill to speak of."""
+    from fractions import Fraction
+
+    from loopmarket.registry import LegRecord
+    house = "0x" + "e5" * 20
+    run = loop
+    run.ok("set", "default_asset", "xdai xDAI 1")
+    run.ok("set", "require_point", "5")
+    want_id = run.ok("want", "apple", "home", "11").strip().splitlines()[-1]
+    run.ok("set", "require_point", "")
+    run.ok("give", "bicycle", "home", "9")
+    monkeypatch.setenv("LOOP_MAKER", "bruno")
+    monkeypatch.setenv("LOOP_ESCROW", house)                         # declared: nothing reads it
+    bruno = Runner()
+    bruno.ok("set", "bond", "5")
+    give_id = bruno.ok("give", "apple", "home", "10").strip().splitlines()[-1]
+    bruno.ok("set", "bond", "")
+    bruno.ok("want", "bicycle", "home", "10")
+    assert "cleared" in bruno.ok("clearing")                         # on the declaration
+    (loop_id,) = bruno.session.book.loops_of(want_id)
+    record = bruno.session.book.store.get(f"loop/{loop_id}")
+    monkeypatch.setenv("LOOP_MAKER", "amara")
+    out = Runner().ok("watch", "--once")                             # an address alone: no escrow to ask
+    assert f"filled   {want_id[:12]}" in out and "unbacked" not in out
+    assert "no reservation" not in Runner().ok("show", want_id[:12])
+
+    class Escrow:
+        address, reserved, asked = house, 0, []
+
+        def reservation(self, offer_id, loop):
+            self.asked.append((offer_id, loop))
+            return {"amount": self.reserved, "wanter": "0x" + "a1" * 20, "settled": False}
+
+    escrow = Escrow()
+    monkeypatch.setattr(cli.clients, "_escrow_client", lambda session: escrow)
+    monkeypatch.setenv("LOOP_ESCROW", f"chain:test@{house}")
+    out = Runner().ok("watch", "--once")
+    assert (f"unbacked {want_id[:12]} in loop {loop_id[:16]}…: my want asks a deposit of its giver, and the "
+            f"escrow holds no reservation behind {give_id[:12]} for this loop") in out
+    assert escrow.asked == [(give_id, loop_id)]
+    assert "unbacked" not in Runner()("watch", "--once")[1]          # told once
+    shown = Runner().ok("show", want_id[:12])
+    assert f"  note     filled in loop {loop_id[:16]}…, and the escrow holds no reservation behind {give_id[:12]}" \
+        in shown
+    assert "no reservation" not in Runner().ok("show", give_id[:12])  # bruno's give is not my want
+    escrow.reserved = 5 * 10 ** 18                                   # the clearing reserved it
+    assert "no reservation" not in Runner().ok("show", want_id[:12])
+
+    # under a chain the loop is a fill only once a finalized beat recorded it
+    class Chain:
+        finalized = False
+
+        def filled(self, offer_id):
+            return Fraction(1) if self.finalized else Fraction(0)
+
+        def beats(self):
+            return [{"beat": 1, "finalized": self.finalized, "book_root": record["book_root"], "time": NOW,
+                     "submitter": "0x" + "c1" * 20}]
+
+        def pending_fills(self, beat):
+            return [(oid, Fraction(1), Fraction(0)) for leg in LegRecord.of_loop(record) for oid in leg.offer_ids]
+
+    chain, escrow.reserved = Chain(), 0
+    monkeypatch.setattr(cli.clients, "_beat_client", lambda session: chain)
+    monkeypatch.setenv("LOOP_BEAT", "chain:test@0x" + "be" * 20)
+    assert "no reservation" not in Runner().ok("show", want_id[:12])  # pending: no fill yet
+    chain.finalized = True
+    assert "the escrow holds no reservation behind" in Runner().ok("show", want_id[:12])
